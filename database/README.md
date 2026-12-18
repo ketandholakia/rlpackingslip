@@ -1,2 +1,70 @@
-# Draft migration baseline
-001_initial.sql targets Firebird 5 SQL dialect 3, UTF8 DB precreated by deployment tooling, executed once on empty disposable database. It is a planning artifact, not a verified production migration. P01 must test with isql and FireDAC, add native grants/procedures and immutable-state enforcement, seed no passwords, record exact checksum and migration version, and approve before production. Use stored procedures/grants for protected writes/claims; application roles must not have unrestricted UPDATE on issued labels or print attempts. Cross-row business constraints require transaction-level service/procedure validation. The app must refuse incompatible schema versions. Backup before upgrades.
+# Firebird migration baseline
+
+Target Firebird 5, SQL dialect 3, UTF8. The Phase 1 runner and SQL remain source-only pending disposable qualification.
+
+| ID | SQL | Purpose |
+|---|---|---|
+| 000 | `000_migration_ledger.sql` | Provision the empty migration ledger once on a positively identified fresh database. Commit provisioning before the runner starts. This step is outside the versioned ledger. |
+| 001 | `001_initial.sql` | Create the initial application schema. The compiled manifest in `RL.MigrationManifest.pas` pins the SHA-256 of the LF SQL bytes. |
+| 002 | `002_authorization.sql` | Add the application roles, procedure-scoped grants, immutable history guards and the single-agent queue controls. The compiled manifest pins its LF bytes. |
+
+The provisioning script SHA-256 is `f9d5b06556bea1351ebc929efa6afb7391d5449b0389de674a334b9eceaea0b3`. The runner requires a recognized target and its committed ledger. A database with application tables and a missing or empty ledger requires operator reconciliation. The runner must never infer a baseline from those tables.
+
+Before applying either step, take and verify a supported backup of the approved target, rehearse on a disposable copy, and record the target identity, ordered versions and script hashes, backup and restore verification, and named recovery owner. For 000, verify that the intended database is empty before rehearsal and that only the ledger exists afterward. For 001, rehearse a fresh install from a committed empty ledger and an upgrade from a compatible prior inventory when one exists. Use disposable test migrations to exercise the matching-prefix upgrade and a rollback after DDL or validation fails.
+
+## Operator migration tool
+
+`RadheMigrate --apply "<owner-profile.ini>" "<recovery-evidence.ini>" "<package-root>"` is the separate Win64 entry point. The profile uses the same format as the desktop check with a dedicated Windows credential for the named database owner and a blank `RoleName`. The package root contains the reviewed `database/001_initial.sql` and `database/002_authorization.sql`. Provisioning step 000 remains an operator action. The tool requires a database GUID match, dialect 3 and UTF8, and an attachment as the owner in Firebird single-user shutdown. It never changes the database shutdown mode. [Firebird shutdown modes](https://firebirdsql.org/rlsnotes/html/new-shutdown-modes.html) · [Firebird database monitoring metadata](https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref-appx05-mondb.html)
+
+Supply a UTF-8 recovery INI from a local access-controlled directory. Record completed backup, rehearsal and restore verification in the operator change record before preparing the INI. The tool matches the two inventories and target GUID, requires a distinct rehearsal GUID and all approval references, and verifies the local backup's SHA-256. It holds the backup open through migration with writes denied. The approval references are operator attestations. The tool validates the references' presence and does not independently perform or verify the restore or rehearsal.
+
+```ini
+[Recovery]
+TargetGuid={A25AA009-1F41-4D43-A51D-D8515D62B19E}
+RehearsalGuid={E5472499-24E8-40B4-9607-4800B7899690}
+Applied=
+Expected=1:4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa,2:185be0c4fbba77a604e94c8b87beb16d32309d7bf7652246a1f80466129bcef1
+ApprovedBy=Operator named in the change record
+BackupRecord=Reference to the completed backup record
+RehearsalRecord=Reference to the completed copy rehearsal
+RestoreVerificationRecord=Reference to the completed restore verification
+RecoveryPlan=Reference to the approved recovery procedure
+RecoveryOwner=Contact responsible for recovery
+BackupPath=C:\ApprovedBackups\radhe-before-001.fbk
+BackupSHA256=<SHA-256 from the completed backup record>
+```
+
+The example GUIDs and references are illustrative. Use `version:sha256` pairs in ascending version order separated by commas. An empty `Applied` value represents an empty committed ledger. Capture the backup and prevent intervening writes before using its evidence.
+
+Migration 001 uses one DDL statement per line. Migration 002 uses one DSQL command per `-- @statement` block so PSQL can retain its internal semicolons. The adapter sends the checksum-verified blocks without FireDAC macro or parameter expansion. It uses one explicit transaction for DDL and parameterized UTC ledger writes, then verifies the ledger and newly created objects. Exit 0 means the ledger was already current or the commit was acknowledged. Exit 1 reports failure, exit 2 reports usage, and exit 3 means commit was uncertain. [FireDAC transaction controls](https://docwiki.embarcadero.com/RADStudio/Athens/en/Managing_Transactions_%28FireDAC%29)
+
+Keep single-user shutdown in effect after the tool exits until the operator reviews the result. After an uncertain commit, reconcile the ledger and metadata under that hold before any retry. If recovery is required, restore the verified backup to a new database on approved local storage, validate it, and switch the alias only after operator approval. Keep the queue held after restore.
+
+Qualification still needs Delphi compilation, fresh and upgrade runs on disposable databases, a single-user shutdown and competing-attachment check, rollback and uncertain-commit exercises, and native grants and immutability tests after the role/procedure implementation. Ordinary application entry points do not call the migration tool.
+
+## Authorization and T01 verification
+
+The migration creates roles without assigning them to logins. Provision named Firebird users, grant exactly the intended native application role and populate matching active `APP_USER` rows only in the approved database. Review existing user, inherited-role and PUBLIC grants on any upgrade target before activation. Each application profile specifies its native `RoleName`. An account disabled through `RL_SET_ACCOUNT_ACTIVE` loses protected business access. Revoking its Firebird login or database role is separate administration. The only table read granted directly to application roles by this migration is the schema ledger required by startup. Procedures use invoker security and receive their own table, column, helper and exception privileges. [Firebird privilege grants](https://firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref50-security-granting.html)
+
+The queue gate has no automatically created row. The database owner must configure one designated active agent with a positive generation and keep `ON_HOLD=1` until a qualified operator approves release. Agent procedures lock the gate and verify the designated identity and generation. A unique index enforces a single `SUBMITTING` attempt. The runner records claim generation separately from the attempt token and checks both on read or completion. `UNKNOWN` places the queue on hold. The adapter and migration do not submit print jobs. Only first attempts can be claimed by this foundation increment. Issue, enqueue, job aggregation, supervised hold release and reprint workflows remain for their owning phases.
+
+Use disposable fresh and 001-only databases with dedicated fixture logins and independently verified backups. Exercise each allowed operation and its denial case from separate short transactions using read committed isolation. Record the signed-in user and active role, SQL, returned values or SQLSTATE, row counts, and the post-transaction ledger and audit observations. Never reuse production credentials or a production database.
+
+The [T01 integration project](../tests/integration/README.md) automates the fresh and 001-to-002 migration checks, selected role and trigger denials, and overlapping claim checks. The rest of the qualification matrix remains applicable during the approved live phase.
+
+| Fixture | Authorized check | Denial or concurrency check |
+|---|---|---|
+| Operator with a valid draft | `EXECUTE PROCEDURE RL_UPDATE_DRAFT_HEADER` with the current revision and active delivery address for the same customer | Stale revision, inactive or foreign address, issued record, inactive account, wrong native role, direct `UPDATE DISPATCH`, and supervisor cancellation must fail. Two sessions starting from the same revision may make only one change. |
+| Supervisor with a draft | `RL_CANCEL_DRAFT` with current revision and a nonblank reason stores the reason and audit event. `RL_HOLD_QUEUE` stops new claims. | Blank reason, stale revision, cancelled or issued state, direct DML and calls to agent procedures must fail. |
+| Application administrator | `RL_SET_ACCOUNT_ACTIVE` changes a provisioned operator or supervisor's application state and writes audit. | The procedure cannot change administrator or agent accounts, assign native roles or grant itself direct DML. A disabled operator's next protected operation must fail. |
+| Designated agent with an open gate | Heartbeat, find an eligible attempt, claim it, commit, then read the fenced snapshot from a new transaction. Finalize once with the correct generation and token. | Held/missing gate, other owner or generation, duplicate or parallel claim, stale token, direct attempt mutation, and direct snapshot read must fail. Uncertain result holds the queue and cannot be reset to prepared. |
+| Owner testing immutable history | Read and compare the issued snapshot, version, asset, audit and terminal attempt fixtures. | Attempt update/delete of guarded rows and confirm unchanged contents. Rehearse rollback and verify a rejected edit or duplicate claim leaves no partial audit or fence row. |
+
+### Print-agent qualification entry points
+
+Use the approved disposable profile with `RoleName=RL_AGENT` and the generation assigned in `PRINT_AGENT.GENERATION_NO`. Both commands acquire `Global\RadheLabels.PrintAgent` on the print host before connecting. They verify the role, database identity and migration inventory on the same connection used for queue operations.
+
+- `RadhePrintAgent --heartbeat "<local-profile.ini>" <generation> <count>` sends the first heartbeat immediately and subsequent heartbeats five seconds apart. Each acknowledged heartbeat is committed independently. The run stops on the first error without reopening the connection or replaying the failed operation.
+- `RadhePrintAgent --probe-claim "<local-profile.ini>" <generation>` checks for one eligible first attempt and calls the fenced claim procedure in a rollback-only transaction. It validates the returned fence without logging it or fetching the printable snapshot. Neither the claim, audit event nor fence record should persist after rollback. A held queue, stale generation or conflicting owner is reported as a failed probe. No printer backend is connected.
+
+For T01, hold a heartbeat run open and start a second agent on the same host, including from another Windows session. Confirm that the second agent never opens a queue connection. Compare the stored heartbeat before and after a successful run. On disposable data, exercise the probe against an empty queue, an eligible attempt, a held queue, a stale generation and a misassigned account. Verify that attempt state, job state, fence records and audit rows have the same committed values before and after the successful probe. Qualify committed race and stale-token behavior separately with disposable SQL fixtures. [Windows mutex ownership](https://learn.microsoft.com/windows/win32/sync/using-mutex-objects) · [FireDAC stored procedure parameters](https://docwiki.embarcadero.com/RADStudio/Athens/en/Executing_Stored_Procedures_%28FireDAC%29)

@@ -1,0 +1,18 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{7653F5E1-A7B6-46B8-AA0A-6AB4AB523F28}</ProjectGuid>
+    <MainSource>RadheLabels.dpr</MainSource>
+    <FrameworkType>VCL</FrameworkType>
+    <AppType>Application</AppType>
+    <Config Condition="'$(Config)' == ''">Debug</Config>
+    <Platform Condition="'$(Platform)' == ''">Win64</Platform>
+    <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
+    <DCC_DcuOutput>$(DCC_ExeOutput)</DCC_DcuOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <DelphiCompile Include="$(MainSource)">
+      <MainSource>MainSource</MainSource>
+    </DelphiCompile>
+  </ItemGroup>
+  <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" />
+</Project>

@@ -1,0 +1,2 @@
+-- Provisioning step 000. Apply only when creating a verified empty database.
+CREATE TABLE SCHEMA_MIGRATION (VERSION_NO INTEGER PRIMARY KEY, CHECKSUM VARCHAR(64) NOT NULL, APPLIED_UTC TIMESTAMP NOT NULL);

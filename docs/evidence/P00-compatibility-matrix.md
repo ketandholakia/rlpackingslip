@@ -36,6 +36,16 @@
 
 ## Summary of compatibility decisions
 
+Phase 1 source work started from local baseline `e975050` on `phase-01-foundation` under conditional operator approval. See the [Phase 1 implementation plan](P01-implementation-plan.md). Build and live qualification statuses remain pending.
+
+The application and print agent have explicit read-only FireDAC startup checks. The separate operator migration tool has a FireDAC maintenance adapter and a file-backed recovery-evidence provider. Adapter compilation, negotiated transport, live identity and schema checks, transactional DDL and recovery remain pending.
+
+Migration 002 defines the native roles, protected procedures and least-privilege grants. T01 still needs disposable fresh and upgrade verification, live role denial checks and claim/fencing tests.
+
+The print-agent source now includes host singleton ownership, protected heartbeat and a rollback-only fenced claim probe. Win64 build, cross-session mutex behavior and actual Firebird commit/rollback behavior remain pending.
+
+The T01 integration suite is authored and unexecuted. See the [Phase 1 exit review](P01-exit-review.md) for fresh and upgrade migration, role denial and overlapping claim acceptance status.
+
 - **Win64 FireDAC + Firebird 5.0.4.1812 compatibility is demonstrated** against the retained x86 server using the official isolated x64 client runtime on loopback TCP 3050 (R1, 29/29 pass). This resolves the prior single-host architecture blocker R-01 and is accepted baseline evidence.
 - **Toolchain integrity/licensing is BLOCKED (R2):** current Studio 23.0 installation cannot be certified genuine/licensed; Studio 37.0 is non-compiling stubs first on PATH. No new compilation in R2.
 - **Not yet release-compatible:** genuine Delphi licensing verification, hardened per-user auth/roles/procedures and credential rotation, real two-client LAN/WireCrypt qualification, TSC printer/hardware/stock/physical print qualification, backup/restore production workflow, Git baseline.

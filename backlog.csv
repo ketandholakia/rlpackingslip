@@ -1,6 +1,6 @@
 ID,Phase,Work,DependsOn,Acceptance,Test,Status
 RL-000,P00,"Verify host(s), Delphi edition/update Win64 compiler, FireDAC and Firebird 5 over LAN, encryption, identity/grants, USB TTP model/driver and stock. Record measurements and test plan; no install or physical print without operator permission.",Operator approval,Build spike; real two-client LAN CRUD/rollback and approved print proof; unknown hardware remains blocked.,T00,BLOCKED
-RL-001,P01,"Create repository layering, central DB migrations, roles/protected procedures, concurrency tokens, app+agent composition roots. Validate draft DDL and append-only boundaries.",P00,"Fresh/upgrade DB, two clients, least grants, optimistic conflict, worker claim fence and compile.",T01,PLANNED
+RL-001,P01,"Create repository layering, central DB migrations, roles/protected procedures, concurrency tokens, app+agent composition roots. Validate draft DDL and append-only boundaries.",P00,"Fresh/upgrade DB, two clients, least grants, optimistic conflict, worker claim fence and compile.",T01,IN_PROGRESS
 RL-002,P02,"Implement company, customer/addresses, products and packing profiles, CRUD and search, active state, audit, permissions.",P01,"Concurrent edits, address ownership, UTF8, inactive references, role checks.",T02,PLANNED
 RL-003,P03,"Implement draft editing, packing plan, per-item sequence, mixed components, validation and immutable issue/correction transaction.",P02,"Planner cases, concurrent issue, idempotent issue token, rollback and snapshot freeze.",T03,PLANNED
 RL-004,P04,"Implement fixed Radhe slip slots, physical coordinate scene and preview, template version and logo asset proof. No visual designer.",P03,"Golden scene, long field overflow, missing font, proof sizing; no unqualified production publish.",T04,PLANNED
@@ -11,10 +11,10 @@ RL-008,P08,"Implement print history, report filters, explicit reprints, unknown 
 RL-009,P09,"Package server provisioning, Win64 client and agent; tested backup/restore maintenance and queue hold; actual dispatch acceptance.",P08,"Two LAN clients+agent, installation/upgrade/restore interruption, physical end-to-end, no unresolved mandatory risks.",T09,PLANNED
 RL-100,P00,Host inventory + LAN topology,RL-000,"Identify Firebird server, two clients and USB print host; roles and driver inventory",T00,PARTIAL
 RL-101,P00,Print feasibility proof,RL-000,Measure stock; approve physical first proof; document unqualified gates,T00,BLOCKED
-RL-102,P01,Firebird schema and migration runner,RL-001,"Fresh/upgrade, native constraints and version checks",T01,PLANNED
-RL-103,P01,Auth + privilege procedures,RL-001,Server-side roles negative direct SQL tests,T01,PLANNED
-RL-104,P01,LAN connection factory,RL-001,"Timeout, reconnect, identity/version checks",T01,PLANNED
-RL-105,P01,Agent skeleton,RL-001,"Singleton, heartbeat, claim/fencing tests",T01,PLANNED
+RL-102,P01,Firebird schema and migration runner,RL-001,"Fresh/upgrade, native constraints and version checks",T01,IN_PROGRESS
+RL-103,P01,Auth + privilege procedures,RL-001,Server-side roles negative direct SQL tests,T01,IN_PROGRESS
+RL-104,P01,LAN connection factory,RL-001,"Timeout, reconnect, identity/version checks",T01,IN_PROGRESS
+RL-105,P01,Agent skeleton,RL-001,"Singleton, heartbeat, claim/fencing tests",T01,IN_PROGRESS
 RL-106,P02,Customer and delivery masters,RL-002,"Address ownership, lookup, audit",T02,PLANNED
 RL-107,P02,Product and packing masters,RL-002,Int64 validation and inactive access,T02,PLANNED
 RL-108,P02,Concurrent edit controls,RL-002,Conflicts and reload flow,T02,PLANNED

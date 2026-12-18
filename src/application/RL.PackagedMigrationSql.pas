@@ -1,0 +1,110 @@
+unit RL.PackagedMigrationSql;
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  TPackagedStatement = record
+    Sql: string;
+    ObjectKind: string;
+    ObjectName: string;
+  end;
+
+function ParsePackagedMigration(const Content: TBytes): TArray<TPackagedStatement>;
+
+implementation
+
+uses
+  System.Classes,
+  System.RegularExpressions,
+  System.Generics.Collections,
+  RL.MigrationRunner;
+
+const
+  Boundary = '-- @statement';
+
+procedure AddStatement(const Text: string; Statements: TList<TPackagedStatement>);
+var
+  Entry: TPackagedStatement;
+  Definition: TMatch;
+begin
+  Entry.Sql := Trim(Text);
+  if not Entry.Sql.EndsWith(';') then
+    raise EMigrationError.Create('Packaged migration statement is unterminated.');
+  Delete(Entry.Sql, Length(Entry.Sql), 1);
+  Definition := TRegEx.Match(Entry.Sql,
+    '^CREATE (TABLE|UNIQUE INDEX|INDEX|SEQUENCE|ROLE|EXCEPTION|PROCEDURE|TRIGGER) ([A-Z][A-Z0-9_]*)\b');
+  if Definition.Success then
+  begin
+    Entry.ObjectKind := Definition.Groups[1].Value;
+    if Entry.ObjectKind = 'UNIQUE INDEX' then
+      Entry.ObjectKind := 'INDEX';
+    Entry.ObjectName := Definition.Groups[2].Value;
+  end
+  else if not Entry.Sql.StartsWith('GRANT ') then
+    raise EMigrationError.Create('Packaged migration contains unsupported SQL.');
+
+  if (Entry.ObjectKind = 'PROCEDURE') or (Entry.ObjectKind = 'TRIGGER') then
+  begin
+    if not Entry.Sql.EndsWith(#10 + 'END') then
+      raise EMigrationError.Create('Packaged PSQL must end on its own END line.');
+  end
+  else if Pos(';', Entry.Sql) <> 0 then
+    raise EMigrationError.Create('Packaged migration block contains more than one statement.');
+
+  Statements.Add(Entry);
+end;
+
+function ParsePackagedMigration(const Content: TBytes): TArray<TPackagedStatement>;
+var
+  Lines: TArray<string>;
+  Line, Text: string;
+  BlockFormat, Started: Boolean;
+  Buffer: TStringBuilder;
+  Statements: TList<TPackagedStatement>;
+begin
+  Text := TEncoding.UTF8.GetString(Content);
+  BlockFormat := Pos(Boundary, Text) <> 0;
+  Started := False;
+  Lines := Text.Split([#10]);
+  Statements := TList<TPackagedStatement>.Create;
+  try
+    Buffer := TStringBuilder.Create;
+    try
+      for Line in Lines do
+      begin
+        if Trim(Line) = Boundary then
+        begin
+          if Started then
+            AddStatement(Buffer.ToString, Statements);
+          Buffer.Clear;
+          Started := True;
+        end
+        else if (Trim(Line) <> '') and not Trim(Line).StartsWith('--') then
+        begin
+          if not BlockFormat then
+            AddStatement(Line, Statements)
+          else
+          begin
+            if not Started then
+              raise EMigrationError.Create('Packaged migration SQL precedes its first statement boundary.');
+            Buffer.Append(Line).Append(#10);
+          end;
+        end;
+      end;
+      if Started then
+        AddStatement(Buffer.ToString, Statements);
+      if Statements.Count = 0 then
+        raise EMigrationError.Create('Packaged migration contained no DDL.');
+      Result := Statements.ToArray;
+    finally
+      Buffer.Free;
+    end;
+  finally
+    Statements.Free;
+  end;
+end;
+
+end.
