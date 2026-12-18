@@ -70,3 +70,30 @@ msbuild tests\integration\RadheT02Integration.dproj /t:Build /p:Config=Debug /p:
 ```
 
 Create the approved evidence directory before execution and use a new report name for each run. Exit 0 requires all six passing cases. Exit 1 indicates a failed or incomplete suite and exit 2 indicates invalid invocation or runner failure. Capture command lines, versions, exact exit codes, the six per-case results, console output and NUnit XML. Keep raw artifacts operator-only. The suite commits synthetic rows and audit records and rolls back the explicit denial and rollback probes. Verify retained rows as evidence, then restore or reprovision the disposable database separately before rerunning. The runner does not install a service, create users, run migrations, or reset databases.
+
+## Phase 3 T03 dispatch integration tests
+
+Use a dedicated, approved disposable UTF8 dialect 3 database owned by `T03_OWNER`, at `127.0.0.1:43051` under alias `RL_T03_DISPATCH`. Rehearse the full 001–007 migration path on a fresh database, 005–007 on a verified 004 restore seeded using [t03-upgrade-seed.sql](fixtures/t03-upgrade-seed.sql), 006–007 on a verified matching 005 restore, and 007 on a verified 006 restore. Run [t03-upgrade-verify.sql](fixtures/t03-upgrade-verify.sql) against the upgraded copy before fixture privileges. Use the [migration recovery process](../../database/README.md) for each rehearsal and use a distinct new NUnit report name. Verify the exact database GUID and seven-version manifest before fixture setup.
+
+Create the named logins separately in the isolated security database. Run [t03-actors-and-limits.sql](fixtures/t03-actors-and-limits.sql) as the named disposable owner after bringing the verified target online. The fixture seeds synthetic limits, a synthetic template/logo/profile context, and **test-only issue grants**. Migration 006 itself withholds application issue grants until P04. Never apply the synthetic context or proof fixture to a production database.
+
+```ini
+[T03]
+Owner=C:\T03\owner.ini
+Admin=C:\T03\admin.ini
+Operator=C:\T03\operator.ini
+Supervisor=C:\T03\supervisor.ini
+```
+
+Use independent Windows Credential Manager entries for `T03_OWNER` with blank role, `T03_ADMIN` with `RL_ADMIN`, `T03_OPERATOR` with `RL_OPERATOR` and `T03_SUPERVISOR` with `RL_SUPERVISOR`. All profiles use the same qualified client and database GUID. After build and live qualification approval, use the genuine licensed Delphi 12 Athens command environment.
+
+```powershell
+msbuild tests\integration\RadheT03Integration.dproj /t:Build /p:Config=Debug /p:Platform=Win64
+.\tests\integration\Win64\Debug\RadheT03Integration.exe --disposable "C:\T03\scenario.ini" "C:\T03\evidence\t03-nunit.xml"
+```
+
+Exit 0 requires eight passing cases. Exit 1 indicates failed or incomplete execution and exit 2 invalid invocation or runner failure. Record tool versions, console output, exact exit code, NUnit report, database ledger and observer results. The first six cases check complete round-trip and stable numeric line/box IDs, automatic numbers and missing PO issue denial, overlapping draft revision, direct durable-write denial and rollback after a late invalid component, correction identity/reason/token replay, and issue late-proof rollback, overlapping issue, exact replay, mismatched tokens, JSON escaping, content/proof hashes and frozen snapshots. The two lifecycle cases check combined list filters, descending cursor, supervisor authorization, overlapping/stale transition attempts, exact-token resolution and replay, cancellation reason, issued closure and cancellation, and unchanged issued snapshots and synthetic terminal print facts. The layout validator returns synthetic proof bytes only. P04 layout and physical printer qualification remain separate. No migration, service install, physical print or production data is performed by the test runner. Keep fixture data and reports local and restore the disposable backup before reruns.
+
+For VCL qualification after approval, use `RadheLabels.exe --dispatch "<operator-profile.ini>"` against the same disposable schema. Verify active master lookup, date format, optional draft PO fields, automatic numbering, repeated products, generated and mixed packing, partial/replace confirmation, line reorder, Ctrl+S, exact UUID load and conflict reload, correction from an issued fixture and close/discard prompts. Open Dispatch list and test each filter alone and combined, oldest/newest page behavior, selected draft opening, cancellation reason display, and role/state-specific actions. Repeat with the supervisor profile for cancellation and closure, confirmation, stale selections, and reconciliation of an uncertain lifecycle acknowledgement using the original token. Confirm the editor retains unrelated unsaved edits and clears the affected terminal draft after acknowledgement. Check 100%, 150% and 200% display scaling, keyboard and text legibility. Production issue controls remain dependent on a qualified P04 validator and stock context.
+
+For the supervisor lifecycle recovery path, test a lost acknowledgement through approved disposable infrastructure. Verify a saved original request under the Windows user's LocalAppData `RadheLabels\Lifecycle` directory, keyed by the target database GUID and credential-target hash. Restart the desktop and confirm Resolve action remains available and another terminal action stays disabled until reconciliation. Open a second instance with the same profile during an in-flight action and verify its exclusive operation lease prevents premature reconciliation. Authored unit cases exercise the file journal using a uniquely created temporary directory and exact record clearing. The direct integration store tests inject no desktop journal.

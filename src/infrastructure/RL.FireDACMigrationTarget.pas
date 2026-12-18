@@ -284,16 +284,19 @@ begin
     for Item in FCreatedObjects do
     begin
       Parts := Item.Split([':']);
-      if Parts[0] = 'COLUMN' then
+      if (Parts[0] = 'COLUMN') or (Parts[0] = 'NULLABLE_COLUMN') then
       begin
         Column := Parts[1].Split(['.']);
         Query.SQL.Text := 'select 1 from RDB$RELATION_FIELDS where RDB$RELATION_NAME = :RELATION ' +
-          'and RDB$FIELD_NAME = :NAME and RDB$NULL_FLAG = 1';
+          'and RDB$FIELD_NAME = :NAME and coalesce(RDB$NULL_FLAG, 0) = :NULL_FLAG';
         Query.ParamByName('RELATION').AsString := Column[0];
         Query.ParamByName('NAME').AsString := Column[1];
+        Query.ParamByName('NULL_FLAG').AsInteger := Ord(Parts[0] = 'COLUMN');
       end
       else if Parts[0] = 'TABLE' then
         Query.SQL.Text := 'select 1 from RDB$RELATIONS where RDB$RELATION_NAME = :NAME and RDB$VIEW_BLR is null'
+      else if Parts[0] = 'TEMP_TABLE' then
+        Query.SQL.Text := 'select 1 from RDB$RELATIONS where RDB$RELATION_NAME = :NAME and RDB$RELATION_TYPE = 5'
       else if Parts[0] = 'INDEX' then
         Query.SQL.Text := 'select 1 from RDB$INDICES where RDB$INDEX_NAME = :NAME'
       else if Parts[0] = 'ROLE' then
@@ -302,11 +305,13 @@ begin
         Query.SQL.Text := 'select 1 from RDB$EXCEPTIONS where RDB$EXCEPTION_NAME = :NAME'
       else if Parts[0] = 'PROCEDURE' then
         Query.SQL.Text := 'select 1 from RDB$PROCEDURES where RDB$PROCEDURE_NAME = :NAME and RDB$VALID_BLR = 1'
+      else if Parts[0] = 'FUNCTION' then
+        Query.SQL.Text := 'select 1 from RDB$FUNCTIONS where RDB$FUNCTION_NAME = :NAME and RDB$VALID_BLR = 1'
       else if Parts[0] = 'TRIGGER' then
         Query.SQL.Text := 'select 1 from RDB$TRIGGERS where RDB$TRIGGER_NAME = :NAME and RDB$VALID_BLR = 1'
       else
         Query.SQL.Text := 'select 1 from RDB$GENERATORS where RDB$GENERATOR_NAME = :NAME';
-      if Parts[0] <> 'COLUMN' then
+      if (Parts[0] <> 'COLUMN') and (Parts[0] <> 'NULLABLE_COLUMN') then
         Query.ParamByName('NAME').AsString := Parts[1];
       Query.Open;
       if Query.IsEmpty then

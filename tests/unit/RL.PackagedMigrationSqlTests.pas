@@ -12,6 +12,7 @@ type
     [Test] procedure KeepsPsqlSemicolonsInsideSingleCommand;
     [Test] procedure RecognizesUniqueIndexAsMetadataIndex;
     [Test] procedure RecognizesAddedActiveColumn;
+    [Test] procedure RecognizesDispatchMigrationStatements;
     [Test] procedure RejectsUnexpectedTransactionCommandsAndCombinedDdl;
   end;
 
@@ -55,6 +56,27 @@ begin
   Assert.AreEqual(1, Length(Statements));
   Assert.AreEqual('COLUMN', Statements[0].ObjectKind);
   Assert.AreEqual('COMPANY.ACTIVE', Statements[0].ObjectName);
+end;
+
+procedure TPackagedMigrationSqlTests.RecognizesDispatchMigrationStatements;
+var
+  Statements: TArray<TPackagedStatement>;
+begin
+  Statements := ParsePackagedMigration(TEncoding.UTF8.GetBytes(
+    '-- @statement'#10'ALTER TABLE DISPATCH ALTER PO_DATE DROP NOT NULL;'#10 +
+    '-- @statement'#10'ALTER TABLE DISPATCH ADD NOTES_TEXT VARCHAR(2000);'#10 +
+    '-- @statement'#10'CREATE GLOBAL TEMPORARY TABLE RL_STAGE (ID INTEGER) ON COMMIT DELETE ROWS;'#10 +
+    '-- @statement'#10'EXECUTE BLOCK AS'#10'BEGIN'#10'  UPDATE TEST_T SET N = 1;'#10'END;'#10 +
+    '-- @statement'#10'REVOKE EXECUTE ON PROCEDURE TEST_P FROM ROLE TEST_ROLE;'));
+  Assert.AreEqual(5, Length(Statements));
+  Assert.AreEqual('NULLABLE_COLUMN', Statements[0].ObjectKind);
+  Assert.AreEqual('DISPATCH.PO_DATE', Statements[0].ObjectName);
+  Assert.AreEqual('NULLABLE_COLUMN', Statements[1].ObjectKind);
+  Assert.AreEqual('DISPATCH.NOTES_TEXT', Statements[1].ObjectName);
+  Assert.AreEqual('TEMP_TABLE', Statements[2].ObjectKind);
+  Assert.AreEqual('RL_STAGE', Statements[2].ObjectName);
+  Assert.IsTrue(Statements[3].Sql.Contains('SET N = 1;'#10'END'));
+  Assert.AreEqual('REVOKE EXECUTE ON PROCEDURE TEST_P FROM ROLE TEST_ROLE', Statements[4].Sql);
 end;
 
 procedure TPackagedMigrationSqlTests.RejectsUnexpectedTransactionCommandsAndCombinedDdl;

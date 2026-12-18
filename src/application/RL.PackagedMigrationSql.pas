@@ -35,11 +35,13 @@ begin
     raise EMigrationError.Create('Packaged migration statement is unterminated.');
   Delete(Entry.Sql, Length(Entry.Sql), 1);
   Definition := TRegEx.Match(Entry.Sql,
-    '^CREATE (TABLE|UNIQUE INDEX|INDEX|SEQUENCE|ROLE|EXCEPTION|PROCEDURE|TRIGGER) ([A-Z][A-Z0-9_]*)\b');
+    '^CREATE (TABLE|GLOBAL TEMPORARY TABLE|UNIQUE INDEX|INDEX|SEQUENCE|ROLE|EXCEPTION|PROCEDURE|TRIGGER|FUNCTION) ([A-Z][A-Z0-9_]*)\b');
   if Definition.Success then
   begin
     Entry.ObjectKind := Definition.Groups[1].Value;
-    if Entry.ObjectKind = 'UNIQUE INDEX' then
+    if Entry.ObjectKind = 'GLOBAL TEMPORARY TABLE' then
+      Entry.ObjectKind := 'TEMP_TABLE'
+    else if Entry.ObjectKind = 'UNIQUE INDEX' then
       Entry.ObjectKind := 'INDEX';
     Entry.ObjectName := Definition.Groups[2].Value;
   end
@@ -53,11 +55,27 @@ begin
       Entry.ObjectKind := 'COLUMN';
       Entry.ObjectName := Definition.Groups[1].Value + '.' + Definition.Groups[2].Value;
     end
-    else if not Entry.Sql.StartsWith('GRANT ') then
-      raise EMigrationError.Create('Packaged migration contains unsupported SQL.');
+    else
+    begin
+      Definition := TRegEx.Match(Entry.Sql,
+        '^ALTER TABLE ([A-Z][A-Z0-9_]*) ADD ([A-Z][A-Z0-9_]*) (VARCHAR\([1-9][0-9]*\)|CHAR\([1-9][0-9]*\)|INTEGER)$');
+      if not Definition.Success then
+        Definition := TRegEx.Match(Entry.Sql,
+          '^ALTER TABLE ([A-Z][A-Z0-9_]*) ALTER ([A-Z][A-Z0-9_]*) DROP NOT NULL$');
+      if Definition.Success then
+      begin
+        Entry.ObjectKind := 'NULLABLE_COLUMN';
+        Entry.ObjectName := Definition.Groups[1].Value + '.' + Definition.Groups[2].Value;
+      end
+      else if not Entry.Sql.StartsWith('GRANT ') and
+              not Entry.Sql.StartsWith('REVOKE EXECUTE ON PROCEDURE ') and
+              not Entry.Sql.StartsWith('EXECUTE BLOCK AS' + #10 + 'BEGIN') then
+        raise EMigrationError.Create('Packaged migration contains unsupported SQL.');
+    end;
   end;
 
-  if (Entry.ObjectKind = 'PROCEDURE') or (Entry.ObjectKind = 'TRIGGER') then
+  if (Entry.ObjectKind = 'PROCEDURE') or (Entry.ObjectKind = 'TRIGGER') or (Entry.ObjectKind = 'FUNCTION') or
+     Entry.Sql.StartsWith('EXECUTE BLOCK AS' + #10 + 'BEGIN') then
   begin
     if not Entry.Sql.EndsWith(#10 + 'END') then
       raise EMigrationError.Create('Packaged PSQL must end on its own END line.');

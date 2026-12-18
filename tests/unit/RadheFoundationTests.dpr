@@ -14,16 +14,25 @@ uses
   RL.PackagedMigrationSql in '..\..\src\application\RL.PackagedMigrationSql.pas',
   RL.PrintAgent in '..\..\src\application\RL.PrintAgent.pas',
   RL.Masters in '..\..\src\application\RL.Masters.pas',
+  RL.PackingPlanner in '..\..\src\application\RL.PackingPlanner.pas',
+  RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
+  RL.DispatchEditor in '..\..\src\application\RL.DispatchEditor.pas',
+  RL.DispatchIssue in '..\..\src\application\RL.DispatchIssue.pas',
+  RL.DispatchWorkflow in '..\..\src\application\RL.DispatchWorkflow.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
+  RL.DispatchTransitionJournalFile in '..\..\src\infrastructure\RL.DispatchTransitionJournalFile.pas',
   RL.SchemaCompatibilityTests in 'RL.SchemaCompatibilityTests.pas',
   RL.MigrationRunnerTests in 'RL.MigrationRunnerTests.pas',
   RL.DatabaseConnectionsTests in 'RL.DatabaseConnectionsTests.pas',
   RL.RecoveryEvidenceTests in 'RL.RecoveryEvidenceTests.pas',
   RL.PackagedMigrationSqlTests in 'RL.PackagedMigrationSqlTests.pas',
   RL.PrintAgentTests in 'RL.PrintAgentTests.pas',
-  RL.MastersTests in 'RL.MastersTests.pas';
+  RL.MastersTests in 'RL.MastersTests.pas',
+  RL.PackingPlannerTests in 'RL.PackingPlannerTests.pas',
+  RL.DispatchDraftTests in 'RL.DispatchDraftTests.pas',
+  RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
 var
   Runner: ITestRunner;
@@ -38,6 +47,9 @@ begin
     TDUnitX.RegisterTestFixture(TPackagedMigrationSqlTests);
     TDUnitX.RegisterTestFixture(TPrintAgentTests);
     TDUnitX.RegisterTestFixture(TMastersTests);
+    TDUnitX.RegisterTestFixture(TPackingPlannerTests);
+    TDUnitX.RegisterTestFixture(TDispatchDraftTests);
+    TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;

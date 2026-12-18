@@ -2,7 +2,7 @@ ID,Phase,Work,DependsOn,Acceptance,Test,Status
 RL-000,P00,"Verify host(s), Delphi edition/update Win64 compiler, FireDAC and Firebird 5 over LAN, encryption, identity/grants, USB TTP model/driver and stock. Record measurements and test plan; no install or physical print without operator permission.",Operator approval,Build spike; real two-client LAN CRUD/rollback and approved print proof; unknown hardware remains blocked.,T00,BLOCKED
 RL-001,P01,"Create repository layering, central DB migrations, roles/protected procedures, concurrency tokens, app+agent composition roots. Validate draft DDL and append-only boundaries.",P00,"Fresh/upgrade DB, two clients, least grants, optimistic conflict, worker claim fence and compile.",T01,IN_PROGRESS
 RL-002,P02,"Implement company, customer/addresses, products and packing profiles, CRUD and search, active state, audit, permissions.",P01,"Concurrent edits, address ownership, UTF8, inactive references, role checks.",T02,IN_PROGRESS
-RL-003,P03,"Implement draft editing, packing plan, per-item sequence, mixed components, validation and immutable issue/correction transaction.",P02,"Planner cases, concurrent issue, idempotent issue token, rollback and snapshot freeze.",T03,PLANNED
+RL-003,P03,"Implement dispatch list, draft editing, packing plan, per-item sequence, mixed components, validation, immutable issue/correction, cancellation and closure.",P02,"Planner cases, list filters, concurrent issue and lifecycle, idempotent tokens, rollback and snapshot freeze.",T03,IN_PROGRESS
 RL-004,P04,"Implement fixed Radhe slip slots, physical coordinate scene and preview, template version and logo asset proof. No visual designer.",P03,"Golden scene, long field overflow, missing font, proof sizing; no unqualified production publish.",T04,PLANNED
 RL-005,P05,"Implement central queue, designated USB agent, Windows driver backend, snapshots and state/ownership fencing. Optional TSPL only after approval.",P04,"Race claim, network failure pre/post send, cancellation, stale token, physical fiducials/3 labels, unknown recovery.",T05,PLANNED
 RL-006,P06,"Implement XLSX/CSV bounded import, mapping, staging, conflict review and draft commit.",P05,"26 records/5 groups; 21 valid rows; 5 conflict rows not silently fixed; dates/PO exact, hostile file tests.",T06,PLANNED
@@ -18,9 +18,9 @@ RL-105,P01,Agent skeleton,RL-001,"Singleton, heartbeat, claim/fencing tests",T01
 RL-106,P02,Customer and delivery masters,RL-002,"Address ownership, lookup, audit",T02,IN_PROGRESS
 RL-107,P02,Product and packing masters,RL-002,Int64 validation and inactive access,T02,IN_PROGRESS
 RL-108,P02,Concurrent edit controls,RL-002,Conflicts and reload flow,T02,IN_PROGRESS
-RL-109,P03,Packing planner,RL-003,"Full, remainder, mixed, overflow cases",T03,PLANNED
-RL-110,P03,Dispatch editor,RL-003,"PO, multiple lines, generation and draft revisions",T03,PLANNED
-RL-111,P03,Issue and correction,RL-003,Transactional snapshot and supersedes link,T03,PLANNED
+RL-109,P03,Packing planner,RL-003,"Full, remainder, mixed, overflow cases",T03,IN_PROGRESS
+RL-110,P03,Dispatch list and editor,RL-003,"Date/customer/PO/state/product filters, pagination, PO, multiple lines, generation and draft revisions",T03,IN_PROGRESS
+RL-111,P03,Issue correction cancellation and closure,RL-003,"Transactional snapshot, supersedes link, authorized terminal transitions, reason, token reconciliation and historical print facts",T03,IN_PROGRESS
 RL-112,P04,Fixed layout engine,RL-004,"Reference slots, padding, overflow, box numbering",T04,PLANNED
 RL-113,P04,Preview and proof,RL-004,Canonical measurement and first/last arbitrary selection,T04,PLANNED
 RL-114,P04,Asset/font integrity,RL-004,Hash and historical font fallback blocking,T04,PLANNED

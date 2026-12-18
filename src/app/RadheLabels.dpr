@@ -12,14 +12,23 @@ uses
   RL.DatabaseConnections in '..\application\RL.DatabaseConnections.pas',
   RL.DatabaseStartupStatus in '..\application\RL.DatabaseStartupStatus.pas',
   RL.Masters in '..\application\RL.Masters.pas',
+  RL.PackingPlanner in '..\application\RL.PackingPlanner.pas',
+  RL.DispatchDrafts in '..\application\RL.DispatchDrafts.pas',
+  RL.DispatchEditor in '..\application\RL.DispatchEditor.pas',
+  RL.DispatchIssue in '..\application\RL.DispatchIssue.pas',
+  RL.DispatchWorkflow in '..\application\RL.DispatchWorkflow.pas',
   RL.DatabaseProfileFile in '..\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\infrastructure\RL.FireDACConnector.pas',
   RL.FireDACMasters in '..\infrastructure\RL.FireDACMasters.pas',
+  RL.FireDACDispatchDrafts in '..\infrastructure\RL.FireDACDispatchDrafts.pas',
+  RL.DispatchTransitionJournalFile in '..\infrastructure\RL.DispatchTransitionJournalFile.pas',
   RL.WindowsCredentials in '..\infrastructure\RL.WindowsCredentials.pas',
   RL.DatabaseStartup in '..\infrastructure\RL.DatabaseStartup.pas',
   RL.FoundationForm in '..\presentation\RL.FoundationForm.pas',
   RL.MastersViewData in '..\presentation\RL.MastersViewData.pas',
-  RL.MastersForm in '..\presentation\RL.MastersForm.pas';
+  RL.MastersForm in '..\presentation\RL.MastersForm.pas',
+  RL.DispatchForm in '..\presentation\RL.DispatchForm.pas',
+  RL.DispatchListForm in '..\presentation\RL.DispatchListForm.pas';
 
 function MastersFactory(Profile: TDatabaseProfile): TFunc<IMastersOperations>;
 begin
@@ -28,6 +37,50 @@ begin
     begin
       Result := CreateFireDACMastersService(Profile, TWindowsCredentialProvider.Create);
     end;
+end;
+
+function DispatchFactory(Profile: TDatabaseProfile): TFunc<TDispatchDraftService>;
+begin
+  Result :=
+    function: TDispatchDraftService
+    begin
+      Result := CreateFireDACDispatchDraftService(Profile, TWindowsCredentialProvider.Create);
+    end;
+end;
+
+function DispatchWorkflowFactory(Profile: TDatabaseProfile): TFunc<TDispatchWorkflowService>;
+begin
+  Result :=
+    function: TDispatchWorkflowService
+    begin
+      Result := CreateFireDACDispatchWorkflowService(Profile, TWindowsCredentialProvider.Create);
+    end;
+end;
+
+procedure RunDispatch(const ProfileFile: string);
+var
+  Profile: TDatabaseProfile;
+  DispatchForm: TDispatchForm;
+begin
+  try
+    Profile := ReadDatabaseProfile(ProfileFile);
+    if (Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR') then
+      raise EDatabaseConnection.Create('A dispatch profile requires an operator or supervisor role.');
+  except
+    on E: EDatabaseConnection do
+    begin
+      MessageDlg(E.Message, mtError, [mbOK], 0);
+      Exit;
+    end;
+    else
+    begin
+      MessageDlg('The dispatch database profile could not be read.', mtError, [mbOK], 0);
+      Exit;
+    end;
+  end;
+  Application.CreateForm(TDispatchForm, DispatchForm);
+  DispatchForm.Configure(DispatchFactory(Profile), DispatchWorkflowFactory(Profile), Profile.RoleName = 'RL_SUPERVISOR');
+  Application.Run;
 end;
 
 procedure RunMasters(const ProfileFile: string);
@@ -83,6 +136,8 @@ begin
   Application.Title := 'Radhe Labels';
   if (ParamCount = 2) and SameText(ParamStr(1), '--masters') then
     RunMasters(ParamStr(2))
+  else if (ParamCount = 2) and SameText(ParamStr(1), '--dispatch') then
+    RunDispatch(ParamStr(2))
   else
     RunFoundation;
 end.

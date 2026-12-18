@@ -4,10 +4,14 @@ interface
 
 uses
   RL.DatabaseConnections,
-  RL.Masters;
+  RL.Masters,
+  RL.SchemaCompatibility;
 
 function CreateFireDACMastersService(const Profile: TDatabaseProfile;
-  const Credentials: IDatabaseCredentialProvider): IMastersOperations;
+  const Credentials: IDatabaseCredentialProvider): IMastersOperations; overload;
+function CreateFireDACMastersService(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider;
+  const Manifest: TArray<TMigrationStamp>): IMastersOperations; overload;
 
 implementation
 
@@ -64,6 +68,13 @@ type
 
 function CreateFireDACMastersService(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): IMastersOperations;
+begin
+  Result := CreateFireDACMastersService(Profile, Credentials, CurrentMigrationManifest);
+end;
+
+function CreateFireDACMastersService(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider;
+  const Manifest: TArray<TMigrationStamp>): IMastersOperations;
 var
   Connector: IDatabaseConnector;
   Connections: IDatabaseConnectionFactory;
@@ -73,7 +84,7 @@ begin
      (Profile.RoleName <> 'RL_SUPERVISOR') then
     raise EMastersAccessDenied.Create('A named Masters application role is required.');
   Connector := TFireDACMastersConnector.Create(Profile.VendorLibraryPath);
-  Connections := TVerifiedDatabaseConnectionFactory.Create(Profile, CurrentMigrationManifest,
+  Connections := TVerifiedDatabaseConnectionFactory.Create(Profile, Manifest,
     Credentials, Connector);
   Result := CreateMastersService(TFireDACMastersRepository.Create(Connections));
 end;

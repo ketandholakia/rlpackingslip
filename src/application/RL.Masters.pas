@@ -80,6 +80,7 @@ type
   end;
 
 function CreateMastersService(const Repository: IMastersOperations): IMastersOperations;
+procedure ValidateText(const Value, FieldName: string; MaxCharacters: Integer; Required: Boolean);
 
 implementation
 

@@ -269,7 +269,7 @@ begin
       'select RDB$GET_CONTEXT(''SYSTEM'', ''DB_GUID'') from RDB$DATABASE', [])))), 'Wrong T02 database GUID.');
     Assert.AreEqual(FixtureLogins[Account], Trim(VarToStr(Scalar(Result,
       'select CURRENT_USER from RDB$DATABASE', []))), 'Wrong T02 database login.');
-    Assert.IsTrue(CheckSchemaCompatibility(CurrentMigrationManifest,
+    Assert.IsTrue(CheckSchemaCompatibility(MastersMigrationManifest,
       ReadFireDACMigrationInventory(Result)) = scCompatible, 'T02 requires the exact migrations 001 through 004.');
   except
     Result.Free;
@@ -279,7 +279,7 @@ end;
 
 function TT02FirebirdTests.Masters(Account: TT02Account): IMastersOperations;
 begin
-  Result := CreateFireDACMastersService(FProfiles[Account], FCredentials);
+  Result := CreateFireDACMastersService(FProfiles[Account], FCredentials, MastersMigrationManifest);
 end;
 
 function TT02FirebirdTests.CreateCustomer(const Service: IMastersOperations;

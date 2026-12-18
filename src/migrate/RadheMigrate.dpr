@@ -25,13 +25,26 @@ var
   Target: IMigrationTarget;
   Evidence: IRecoveryEvidence;
   Credentials: IDatabaseCredentialProvider;
+  Manifest: TArray<TMigrationStamp>;
+  ThroughVersion: Integer;
 begin
-  if (ParamCount <> 4) or not SameText(ParamStr(1), '--apply') then
+  Manifest := CurrentMigrationManifest;
+  ThroughVersion := Length(Manifest);
+  if (ParamCount = 6) and SameText(ParamStr(5), '--through') then
   begin
-    Writeln('Usage: RadheMigrate --apply <owner-profile.ini> <recovery-evidence.ini> <package-root>');
+    if not TryStrToInt(ParamStr(6), ThroughVersion) or (ThroughVersion < 1) or
+       (ThroughVersion > Length(Manifest)) then
+      ThroughVersion := 0;
+  end
+  else if ParamCount <> 4 then
+    ThroughVersion := 0;
+  if (ThroughVersion = 0) or not SameText(ParamStr(1), '--apply') then
+  begin
+    Writeln('Usage: RadheMigrate --apply <owner-profile.ini> <recovery-evidence.ini> <package-root> [--through <version>]');
     ExitCode := 2;
     Exit;
   end;
+  SetLength(Manifest, ThroughVersion);
 
   try
     Profile := ReadDatabaseProfile(ParamStr(2));
@@ -39,7 +52,7 @@ begin
     Source := TPackagedMigrationSource.Create(ParamStr(4));
     Credentials := TWindowsCredentialProvider.Create;
     Target := CreateFireDACMigrationTarget(Profile, Credentials, Evidence);
-    case ApplyMigrations(CurrentMigrationManifest, Source, Target) of
+    case ApplyMigrations(Manifest, Source, Target) of
       mrAlreadyCurrent: Writeln('Migration ledger already matches the manifest.');
       mrApplied: Writeln('Migrations committed. Review the database before ending maintenance.');
     end;
