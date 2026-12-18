@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "layout": "radhe-packing-slip",
+  "version": 1,
+  "companyName": "Example Labels",
+  "location": "Test City",
+  "logoSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "widthUm": 150000,
+  "heightUm": 100000,
+  "fontFamily": "Arial",
+  "minimumFontCentiPt": 900,
+  "strokeUm": 500,
+  "dateFormat": "dd/MM/yyyy",
+  "boxMinDigits": 2
+}

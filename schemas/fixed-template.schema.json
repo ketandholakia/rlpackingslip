@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:radhe-labels:fixed-template:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "layout": {
+      "const": "radhe-packing-slip"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "companyName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "location": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "logoSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "widthUm": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "heightUm": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fontFamily": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "minimumFontCentiPt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "strokeUm": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dateFormat": {
+      "const": "dd/MM/yyyy"
+    },
+    "boxMinDigits": {
+      "const": 2
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "layout",
+    "version",
+    "companyName",
+    "location",
+    "logoSha256",
+    "widthUm",
+    "heightUm",
+    "fontFamily",
+    "minimumFontCentiPt",
+    "strokeUm",
+    "dateFormat",
+    "boxMinDigits"
+  ]
+}

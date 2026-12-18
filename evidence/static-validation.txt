@@ -1,0 +1,13 @@
+PASS fixed-template.schema.json fixed-template.synthetic.json
+PASS import-row.schema.json import-row.synthetic.json
+PASS issued-label.schema.json issued-label.synthetic.json
+PASS print-request.schema.json print-request.synthetic.json
+PASS printer-profile.schema.json printer-profile.synthetic.json
+PASS packing fixture full-remainder
+PASS packing fixture exact
+PASS packing fixture single-partial
+PASS packing fixture invalid
+PASS packing fixture mixed
+PASS packing fixture duplicate
+PASS backlog, prompt and spec coverage
+Static bundle validation only; no Firebird/Delphi/hardware tests executed.

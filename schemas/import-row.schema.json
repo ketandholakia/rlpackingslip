@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:radhe-labels:import-row:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "sourceRow": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "labelName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "packing": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "boxNo": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "boxTotal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "customerName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "deliveryAddress": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "dispatchDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "poNo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "poDate": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "sourceRow",
+    "labelName",
+    "quantity",
+    "packing",
+    "boxNo",
+    "boxTotal",
+    "customerName",
+    "deliveryAddress",
+    "dispatchDate",
+    "poNo",
+    "poDate"
+  ]
+}

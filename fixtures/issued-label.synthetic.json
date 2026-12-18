@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "labelId": 1,
+  "templateVersionId": 1,
+  "templateHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "customerName": "Example Customer",
+  "deliveryAddress": "Example Address",
+  "labelName": "TEST PRODUCT",
+  "quantity": 4500,
+  "packingText": "3 ROLL X 1500",
+  "boxNo": 17,
+  "boxTotal": 17,
+  "poNo": "5400094336",
+  "poDate": "2026-10-27",
+  "dispatchDate": "2026-11-05",
+  "companyName": "Example Labels",
+  "location": "Test City"
+}

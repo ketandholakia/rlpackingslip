@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "profileId": 1,
+  "revision": 1,
+  "host": "TEST-HOST",
+  "queueName": "MOCK",
+  "model": "TTP-384MT (unverified fixture)",
+  "backend": "WINDOWS",
+  "widthUm": 150000,
+  "heightUm": 100000,
+  "gapUm": 3000,
+  "media": "GAP",
+  "thermalMode": "TRANSFER",
+  "dotsPerMmX": 12,
+  "dotsPerMmY": 12,
+  "offsetXUm": 0,
+  "offsetYUm": 0,
+  "orientation": 0,
+  "qualified": false
+}

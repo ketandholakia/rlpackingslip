@@ -1,0 +1,2 @@
+# Fixtures
+Synthetic examples only. The 150×100 mm dimensions, 12 dots/mm and zero hashes are illustrative test values, NOT measured printer settings or production logo/template proof. Real hardware cannot be qualified by these fixtures; cross-field semantic checks must reject missing assets, out-of-range boxNo and unqualified profiles. Source-derived packing cases retain numeric examples, not live customer data. For private integration tests use operator-provided workbook scratch copy; no customer file committed to public repository.

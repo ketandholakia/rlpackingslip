@@ -1,0 +1,82 @@
+[
+  {
+    "id": "full-remainder",
+    "qty": 100500,
+    "unitsPerRoll": 1500,
+    "rollsPerBox": 4,
+    "expected": [
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      6000,
+      4500
+    ]
+  },
+  {
+    "id": "exact",
+    "qty": 6000,
+    "unitsPerRoll": 1500,
+    "rollsPerBox": 4,
+    "expected": [
+      6000
+    ]
+  },
+  {
+    "id": "single-partial",
+    "qty": 1,
+    "unitsPerRoll": 1500,
+    "rollsPerBox": 4,
+    "expected": [
+      1
+    ]
+  },
+  {
+    "id": "invalid",
+    "qty": 0,
+    "unitsPerRoll": 1500,
+    "rollsPerBox": 4,
+    "error": "quantity-positive"
+  },
+  {
+    "id": "mixed",
+    "components": [
+      [
+        9,
+        1500
+      ],
+      [
+        1,
+        1000
+      ],
+      [
+        1,
+        500
+      ]
+    ],
+    "expectedTotal": 15000
+  },
+  {
+    "id": "duplicate",
+    "boxNumbers": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "declaredTotal": 2,
+    "error": "duplicate-and-missing-box"
+  }
+]

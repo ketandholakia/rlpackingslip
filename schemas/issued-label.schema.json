@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:radhe-labels:issued-label:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "labelId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "templateVersionId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "templateHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "customerName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "deliveryAddress": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "labelName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "packingText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "boxNo": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "boxTotal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "poNo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "poDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "dispatchDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "companyName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "location": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "labelId",
+    "templateVersionId",
+    "templateHash",
+    "customerName",
+    "deliveryAddress",
+    "labelName",
+    "quantity",
+    "packingText",
+    "boxNo",
+    "boxTotal",
+    "poNo",
+    "poDate",
+    "dispatchDate",
+    "companyName",
+    "location"
+  ]
+}

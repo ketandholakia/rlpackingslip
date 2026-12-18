@@ -1,0 +1,11 @@
+# 03 Printer qualification and media
+User reports TSC 384MT, USB. Likely actual model TTP-384MT: TSC official product guide lists nominal 300 dpi, maximum print width 8.64 in (about 219.5 mm), max speed 4 ips. Verify model/nameplate, self-test and actual driver settings; don't assume generic 300 dpi conversion equals hardware dot pitch. Datasheet uses 12 dots/mm nominal. Use qualified exact dots/mm or driver reported LOGPIXELSX/Y per backend, record measurement.
+REQ-05 printer profiles contain queue name, backend, model, X/Y resolution or dot pitch, media width/height, gap/mark, media type, thermal mode, orientation, offset, verified printable bounds, qualification timestamp/revision and operator. No default media dimensions: artwork ratio is only visual.
+Phase 0 manual steps:
+1. Read label width across feed and height along feed in mm; measure gap, mark and backing width. Record ruler/caliper method and orientation. Obtain photo/model, driver version, port, settings screenshot; print self-test only with operator approval.
+2. Install/select existing vendor-supported Windows USB queue manually if necessary; inspect printer capabilities DEVMODE, DeviceCapabilities, printable bounds, physical offsets and resolution after selected paper size.
+3. Create named custom stock using driver-supported method; confirm round-trip without automatic scaling or changing system default.
+4. Operator-approved single test label: corner fiducials, 50 mm ruler in each axis (or smaller fitting stock), text, lines and logo; compare to reference. Proposed acceptance ≤0.5 mm absolute fiducial error and no clipping; operator approves tolerance after measurement.
+5. Test 3 distinct serial labels then pause/out-of-paper/restore per safe procedure; document physical and spool observations separately.
+6. Direct TSPL via RAW spooler optional secondary backend after Windows path passes: validate commands against model firmware; no raw command UI. Never claim USB status unless observed.
+If stock width exceeds printable bounds, block; no silent shrink. No global printer defaults altered, no automatic calibration, no firmware update. Qualification invalidated when driver/queue, media or critical rendering settings change.

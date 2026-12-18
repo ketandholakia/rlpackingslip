@@ -1,0 +1,42 @@
+# P00 Compatibility Matrix
+
+- Date: 2026-12-17 (updated after Phase 0-R1 Firebird Win64 client remediation and P00-R2 toolchain/security/LAN/printer/repository planning)
+- Legend: **PASS** = observed in P00/P00-R1 evidence within stated scope; **BLOCKED** = mandatory prerequisite/qualification missing; **PENDING** = not yet tested/qualified; **CONDITIONAL** = works but requires operator/licensing/hardware qualification.
+
+| Component / combination | Version / identity | Status | Evidence / scope notes |
+|---|---|---|---|
+| Host OS | Windows 11 Pro 10.0.26300 Build 26300 x64, `RL1` | PASS | P00 environment audit |
+| Delphi toolchain integrity / licensing (Studio 23.0) | File metadata 29.0.55362.2017; ReadMe `Lite.v18.5`; `Keygen` present; `License` empty; `bin64\bds.exe`/`.bak` `HashMismatch`; historical banner 36.0 | **BLOCKED** | P00-R1 spikes compiled historically, but R2 audit cannot certify genuine licensed/unmodified toolchain (R-02); no R2/new compilation performed |
+| Delphi compiler Win32 | Studio 23.0 `dcc32.exe` (Valid Idera signature, hash recorded) | **BLOCKED** | Compiler binary itself signed Valid but installation integrity/licensing blocked per R2 toolchain review; do not use for new builds until verified |
+| Delphi compiler Win64 | Studio 23.0 `dcc64.exe` (Valid Idera signature, hash recorded) | **BLOCKED** | Same as above; R1 Win64 feasibility results remain accepted historical evidence; no production build acceptance |
+| RAD Studio 13 Starter | Studio 37.0 stubs (23040 bytes, NotSigned) | NOT USABLE | `dcc32`/`dcc64` do not support command-line compiling; first on default PATH; build must use explicit path |
+| MSBuild | VS 2022 Build Tools MSBuild 17.14.60.43110 + Studio 23 `CodeGear.Delphi.Targets` | PENDING / BLOCKED by toolchain | Executable/targets present; no `.dproj` build exercised; must be tied to verified genuine licensed Delphi 12 |
+| DUnitX Win32 | Studio 23.0 DUnitX DCUs | PASS | 4/4 smoke tests pass (not business acceptance) |
+| DUnitX Win64 | Studio 23.0 DUnitX DCUs | PASS | 4/4 smoke tests pass (not business acceptance) |
+| FireDAC Firebird driver Win32 | Studio 23.0 `FireDAC.Phys.FB` | PASS | P00: 22/22 checks on disposable DB loopback |
+| FireDAC Win64 + Firebird x86 `fbclient.dll` | Installed Firebird 5.0.4.1812 x86 | FAIL (expected) | `EFDException -314 ... unsupported architecture [x86]. Required [x64]`; do not use x86 client with Win64 app |
+| FireDAC Win64 + isolated Firebird x64 client | Official Firebird 5.0.4.1812 x64 `fbclient.dll` (`third_party/firebird/5.0.4.1812-x64-client/`) | **PASS** | P00-R1: 29/29 checks, exit 0; loaded module path explicitly confirmed via `TFDPhysFBDriverLink.VendorLib`; single-host loopback only |
+| Firebird server (retained) | Firebird 5.0.4.1812 x86, service `FirebirdServerDefaultInstance`, port 3050, `ServerMode = Super` | PASS (retained by operator decision) | Service/hash/config unchanged in R1; SQL/DDL/types/transactions passed; production credential hardening pending |
+| Firebird server SQL dialect 3 / UTF8 DB | Draft DDL `001_initial.sql` executed on disposable R1/P00 DB | PASS (draft only) | 25 baseline tables created; grants/procedures/immutability/migration runner are P01 work |
+| Firebird x64 server | Not installed / not required under approved R1 architecture | N/A | Operator approved retaining x86 server; isolated x64 client used on Win64 client/agent |
+| Firebird x64 client runtime | Official 5.0.4.1812 `fbclient.dll` PE AMD64/x64, SHA-256 `0b8b81b7...` | PASS | Official GitHub release ZIP SHA-256 verified; isolated project-local; no System32/SysWOW64/system install |
+| Firebird authentication on Win64 FireDAC loopback | `Srp256` | PASS | `MON$ATTACHMENTS` from actual Win64 FireDAC attachment in R1 |
+| Firebird wire encryption on Win64 FireDAC loopback | `ChaCha64`, `WIRE_ENCRYPTED=True`, TCPv6 | PASS | R1 loopback only; real LAN qualification pending |
+| Firebird per-user accounts/native roles/protected procedures | Not implemented; plan in `P00-R2-database-security-plan.md`, ADR-009 proposed | **BLOCKED / PENDING** (operator approval + P01) | Default local admin credential still accepted (value redacted); no security5 account modifications; credential storage/dependency inventory/rotation approval outstanding |
+| Firebird shared-instance dependency inventory | Vittix desktop observed on RL1:3050. AWM and HeidiSQL are configured for that listener. AWM and VittixBackup scripts reference it. No direct Firebird dependency was found in 148 readable Windows scheduled task definitions. See the [credential rotation dependency matrix](P00-R2-database-security-plan.md#credential-rotation-dependency-matrix). | **PENDING** | Confirm deployed backup jobs, indirect and remote jobs, consumer owners, rotation impact and rollback contacts. |
+| Real two-client LAN deployment | Two separate Windows client hosts + central server host | **PENDING** | R1/P00 used loopback two connections in one process on one host; R2 found no firewall rule for 3050, firewall enabled profiles, no second host identified; plan in `P00-R3-LAN-qualification-plan.md`; no firewall changes made |
+| Windows printing backend (vendor USB driver) | TSC TTP-384MT expected, actual model unverified | **BLOCKED** | R2 read-only check still shows no TSC printer/driver/queue/USB device on `RL1`; plan in `P00-R4-printer-qualification-plan.md`; no physical proof; recommendation conditional |
+| Direct TSPL/TSPL2 RAW backend | Optional secondary | **PENDING** | Not implemented/qualified; only after Windows path passes and separate approval |
+| Label stock/media qualification | Width/height/gap/backing/thermal mode/dot pitch/offsets | **BLOCKED** | Unmeasured; synthetic fixture 150×100 mm / 12 dots/mm not production values; operator measurement/proof procedure in `P00-R4-printer-qualification-plan.md` |
+| Physical print acceptance | Fiducials/ruler/3 labels/pause-out-of-paper/logo | **BLOCKED** | No physical print performed; no approval; mock/simulated not acceptance |
+| Back/restore tooling | x86 `gbak` 5.0.4.1812 on disposable DB | PASS (disposable only) | Backup/restore exit 0 on P00 disposable DB; production maintenance/restore/hold and x64 server tools not implemented |
+| Git repository/branch baseline | None; `.git`/`.gitignore` absent | **BLOCKED / PENDING** (operator) | R2 review in `P00-R2-repository-review.md`; proposed `.gitignore`/checkpoint only; no commit/push made; third_party/customer-data policy decisions pending |
+| Source workbook / Excel conflict resolution | Audit summary only; group 5 unresolved | BLOCKED/PENDING decision | No source workbook in repo; conflict rows preserved in baseline audit; operator must resolve without silent correction; baseline `specs/02-source-audit.md` contains source-audit customer facts — visibility/redaction decision pending |
+| Printer/hardware/VCL production readiness | TSC printer, VCL forms, deployment | BLOCKED/PENDING | P00/R2 scope was feasibility/planning only; no production UI/database/installer/print occurred |
+
+## Summary of compatibility decisions
+
+- **Win64 FireDAC + Firebird 5.0.4.1812 compatibility is demonstrated** against the retained x86 server using the official isolated x64 client runtime on loopback TCP 3050 (R1, 29/29 pass). This resolves the prior single-host architecture blocker R-01 and is accepted baseline evidence.
+- **Toolchain integrity/licensing is BLOCKED (R2):** current Studio 23.0 installation cannot be certified genuine/licensed; Studio 37.0 is non-compiling stubs first on PATH. No new compilation in R2.
+- **Not yet release-compatible:** genuine Delphi licensing verification, hardened per-user auth/roles/procedures and credential rotation, real two-client LAN/WireCrypt qualification, TSC printer/hardware/stock/physical print qualification, backup/restore production workflow, Git baseline.
+- **Vendor-specific printer compatibility is not claimed** until actual model/nameplate, driver, firmware, stock and physical proof are measured and approved.

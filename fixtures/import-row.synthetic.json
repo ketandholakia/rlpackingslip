@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sourceRow": 2,
+  "labelName": "TEST PRODUCT",
+  "quantity": 6000,
+  "packing": "4 Roll x 1500",
+  "boxNo": 1,
+  "boxTotal": 17,
+  "customerName": "Example Customer",
+  "deliveryAddress": "Example Address",
+  "dispatchDate": "2026-11-05",
+  "poNo": "5400094336",
+  "poDate": "2026-10-27"
+}
