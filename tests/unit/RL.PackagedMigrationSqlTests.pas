@@ -11,6 +11,7 @@ type
   public
     [Test] procedure KeepsPsqlSemicolonsInsideSingleCommand;
     [Test] procedure RecognizesUniqueIndexAsMetadataIndex;
+    [Test] procedure RecognizesAddedActiveColumn;
     [Test] procedure RejectsUnexpectedTransactionCommandsAndCombinedDdl;
   end;
 
@@ -45,6 +46,17 @@ begin
   Assert.AreEqual('TEST_INDEX', Statements[0].ObjectName);
 end;
 
+procedure TPackagedMigrationSqlTests.RecognizesAddedActiveColumn;
+var
+  Statements: TArray<TPackagedStatement>;
+begin
+  Statements := ParsePackagedMigration(TEncoding.UTF8.GetBytes('-- @statement'#10 +
+    'ALTER TABLE COMPANY ADD ACTIVE SMALLINT DEFAULT 1 NOT NULL CHECK (ACTIVE IN (0,1));'));
+  Assert.AreEqual(1, Length(Statements));
+  Assert.AreEqual('COLUMN', Statements[0].ObjectKind);
+  Assert.AreEqual('COMPANY.ACTIVE', Statements[0].ObjectName);
+end;
+
 procedure TPackagedMigrationSqlTests.RejectsUnexpectedTransactionCommandsAndCombinedDdl;
 begin
   Assert.WillRaise(
@@ -57,6 +69,12 @@ begin
     begin
       ParsePackagedMigration(TEncoding.UTF8.GetBytes(
         '-- @statement'#10'CREATE ROLE TEST_A; CREATE ROLE TEST_B;'));
+    end, EMigrationError);
+  Assert.WillRaise(
+    procedure
+    begin
+      ParsePackagedMigration(TEncoding.UTF8.GetBytes('-- @statement'#10 +
+        'ALTER TABLE COMPANY ADD ACTIVE SMALLINT DEFAULT 1 NOT NULL CHECK (ACTIVE IN (0,1)), DROP REVISION;'));
     end, EMigrationError);
 end;
 

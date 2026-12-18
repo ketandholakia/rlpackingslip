@@ -32,3 +32,41 @@ Agent=C:\T01\agent.ini
 After approval, from the qualified Athens command environment run `msbuild tests\integration\RadheT01Integration.dproj /t:Build /p:Config=Debug /p:Platform=Win64`. Run the resulting `RadheT01Integration.exe --disposable "<scenario.ini>" "<new-report.xml>"` once per prepared set of fixtures. Capture the exact commands, versions, console and NUnit XML outputs, and exit codes. The runner returns 0 only when all six cases pass, 1 for an incomplete or failed suite, or 2 for usage or runner failure.
 
 The race case first closes an uncommitted claim and verifies that it left the job, attempts, fence and audit unchanged. It then interleaves two simultaneously open attachments with explicit NOWAIT transactions. It holds the first claim uncommitted while the contender attempts the same row and a different row. After committing the winner it verifies the remaining attempt is blocked, a stale fence cannot finalize the winner, and only one claim, fence, and audit event persisted. The test intentionally leaves the winning synthetic attempt in `SUBMITTING`. Restore or reprovision the disposable runtime fixture before rerunning. Reprepare the fresh and version-001 databases as well. The suite does not automatically drop, reset, restore, or bring any database online.
+
+## Phase 2 T02 Masters integration tests
+
+Use an approved disposable UTF8 dialect 3 database owned by `T02_OWNER` at `127.0.0.1:43050` under alias `RL_T02_MASTERS`. Prepare the database through [migration 004](../../database/README.md) with the reviewed recovery evidence and bring it online separately. Use the dedicated alias only for this fixture and keep concurrent writers out during the suite. Run once on a fresh migration path and again on a verified upgraded copy, each with its own known database GUID and recovery evidence. The runner checks the exact ledger and live GUID. It expects seven distinct credentials and the same verified x64 client in every profile.
+
+Create the seven named fixture logins in the isolated security database using the approved credential workflow. Apply [t02-actors.sql](fixtures/t02-actors.sql) once as the named database owner on each prepared copy. This sets the native role grants and the six application actor rows. The disabled admin retains the native role so the test exercises the application account check in Firebird. Use separate Windows Credential Manager entries. Keep scenario files, profiles, credentials, databases, backup evidence and reports outside Git.
+
+| Scenario key | Login | Profile role |
+|---|---|---|
+| Owner | `T02_OWNER` | Blank |
+| Admin | `T02_ADMIN_A` | `RL_ADMIN` |
+| SecondAdmin | `T02_ADMIN_B` | `RL_ADMIN` |
+| Operator | `T02_OPERATOR` | `RL_OPERATOR` |
+| Supervisor | `T02_SUPERVISOR` | `RL_SUPERVISOR` |
+| DisabledAdmin | `T02_DISABLED_ADMIN` | `RL_ADMIN` |
+| Agent | `T02_AGENT` | `RL_AGENT` |
+
+Each scenario value is an absolute local profile path.
+
+```ini
+[T02]
+Owner=C:\T02\owner.ini
+Admin=C:\T02\admin.ini
+SecondAdmin=C:\T02\second-admin.ini
+Operator=C:\T02\operator.ini
+Supervisor=C:\T02\supervisor.ini
+DisabledAdmin=C:\T02\disabled-admin.ini
+Agent=C:\T02\agent.ini
+```
+
+After explicit build and qualification approval, use the verified Delphi 12 Athens command environment. From the repository root run:
+
+```powershell
+msbuild tests\integration\RadheT02Integration.dproj /t:Build /p:Config=Debug /p:Platform=Win64
+.\tests\integration\Win64\Debug\RadheT02Integration.exe --disposable "C:\T02\scenario.ini" "C:\T02\evidence\t02-nunit.xml"
+```
+
+Create the approved evidence directory before execution and use a new report name for each run. Exit 0 requires all six passing cases. Exit 1 indicates a failed or incomplete suite and exit 2 indicates invalid invocation or runner failure. Capture command lines, versions, exact exit codes, the six per-case results, console output and NUnit XML. Keep raw artifacts operator-only. The suite commits synthetic rows and audit records and rolls back the explicit denial and rollback probes. Verify retained rows as evidence, then restore or reprovision the disposable database separately before rerunning. The runner does not install a service, create users, run migrations, or reset databases.

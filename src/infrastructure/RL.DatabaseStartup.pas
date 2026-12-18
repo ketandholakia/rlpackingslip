@@ -54,7 +54,7 @@ begin
       Exit;
     Credentials := TWindowsCredentialProvider.Create;
     Connector := TFireDACConnector.Create(Profile.VendorLibraryPath);
-    Factory := TVerifiedDatabaseConnectionFactory.Create(Profile, FoundationMigrationManifest,
+    Factory := TVerifiedDatabaseConnectionFactory.Create(Profile, CurrentMigrationManifest,
       Credentials, Connector);
     Connection := Factory.OpenConnection;
     if Connection <> nil then

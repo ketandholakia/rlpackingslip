@@ -35,6 +35,8 @@ begin
   case Version of
     1: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, InitialMigrationFile));
     2: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, AuthorizationMigrationFile));
+    3: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, CustomerMastersMigrationFile));
+    4: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, CatalogMastersMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

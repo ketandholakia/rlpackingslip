@@ -275,7 +275,7 @@ end;
 procedure TFireDACMaintenance.VerifyCreatedObjects;
 var
   Item: string;
-  Parts: TArray<string>;
+  Parts, Column: TArray<string>;
   Query: TFDQuery;
 begin
   Query := TFDQuery.Create(nil);
@@ -284,7 +284,15 @@ begin
     for Item in FCreatedObjects do
     begin
       Parts := Item.Split([':']);
-      if Parts[0] = 'TABLE' then
+      if Parts[0] = 'COLUMN' then
+      begin
+        Column := Parts[1].Split(['.']);
+        Query.SQL.Text := 'select 1 from RDB$RELATION_FIELDS where RDB$RELATION_NAME = :RELATION ' +
+          'and RDB$FIELD_NAME = :NAME and RDB$NULL_FLAG = 1';
+        Query.ParamByName('RELATION').AsString := Column[0];
+        Query.ParamByName('NAME').AsString := Column[1];
+      end
+      else if Parts[0] = 'TABLE' then
         Query.SQL.Text := 'select 1 from RDB$RELATIONS where RDB$RELATION_NAME = :NAME and RDB$VIEW_BLR is null'
       else if Parts[0] = 'INDEX' then
         Query.SQL.Text := 'select 1 from RDB$INDICES where RDB$INDEX_NAME = :NAME'
@@ -298,7 +306,8 @@ begin
         Query.SQL.Text := 'select 1 from RDB$TRIGGERS where RDB$TRIGGER_NAME = :NAME and RDB$VALID_BLR = 1'
       else
         Query.SQL.Text := 'select 1 from RDB$GENERATORS where RDB$GENERATOR_NAME = :NAME';
-      Query.ParamByName('NAME').AsString := Parts[1];
+      if Parts[0] <> 'COLUMN' then
+        Query.ParamByName('NAME').AsString := Parts[1];
       Query.Open;
       if Query.IsEmpty then
         raise EMigrationError.Create('A created schema object could not be verified.');

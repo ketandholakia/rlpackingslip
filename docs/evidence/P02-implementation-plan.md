@@ -1,0 +1,20 @@
+# Phase 2 Masters implementation plan
+
+Phase 2 starts on `phase-02-masters` from local baseline `d7cf32a` under explicit source-only approval. The [Phase 1 exit review](P01-exit-review.md) remains open. Delphi builds, DUnitX, and live qualification are outside this authorization.
+
+1. Establish the customer and delivery-address database contract. Use named active actors, invoker-security procedures, revision checks and atomic audit events. Preserve IDs and address ownership when records are deactivated.
+2. Add the remaining company, product and packing-profile operations. Validate positive Int64 quantities and checked capacity, and prevent new use of inactive references while preserving history.
+3. Wire the protected operations through FireDAC adapters and application services to the Masters views. Surface revision conflicts with a reload action and preserve user edits until the operator decides how to proceed.
+4. Author T02 cases and record actual results only after qualification is authorized. Cover access denials, Unicode, address ownership, competing revisions, reference validation and audit rollback.
+
+The first database increment gives administrators create, edit and active-state operations. Operators and supervisors can look up active customers and delivery addresses. The administrator can include inactive records when maintaining the masters. Search uses literal terms and bounded ID-ordered pages. Deactivation preserves the underlying row and any historical references.
+
+Migration 004 applies the same policy to companies, products and packing profiles. Inactive packing profiles remain linked to existing products. A new association or product reactivation requires an active, usable profile when a profile is specified. Product lookup returns the stored profile ID and its active state so callers can distinguish a retained preference from an available profile.
+
+The desktop composition point is `CreateFireDACMastersService(Profile, Credentials)`. It provides typed saves and searches for all five master types through `IMastersOperations`. Application validation checks required text, Unicode and schema field widths, ID/revision pairs, parent IDs and Int64 packing capacity. Database procedures remain authoritative for authorization, uniqueness, concurrency and audit. Treat zero ID and revision as a create, and pass the last loaded pair for an edit. A successful save returns the committed ID and revision. Use the last returned ID as the next search cursor.
+
+The adapter verifies the database identity, role, encrypted transport and current migration inventory on the same connection it uses for the operation. Saves commit once after the procedure returns a valid result. Lookups release their transaction after loading a page. Conflicts and denials are reported without driver text. An unconfirmed commit requires reconciliation before another save.
+
+After build and qualification approval, open the Masters workspace with `RadheLabels.exe --masters "<approved-local-profile.ini>"`. The application starts with the Companies view. Administrator profiles can create and edit records and include inactive results. Operator and supervisor profiles can look up active records. Select a customer and choose **Delivery addresses** to set the address scope. The product editor looks up active choices for its preferred packing profile and shows the original profile when it has become inactive.
+
+The form runs one service operation at a time on a worker. Enter finds or opens records from the search box or result list, and Ctrl+S saves an editable draft. On a revision conflict, the editor retains the draft and the loaded revision and disables Save for that record. **Reload latest** asks before replacing edits and uses the exact record ID and customer scope. A canceled reload, failed read or missing row leaves the draft in place. An unconfirmed commit leaves the editor open and disables Save so the operator can search or reload to reconcile the stored state.

@@ -39,7 +39,7 @@ begin
     Source := TPackagedMigrationSource.Create(ParamStr(4));
     Credentials := TWindowsCredentialProvider.Create;
     Target := CreateFireDACMigrationTarget(Profile, Credentials, Evidence);
-    case ApplyMigrations(FoundationMigrationManifest, Source, Target) of
+    case ApplyMigrations(CurrentMigrationManifest, Source, Target) of
       mrAlreadyCurrent: Writeln('Migration ledger already matches the manifest.');
       mrApplied: Writeln('Migrations committed. Review the database before ending maintenance.');
     end;

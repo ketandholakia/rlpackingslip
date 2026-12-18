@@ -46,6 +46,16 @@ The print-agent source now includes host singleton ownership, protected heartbea
 
 The T01 integration suite is authored and unexecuted. See the [Phase 1 exit review](P01-exit-review.md) for fresh and upgrade migration, role denial and overlapping claim acceptance status.
 
+Migration 003 adds source-only customer and delivery-address procedures for Firebird 5 and UTF8. Fresh and upgrade application, role enforcement, revision conflicts and Unicode lookup remain pending T02 qualification. See the [Phase 2 exit review](P02-exit-review.md).
+
+Migration 004 adds source-only company, product and packing-profile procedures and checked Int64 packing capacity. Firebird 5 column additions, existing link retention and profile assignment during concurrent deactivation remain pending T02 qualification.
+
+The source-only Masters FireDAC adapter targets the verified Firebird 5 connection and all ten protected procedures. Stored procedure metadata, nullable and UTF8 parameter binding, native error classification and transaction behavior remain pending Delphi and T02 qualification.
+
+The source-only VCL Masters views cover all five master types and exact-ID conflict reload. Win64 build, keyboard navigation and mixed-DPI layout verification remain pending.
+
+The [T02 Win64 suite](../../tests/integration/README.md#phase-2-t02-masters-integration-tests) contains six source-only Firebird integration cases against the Masters services and the native role boundary. No build or execution results are available.
+
 - **Win64 FireDAC + Firebird 5.0.4.1812 compatibility is demonstrated** against the retained x86 server using the official isolated x64 client runtime on loopback TCP 3050 (R1, 29/29 pass). This resolves the prior single-host architecture blocker R-01 and is accepted baseline evidence.
 - **Toolchain integrity/licensing is BLOCKED (R2):** current Studio 23.0 installation cannot be certified genuine/licensed; Studio 37.0 is non-compiling stubs first on PATH. No new compilation in R2.
 - **Not yet release-compatible:** genuine Delphi licensing verification, hardened per-user auth/roles/procedures and credential rotation, real two-client LAN/WireCrypt qualification, TSC printer/hardware/stock/physical print qualification, backup/restore production workflow, Git baseline.

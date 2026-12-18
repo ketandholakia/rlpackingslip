@@ -15,6 +15,10 @@ The retained Firebird 5.0.4.1812 x86 instance currently accepts the product's de
 
 Migration `002_authorization.sql` implements four native application roles. Protected operations require an exact active role and an active named principal. Invoker-security procedures receive object-specific privileges so application roles cannot write business tables directly. Queue claims also require the designated agent generation, a held-by-default gate and a unique in-flight attempt. The migration creates no logins or role assignments. Issue, enqueue, hold release and reprint workflows will use the same authorization boundary in their owning phases.
 
+Migration `003_customer_masters.sql` uses the same boundary for customer and delivery-address operations. Active administrators can maintain both masters and inspect inactive rows. Active operators and supervisors can search active rows. Address maintenance keeps ownership fixed and serializes with customer deactivation. App roles receive procedure execution grants and administrators' successful writes append audit events in the same transaction.
+
+Migration `004_catalog_masters.sql` extends that boundary to company, product and packing-profile operations. Product saves lock the selected profile when assigning it or reactivating a product with a profile. Deactivation preserves linked product rows and active-only profile lookup excludes the retired profile.
+
 ## Consequences
 Application access becomes role- and procedure-mediated, auditable and protected against direct SQL bypass; implementation requires P01 migrations/procedures and operator-approved credential rotation/account provisioning. Existing applications sharing the instance must be inventoried before rotation. Backup/restore must include security/config state and preserve maintenance/hold semantics.
 

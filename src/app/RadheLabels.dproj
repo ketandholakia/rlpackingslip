@@ -4,6 +4,8 @@
     <MainSource>RadheLabels.dpr</MainSource>
     <FrameworkType>VCL</FrameworkType>
     <AppType>Application</AppType>
+    <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
+    <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
     <Config Condition="'$(Config)' == ''">Debug</Config>
     <Platform Condition="'$(Platform)' == ''">Win64</Platform>
     <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>

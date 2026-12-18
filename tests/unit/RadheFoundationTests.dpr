@@ -13,6 +13,8 @@ uses
   RL.RecoveryEvidence in '..\..\src\application\RL.RecoveryEvidence.pas',
   RL.PackagedMigrationSql in '..\..\src\application\RL.PackagedMigrationSql.pas',
   RL.PrintAgent in '..\..\src\application\RL.PrintAgent.pas',
+  RL.Masters in '..\..\src\application\RL.Masters.pas',
+  RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
   RL.SchemaCompatibilityTests in 'RL.SchemaCompatibilityTests.pas',
@@ -20,7 +22,8 @@ uses
   RL.DatabaseConnectionsTests in 'RL.DatabaseConnectionsTests.pas',
   RL.RecoveryEvidenceTests in 'RL.RecoveryEvidenceTests.pas',
   RL.PackagedMigrationSqlTests in 'RL.PackagedMigrationSqlTests.pas',
-  RL.PrintAgentTests in 'RL.PrintAgentTests.pas';
+  RL.PrintAgentTests in 'RL.PrintAgentTests.pas',
+  RL.MastersTests in 'RL.MastersTests.pas';
 
 var
   Runner: ITestRunner;
@@ -34,6 +37,7 @@ begin
     TDUnitX.RegisterTestFixture(TRecoveryEvidenceTests);
     TDUnitX.RegisterTestFixture(TPackagedMigrationSqlTests);
     TDUnitX.RegisterTestFixture(TPrintAgentTests);
+    TDUnitX.RegisterTestFixture(TMastersTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;

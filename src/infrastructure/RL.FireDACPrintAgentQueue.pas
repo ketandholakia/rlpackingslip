@@ -52,7 +52,7 @@ begin
   if Profile.RoleName <> 'RL_AGENT' then
     raise EPrintAgentError.Create('An RL_AGENT database profile is required.');
   Connector := TFireDACPrintAgentConnector.Create(Profile.VendorLibraryPath);
-  Connections := TVerifiedDatabaseConnectionFactory.Create(Profile, FoundationMigrationManifest,
+  Connections := TVerifiedDatabaseConnectionFactory.Create(Profile, CurrentMigrationManifest,
     Credentials, Connector);
   Result := TFireDACPrintAgentQueueFactory.Create(Connections);
 end;

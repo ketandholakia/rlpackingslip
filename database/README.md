@@ -7,12 +7,16 @@ Target Firebird 5, SQL dialect 3, UTF8. The Phase 1 runner and SQL remain source
 | 000 | `000_migration_ledger.sql` | Provision the empty migration ledger once on a positively identified fresh database. Commit provisioning before the runner starts. This step is outside the versioned ledger. |
 | 001 | `001_initial.sql` | Create the initial application schema. The compiled manifest in `RL.MigrationManifest.pas` pins the SHA-256 of the LF SQL bytes. |
 | 002 | `002_authorization.sql` | Add the application roles, procedure-scoped grants, immutable history guards and the single-agent queue controls. The compiled manifest pins its LF bytes. |
+| 003 | `003_customer_masters.sql` | Add protected customer and delivery-address maintenance and lookup. The compiled manifest pins its LF bytes. |
+| 004 | `004_catalog_masters.sql` | Add company and packing-profile active flags and protected company, product and packing-profile operations. The compiled manifest pins its LF bytes. |
 
 The provisioning script SHA-256 is `f9d5b06556bea1351ebc929efa6afb7391d5449b0389de674a334b9eceaea0b3`. The runner requires a recognized target and its committed ledger. A database with application tables and a missing or empty ledger requires operator reconciliation. The runner must never infer a baseline from those tables.
 
 Before applying either step, take and verify a supported backup of the approved target, rehearse on a disposable copy, and record the target identity, ordered versions and script hashes, backup and restore verification, and named recovery owner. For 000, verify that the intended database is empty before rehearsal and that only the ledger exists afterward. For 001, rehearse a fresh install from a committed empty ledger and an upgrade from a compatible prior inventory when one exists. Use disposable test migrations to exercise the matching-prefix upgrade and a rollback after DDL or validation fails.
 
 ## Operator migration tool
+
+The Phase 2 package also requires `database/003_customer_masters.sql` and `database/004_catalog_masters.sql`. The Phase 1 qualification package at `94eba84` stays pinned to 001–002. Rehearse 000 through 004 on a fresh database and 002 through 004 on a restored copy. Rehearse 003 through 004 separately when upgrading a database that already recorded 003. Compare IDs, revisions, customer and address ownership, product/profile links, and dispatch references before and after each upgrade. Verify that existing companies and packing profiles start active. Review any existing out-of-range packing capacities during rehearsal. Verify recovery by restoring the pre-upgrade backup to a separate database and checking its ledger and references. Record backup, rehearsal, recovery and restore-verification references in the approved change record before applying any migration.
 
 `RadheMigrate --apply "<owner-profile.ini>" "<recovery-evidence.ini>" "<package-root>"` is the separate Win64 entry point. The profile uses the same format as the desktop check with a dedicated Windows credential for the named database owner and a blank `RoleName`. The package root contains the reviewed `database/001_initial.sql` and `database/002_authorization.sql`. Provisioning step 000 remains an operator action. The tool requires a database GUID match, dialect 3 and UTF8, and an attachment as the owner in Firebird single-user shutdown. It never changes the database shutdown mode. [Firebird shutdown modes](https://firebirdsql.org/rlsnotes/html/new-shutdown-modes.html) · [Firebird database monitoring metadata](https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref-appx05-mondb.html)
 
@@ -23,7 +27,7 @@ Supply a UTF-8 recovery INI from a local access-controlled directory. Record com
 TargetGuid={A25AA009-1F41-4D43-A51D-D8515D62B19E}
 RehearsalGuid={E5472499-24E8-40B4-9607-4800B7899690}
 Applied=
-Expected=1:4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa,2:185be0c4fbba77a604e94c8b87beb16d32309d7bf7652246a1f80466129bcef1
+Expected=1:4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa,2:185be0c4fbba77a604e94c8b87beb16d32309d7bf7652246a1f80466129bcef1,3:ebff4499b334e2e3011104ba6dcb43e2d438d74b64060c25ce760d51bed5f983,4:1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56
 ApprovedBy=Operator named in the change record
 BackupRecord=Reference to the completed backup record
 RehearsalRecord=Reference to the completed copy rehearsal
@@ -36,7 +40,7 @@ BackupSHA256=<SHA-256 from the completed backup record>
 
 The example GUIDs and references are illustrative. Use `version:sha256` pairs in ascending version order separated by commas. An empty `Applied` value represents an empty committed ledger. Capture the backup and prevent intervening writes before using its evidence.
 
-Migration 001 uses one DDL statement per line. Migration 002 uses one DSQL command per `-- @statement` block so PSQL can retain its internal semicolons. The adapter sends the checksum-verified blocks without FireDAC macro or parameter expansion. It uses one explicit transaction for DDL and parameterized UTC ledger writes, then verifies the ledger and newly created objects. Exit 0 means the ledger was already current or the commit was acknowledged. Exit 1 reports failure, exit 2 reports usage, and exit 3 means commit was uncertain. [FireDAC transaction controls](https://docwiki.embarcadero.com/RADStudio/Athens/en/Managing_Transactions_%28FireDAC%29)
+Migration 001 uses one DDL statement per line. Migrations 002 through 004 use one DSQL command per `-- @statement` block so PSQL can retain its internal semicolons. The adapter sends the checksum-verified blocks without FireDAC macro or parameter expansion. It uses one explicit transaction for DDL and parameterized UTC ledger writes, then verifies the ledger, newly created objects and added active columns. Exit 0 means the ledger was already current or the commit was acknowledged. Exit 1 reports failure, exit 2 reports usage, and exit 3 means commit was uncertain. [FireDAC transaction controls](https://docwiki.embarcadero.com/RADStudio/Athens/en/Managing_Transactions_%28FireDAC%29)
 
 Keep single-user shutdown in effect after the tool exits until the operator reviews the result. After an uncertain commit, reconcile the ledger and metadata under that hold before any retry. If recovery is required, restore the verified backup to a new database on approved local storage, validate it, and switch the alias only after operator approval. Keep the queue held after restore.
 

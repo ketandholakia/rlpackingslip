@@ -43,8 +43,19 @@ begin
       Entry.ObjectKind := 'INDEX';
     Entry.ObjectName := Definition.Groups[2].Value;
   end
-  else if not Entry.Sql.StartsWith('GRANT ') then
-    raise EMigrationError.Create('Packaged migration contains unsupported SQL.');
+  else
+  begin
+    Definition := TRegEx.Match(Entry.Sql,
+      '^ALTER TABLE ([A-Z][A-Z0-9_]*) ADD ([A-Z][A-Z0-9_]*)' +
+      ' SMALLINT DEFAULT [01] NOT NULL CHECK \(\2 IN \(0,1\)\)$');
+    if Definition.Success then
+    begin
+      Entry.ObjectKind := 'COLUMN';
+      Entry.ObjectName := Definition.Groups[1].Value + '.' + Definition.Groups[2].Value;
+    end
+    else if not Entry.Sql.StartsWith('GRANT ') then
+      raise EMigrationError.Create('Packaged migration contains unsupported SQL.');
+  end;
 
   if (Entry.ObjectKind = 'PROCEDURE') or (Entry.ObjectKind = 'TRIGGER') then
   begin
