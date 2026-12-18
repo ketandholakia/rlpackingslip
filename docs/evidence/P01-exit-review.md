@@ -22,7 +22,9 @@ Changed file groups include `src/app`, `src/application`, `src/infrastructure`, 
 
 The separate [Win64 T01 target](../../tests/integration/RadheT01Integration.dproj) has six authored cases. The [fixture and reporting instructions](../../tests/integration/README.md) require three disposable databases on an isolated loopback port. The race case checks rollback on disconnect, then uses two distinct open attachments and overlapping NOWAIT transactions. It checks same-row and different-row contention, one committed fence and audit record, and rejection of a stale finish token. It leaves one synthetic attempt in flight in that disposable database for inspection.
 
-The suite has **zero executed cases** and no console or NUnit output for this increment. The setup guide records the commands and artifacts to collect after qualification is authorized.
+The suite has **zero executed cases** and no console or NUnit output for this increment. The [qualification runbook](P01-qualification-runbook.md) records the exact build, disposable Firebird and T01 commands and artifacts to collect after qualification is authorized.
+
+Runbook review parsed all 12 PowerShell blocks without execution and checked the pinned source revision, four Win64 project paths, migration hashes, fixture aliases, six backup/restore pairs and evidence links. The runbook requires the approved Athens environment and separates fixture preparation from the checks that authorize proceeding.
 
 Static source checks completed on this checkout:
 
