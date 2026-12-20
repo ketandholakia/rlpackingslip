@@ -18,7 +18,7 @@ uses
   FireDAC.Comp.Client,
   RL.FireDACConnector,
   RL.SchemaCompatibility,
-  RL.PackagedMigrationSql;
+  RL.PackagedMigrationSql, RL.StagedMigrations, RL.MigrationManifest, FireDAC.Stan.Option;
 
 type
   TOperatorConnector = class(TFireDACConnector)
@@ -36,7 +36,7 @@ type
     function AcquireExclusiveMaintenance: IMigrationMaintenance;
   end;
 
-  TFireDACMaintenance = class(TInterfacedObject, IMigrationMaintenance, IMigrationTransaction)
+  TFireDACMaintenance = class(TInterfacedObject, IMigrationMaintenance, IMigrationTransaction, IStagedMigrationSession)
   private
     FConnection: TFDConnection;
     FDriver: IDatabaseConnector;
@@ -64,6 +64,16 @@ type
     procedure VerifySchema(const Expected: array of TMigrationStamp);
     procedure Commit;
     procedure Rollback;
+    function ReadStage: TMigrationStage;
+    procedure BeginWork;
+    procedure Execute(const Sql: TBytes);
+    procedure WriteStage(Complete: Boolean);
+    procedure RecordVersion(const Stamp: TMigrationStamp);
+    procedure VerifyPrefix(const Expected: array of TMigrationStamp);
+    procedure VerifyMetadata(const Sql: TBytes);
+    procedure VerifyBackfill;
+    procedure CommitWork;
+    procedure RollbackWork;
   end;
 
 function CreateFireDACMigrationTarget(const Profile: TDatabaseProfile;
@@ -131,8 +141,11 @@ end;
 
 procedure TFireDACMaintenance.CheckMaintenance;
 var
+  OwnTransaction: Boolean;
   Query: TFDQuery;
 begin
+  OwnTransaction := not FConnection.InTransaction;
+  if OwnTransaction then FConnection.StartTransaction;
   Query := TFDQuery.Create(nil);
   try
     Query.Connection := FConnection;
@@ -148,6 +161,7 @@ begin
       raise EMigrationError.Create('Migration requires the approved UTF8 dialect 3 database in single-user shutdown, attached as its owner.');
   finally
     Query.Free;
+    if OwnTransaction then FConnection.Rollback;
   end;
 end;
 
@@ -159,7 +173,9 @@ begin
     raise EMigrationError.Create('Migration inventory has already been acquired.');
   FInventoryRead := False;
   FBackupHold := nil;
-  Applied := ReadFireDACMigrationInventory(FConnection);
+  FConnection.StartTransaction;
+  try
+  Applied := ReadFireDACMigrationInventory(FConnection, True);
   Result := True;
   if Length(Applied) = 0 then
   begin
@@ -181,6 +197,9 @@ begin
     finally
       Query.Free;
     end;
+  end;
+  finally
+    FConnection.Rollback;
   end;
   FInventoryRead := Result;
   if Result then
@@ -212,14 +231,16 @@ begin
   if (FBackupHold = nil) or FStarted then
     raise EMigrationError.Create('Verified recovery evidence is required before starting a migration.');
   CheckMaintenance;
-  FConnection.ExecSQL('SET TIME ZONE ''UTC''');
   if FConnection.InTransaction then
     raise EMigrationError.Create('A preflight transaction is still active.');
   FConnection.TxOptions.AutoCommit := False;
   FConnection.TxOptions.AutoStart := False;
   FConnection.TxOptions.AutoStop := False;
   FConnection.TxOptions.EnableNested := False;
+  FConnection.TxOptions.Isolation := xiReadCommitted;
+  FConnection.TxOptions.Params.Text := 'nowait';
   FConnection.StartTransaction;
+  FConnection.ExecSQL('SET TIME ZONE ''UTC''');
   FStarted := True;
   Result := Self;
 end;
@@ -329,9 +350,10 @@ var
 begin
   RequireActive;
   FCanCommit := False;
-  Inventory := ReadFireDACMigrationInventory(FConnection);
+  Inventory := ReadFireDACMigrationInventory(FConnection, True,
+    not FCreatedObjects.Contains('TABLE:RL_MIGRATION_STAGE'));
   if (CheckSchemaCompatibility(Expected, Inventory) <> scCompatible) or
-     (CheckSchemaCompatibility(FExpected, Inventory) <> scCompatible) then
+     (CheckSchemaCompatibility(FExpected, Inventory) = scIncompatible) then
     raise EMigrationError.Create('Migration ledger verification failed.');
   VerifyCreatedObjects;
   CheckMaintenance;
@@ -345,6 +367,8 @@ begin
     raise EMigrationError.Create('Schema verification is required before commit.');
   FCanCommit := False;
   FConnection.Commit;
+  FStarted := False;
+  FCreatedObjects.Clear;
 end;
 
 procedure TFireDACMaintenance.Rollback;
@@ -353,9 +377,106 @@ begin
   try
     if FConnection.InTransaction then
       FConnection.Rollback;
+    FStarted := False;
+    FCreatedObjects.Clear;
   except
     // A lost attachment cannot bring a database in single-user shutdown online.
   end;
+end;
+
+function TFireDACMaintenance.ReadStage: TMigrationStage;
+var
+  Inventory: TArray<TMigrationStamp>;
+begin
+  CheckMaintenance;
+  FConnection.StartTransaction;
+  try
+    Inventory := ReadFireDACMigrationInventory(FConnection, True);
+    Result := ReadMigrationStage(FConnection, Length(Inventory), True);
+  finally
+    FConnection.Rollback;
+  end;
+end;
+
+procedure TFireDACMaintenance.BeginWork;
+begin
+  BeginTransaction;
+end;
+
+procedure TFireDACMaintenance.Execute(const Sql: TBytes);
+begin
+  ExecuteDdl(Sql);
+end;
+
+procedure TFireDACMaintenance.WriteStage(Complete: Boolean);
+var
+  Q: TFDQuery;
+begin
+  RequireActive;
+  FCanCommit := False;
+  Q := TFDQuery.Create(nil);
+  try
+    Q.Connection := FConnection;
+    if Complete then
+      Q.SQL.Text := 'update RL_MIGRATION_STAGE set STAGE_CODE=''COMPLETE'' where VERSION_NO=5 ' +
+        'and PACKAGE_HASH=:P and BACKFILL_HASH=:B and STAGE_CODE=''DDL_COMMITTED'''
+    else
+      Q.SQL.Text := 'insert into RL_MIGRATION_STAGE (VERSION_NO,PACKAGE_HASH,BACKFILL_HASH,STAGE_CODE) ' +
+        'values (5,:P,:B,''DDL_COMMITTED'')';
+    Q.ParamByName('P').AsString := DispatchDraftsMigrationSHA256;
+    Q.ParamByName('B').AsString := StageBackfillSHA256;
+    Q.ExecSQL;
+    if Q.RowsAffected <> 1 then raise EMigrationError.Create('Migration stage ownership or state changed.');
+  finally
+    Q.Free;
+  end;
+end;
+
+procedure TFireDACMaintenance.RecordVersion(const Stamp: TMigrationStamp);
+begin
+  RecordApplied(Stamp);
+end;
+
+procedure TFireDACMaintenance.VerifyPrefix(const Expected: array of TMigrationStamp);
+begin
+  VerifySchema(Expected);
+end;
+
+procedure TFireDACMaintenance.VerifyMetadata(const Sql: TBytes);
+var
+  S: TPackagedStatement;
+begin
+  RequireActive;
+  for S in ParsePackagedMigration(Sql) do
+    if (S.ObjectKind <> '') and not FCreatedObjects.Contains(S.ObjectKind+':'+S.ObjectName) then
+      FCreatedObjects.Add(S.ObjectKind+':'+S.ObjectName);
+  VerifyCreatedObjects;
+end;
+
+procedure TFireDACMaintenance.VerifyBackfill;
+var
+  Q: TFDQuery;
+begin
+  RequireActive;
+  Q := TFDQuery.Create(nil);
+  try
+    Q.Connection := FConnection;
+    Q.SQL.Text := 'select 1 from DISPATCH_ITEM where LINE_UUID is null or CHAR_LENGTH(TRIM(LINE_UUID))<>36';
+    Q.Open;
+    if not Q.Eof then raise EMigrationError.Create('The dispatch line backfill is incomplete.');
+  finally
+    Q.Free;
+  end;
+end;
+
+procedure TFireDACMaintenance.CommitWork;
+begin
+  Commit;
+end;
+
+procedure TFireDACMaintenance.RollbackWork;
+begin
+  Rollback;
 end;
 
 end.

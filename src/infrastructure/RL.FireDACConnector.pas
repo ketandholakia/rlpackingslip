@@ -6,7 +6,7 @@ uses
   FireDAC.Comp.Client,
   FireDAC.Phys.FB,
   RL.DatabaseConnections,
-  RL.SchemaCompatibility;
+  RL.SchemaCompatibility, RL.StagedMigrations;
 
 type
   TFireDACConnector = class(TInterfacedObject, IDatabaseConnector)
@@ -35,13 +35,16 @@ type
     function ReadMigrationInventory: TArray<TMigrationStamp>;
   end;
 
-function ReadFireDACMigrationInventory(Connection: TFDConnection): TArray<TMigrationStamp>;
+function ReadMigrationStage(Connection: TFDConnection; AppliedCount: Integer;
+  AllowIncomplete: Boolean): TMigrationStage;
+function ReadFireDACMigrationInventory(Connection: TFDConnection;
+  AllowIncompleteStage: Boolean = False; ValidateStage: Boolean = True): TArray<TMigrationStamp>;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Hash,
+  System.Hash, RL.MigrationManifest,
   System.Generics.Collections,
   FireDAC.Stan.Option;
 
@@ -186,7 +189,43 @@ begin
   end;
 end;
 
-function ReadFireDACMigrationInventory(Connection: TFDConnection): TArray<TMigrationStamp>;
+function ReadMigrationStage(Connection: TFDConnection; AppliedCount: Integer;
+  AllowIncomplete: Boolean): TMigrationStage;
+var
+  Q: TFDQuery;
+  Code: string;
+begin
+  Result := msAbsent;
+  Q := TFDQuery.Create(nil);
+  try
+    Q.Connection := Connection;
+    Q.SQL.Text := 'select 1 from RDB$RELATIONS where RDB$RELATION_NAME=''RL_MIGRATION_STAGE''';
+    Q.Open;
+    if not Q.Eof then
+    begin
+      Q.Close;
+      Q.SQL.Text := 'select VERSION_NO, PACKAGE_HASH, BACKFILL_HASH, STAGE_CODE from RL_MIGRATION_STAGE';
+      Q.Open;
+      if Q.Eof then
+      begin
+        if (AppliedCount <> 4) or not AllowIncomplete then
+          raise EStageMigration.Create('Incomplete migration provisioning.');
+        Exit(msProvisioned);
+      end;
+      Code := Trim(Q.Fields[3].AsString);
+      Result := DecodeMigrationStage(Q.Fields[0].AsInteger, Trim(Q.Fields[1].AsString),
+        Trim(Q.Fields[2].AsString), Code);
+      Q.Next;
+      if not Q.Eof then raise EStageMigration.Create('Unexpected extra migration stage.');
+    end;
+    CheckMigrationStage(Result, AppliedCount, AllowIncomplete);
+  finally
+    Q.Free;
+  end;
+end;
+
+function ReadFireDACMigrationInventory(Connection: TFDConnection;
+  AllowIncompleteStage: Boolean; ValidateStage: Boolean): TArray<TMigrationStamp>;
 var
   Query: TFDQuery;
   Inventory: TList<TMigrationStamp>;
@@ -208,6 +247,9 @@ begin
           Query.Next;
         end;
         Result := Inventory.ToArray;
+        Query.Close;
+        if ValidateStage then
+          ReadMigrationStage(Connection, Length(Result), AllowIncompleteStage);
       finally
         Query.Free;
       end;

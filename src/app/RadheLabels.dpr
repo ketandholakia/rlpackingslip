@@ -8,6 +8,7 @@ uses
   Vcl.Forms,
   FireDAC.ConsoleUI.Wait,
   RL.SchemaCompatibility in '..\application\RL.SchemaCompatibility.pas',
+  RL.StagedMigrations in '..\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\application\RL.MigrationManifest.pas',
   RL.DatabaseConnections in '..\application\RL.DatabaseConnections.pas',
   RL.DatabaseStartupStatus in '..\application\RL.DatabaseStartupStatus.pas',

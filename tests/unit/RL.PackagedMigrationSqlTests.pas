@@ -9,6 +9,8 @@ type
   [TestFixture]
   TPackagedMigrationSqlTests = class
   public
+    [Test] procedure AcceptsFixedBackfill;
+    [Test] procedure RejectsArbitraryUpdate;
     [Test] procedure KeepsPsqlSemicolonsInsideSingleCommand;
     [Test] procedure RecognizesUniqueIndexAsMetadataIndex;
     [Test] procedure RecognizesAddedActiveColumn;
@@ -22,6 +24,22 @@ uses
   System.SysUtils,
   RL.MigrationRunner,
   RL.PackagedMigrationSql;
+
+procedure TPackagedMigrationSqlTests.AcceptsFixedBackfill;
+var
+  S: TArray<TPackagedStatement>;
+begin
+  S := ParsePackagedMigration(TEncoding.UTF8.GetBytes(
+    'UPDATE DISPATCH_ITEM SET LINE_UUID = UPPER(UUID_TO_CHAR(GEN_UUID())) WHERE LINE_UUID IS NULL;'));
+  Assert.AreEqual(1,Length(S));
+end;
+
+procedure TPackagedMigrationSqlTests.RejectsArbitraryUpdate;
+begin
+  Assert.WillRaise(procedure begin
+    ParsePackagedMigration(TEncoding.UTF8.GetBytes('UPDATE PRINT_JOB SET STATE_CODE = ''PREPARED'';'));
+  end,EMigrationError);
+end;
 
 procedure TPackagedMigrationSqlTests.KeepsPsqlSemicolonsInsideSingleCommand;
 var

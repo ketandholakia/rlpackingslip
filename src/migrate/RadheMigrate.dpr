@@ -6,6 +6,7 @@ uses
   System.SysUtils,
   FireDAC.ConsoleUI.Wait,
   RL.SchemaCompatibility in '..\application\RL.SchemaCompatibility.pas',
+  RL.StagedMigrations in '..\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\application\RL.MigrationManifest.pas',
   RL.MigrationRunner in '..\application\RL.MigrationRunner.pas',
   RL.PackagedMigrationSql in '..\application\RL.PackagedMigrationSql.pas',

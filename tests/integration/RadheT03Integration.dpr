@@ -9,6 +9,7 @@ uses
   DUnitX.Loggers.Console,
   DUnitX.Loggers.Xml.NUnit,
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
+  RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
   RL.DatabaseConnections in '..\..\src\application\RL.DatabaseConnections.pas',
   RL.Masters in '..\..\src\application\RL.Masters.pas',
@@ -47,7 +48,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(3)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 8) then
+    if not Results.AllPassed or (Results.PassCount <> 9) then
       ExitCode := 1;
   except
     Writeln('T03 integration runner failed. Check the disposable scenario setup.');

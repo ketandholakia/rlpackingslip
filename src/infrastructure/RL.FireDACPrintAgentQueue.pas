@@ -21,6 +21,7 @@ uses
 type
   TFireDACPrintAgentQueue = class(TFireDACSession, IPrintAgentQueue)
   private
+    FEpoch: string;
     procedure StartQueueTransaction;
     function PrepareProcedure(const Name: string): TFDStoredProc;
   public
@@ -61,12 +62,18 @@ function TFireDACPrintAgentConnector.Open(const Profile: TDatabaseProfile;
   const Credential: TDatabaseCredential): IDatabaseConnection;
 var
   Connection: TFDConnection;
+  Session: TFireDACPrintAgentQueue;
 begin
   if Profile.RoleName <> 'RL_AGENT' then
     raise EPrintAgentError.Create('An RL_AGENT database profile is required.');
   Connection := OpenVerifiedTransport(Profile, Credential, False);
   try
-    Result := TFireDACPrintAgentQueue.Create(Connection, Self);
+    if Length(Profile.RestoreEpoch) <> 36 then
+      raise EPrintAgentError.Create('An approved restore epoch is required.');
+    StringToGUID('{' + Profile.RestoreEpoch + '}');
+    Session := TFireDACPrintAgentQueue.Create(Connection, Self);
+    Session.FEpoch := Profile.RestoreEpoch;
+    Result := Session;
   except
     Connection.Free;
     raise;
@@ -121,8 +128,9 @@ begin
   try
     StartQueueTransaction;
     try
-      Command := PrepareProcedure('RL_AGENT_HEARTBEAT');
+      Command := PrepareProcedure('RL_PRINT_HEARTBEAT');
       try
+        Command.ParamByName('P_EPOCH').AsString := FEpoch;
         Command.ParamByName('P_GENERATION').AsLargeInt := Generation;
         Command.ExecProc;
       finally
@@ -151,6 +159,15 @@ begin
   try
     StartQueueTransaction;
     try
+      // Exercise a fresh heartbeat inside the rollback-only diagnostic transaction.
+      Command := PrepareProcedure('RL_PRINT_HEARTBEAT');
+      try
+        Command.ParamByName('P_GENERATION').AsLargeInt := Generation;
+        Command.ParamByName('P_EPOCH').AsString := FEpoch;
+        Command.ExecProc;
+      finally
+        Command.Free;
+      end;
       Command := PrepareProcedure('RL_NEXT_ATTEMPT');
       try
         Command.ParamByName('P_GENERATION').AsLargeInt := Generation;
@@ -162,8 +179,9 @@ begin
         Command.Free;
       end;
 
-      Command := PrepareProcedure('RL_CLAIM_ATTEMPT');
+      Command := PrepareProcedure('RL_PRINT_CLAIM');
       try
+        Command.ParamByName('P_EPOCH').AsString := FEpoch;
         Command.ParamByName('P_ATTEMPT_ID').AsLargeInt := AttemptID;
         Command.ParamByName('P_GENERATION').AsLargeInt := Generation;
         Command.ExecProc;

@@ -1,1 +1,5 @@
 /database/*.sql text eol=lf
+/database/candidate-r2/*.sql text eol=lf
+/database/candidate-r3/*.sql text eol=lf
+/database/stages/*.sql text eol=lf
+/backlog.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -56,6 +56,7 @@ begin
       raise EDatabaseConnection.Create('VendorLib must refer to a local Firebird client.');
     Result.CredentialKey := Trim(Settings.ReadString(Section, 'CredentialKey', ''));
     Result.RoleName := UpperCase(Trim(Settings.ReadString(Section, 'RoleName', '')));
+    Result.RestoreEpoch := UpperCase(Trim(Settings.ReadString(Section, 'RestoreEpoch', '')));
     Result.ConnectTimeoutSeconds := Settings.ReadInteger(Section, 'ConnectTimeoutSeconds', 0);
     Result.CommandTimeoutSeconds := Settings.ReadInteger(Section, 'CommandTimeoutSeconds', 0);
   finally

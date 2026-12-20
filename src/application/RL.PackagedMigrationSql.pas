@@ -67,7 +67,8 @@ begin
         Entry.ObjectKind := 'NULLABLE_COLUMN';
         Entry.ObjectName := Definition.Groups[1].Value + '.' + Definition.Groups[2].Value;
       end
-      else if not Entry.Sql.StartsWith('GRANT ') and
+      else if (Entry.Sql <> 'UPDATE DISPATCH_ITEM SET LINE_UUID = UPPER(UUID_TO_CHAR(GEN_UUID())) WHERE LINE_UUID IS NULL') and
+              not Entry.Sql.StartsWith('GRANT ') and
               not Entry.Sql.StartsWith('REVOKE EXECUTE ON PROCEDURE ') and
               not Entry.Sql.StartsWith('EXECUTE BLOCK AS' + #10 + 'BEGIN') then
         raise EMigrationError.Create('Packaged migration contains unsupported SQL.');

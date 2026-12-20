@@ -1,0 +1,12 @@
+# R3 cleanup verification
+
+The main run exited 0 and cleanup completed. Its exact server process PID 23100 was terminated after native clients exited. The listener disappeared. cleanup.json reports server_stopped=true and shared_unchanged=true. The separate single-user ownership run also exited 0, stopped PID 5080 and removed loopback listener 51007.
+
+Removed all .fdb/.fbk artifacts recursively only after checking each resolved path remained below the exact generated temporary root. This included SECURITY5.FDB, bootstrap, qualification, restored/recovered copies, native backups and the archive's example database. Main run removed 11 artifacts. All generated passwords were discarded from memory/environment. No credential file had been created. Sanitized SQL/barrier logs, configuration, runtime binaries and JSON evidence remain in the restricted root. Filesystem deletion is the cleanup policy; no secure-erasure claim is made.
+
+Before/after snapshots verified the original FirebirdServerDefaultInstance stayed Running at PID 4552, and ::3050 retained that PID. The original firebird.conf/databases.conf/plugins.conf SHA-256 values remained FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9 / 0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B / 4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6.
+
+Earlier development/copy-rehearsal runs also completed their finally cleanup, including unsuccessful fixture runs. No shared account, security DB, business DB, Windows service, firewall rule or system DLL was changed. Business databases were not opened or hashed; their exclusion is established by generated-path guards, explicit private transport configuration and command inventory, rather than a claim to have inspected their data.
+
+
+Execution: 2026-12-20, PowerShell 7.7.1, Python 3.13.17, official hash-pinned Firebird 5.0.4.1812 x86 portable runtime. Main command `python -X utf8 -B tests/integration/qualify_p05a_r3.py <pinned-ref.zip>` exited 0. Archive path used: `%TEMP%/rl-r1-f51de7064c09489c80a5c8f56e3d0248/ref.zip`. Main console `%TEMP%/r3-active-final.txt`, SHA-256 `e3a37687014f811a5ae040ac327799dd4dc44dc5e8210ac4f114da78fc687b37`. Private root `C:\Users\ketan\AppData\Local\Temp\RLqueue_R3_fe3cs_ov` retains sanitized numbered SQL, native command output and run.log under db, plus isolation-before.json, isolation.json and cleanup.json. Passwords were never written to these files.

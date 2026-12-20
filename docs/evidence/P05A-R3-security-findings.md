@@ -1,0 +1,13 @@
+# R3 security findings and forward correction
+
+R3-01: An authenticated T05_ADMIN/RL_ADMIN product save using an active packing profile failed with SQLSTATE 28000, `no permission for UPDATE access to TABLE PACKING_PROFILE`. RL_SAVE_PRODUCT performs SELECT WITH LOCK but lacked module UPDATE permission. Reproduced in the original authenticated run and continuation. This prevented a permitted operation; no privilege escalation was observed.
+
+R3-02: An authenticated T05_OPERATOR/RL_OPERATOR draft save failed with SQLSTATE 28000 on CUSTOMER locking. Source inspection found missing module locking rights for CUSTOMER and DELIVERY_ADDRESS in RL_SAVE_DISPATCH_DRAFT and PRODUCT in the same procedure. Related omissions affect RL_SAVE_DELIVERY_ADDRESS, RL_LOAD_DISPATCH_DRAFT and RL_CREATE_DISPATCH_CORRECTION. Product and draft failures are confirmed baseline reproductions; related omissions were identified by source review and tested with the correction.
+
+The narrowly scoped correction is forward migration 010. Seven UPDATE column privileges go only to five existing procedures: PACKING_PROFILE.ACTIVE to RL_SAVE_PRODUCT; CUSTOMER.ACTIVE to RL_SAVE_DELIVERY_ADDRESS and RL_SAVE_DISPATCH_DRAFT; DELIVERY_ADDRESS.ACTIVE and PRODUCT.REVISION to RL_SAVE_DISPATCH_DRAFT; DISPATCH.REVISION to RL_LOAD_DISPATCH_DRAFT and RL_CREATE_DISPATCH_CORRECTION. Application role, user and PUBLIC table rights remain unchanged. See [ADR-016](../../adr/ADR-016-forward-module-lock-privileges.md).
+
+The accepted 001–009 sources and checksums were not rewritten. The candidate proposal is retained separately; database/baseline-r3.json pins the current ten-version package. Native copy rehearsal verified rollback, atomic grant/ledger commit, permitted master and draft operations, direct-update denials and recovery from the pre-010 backup. The final active-source qualification is reported separately in the exit review.
+
+Harness development issues were distinguished from application findings: missing owner CREATE DATABASE privilege in the private security DB; Boolean monitoring conversion; a missing roleless fixture principal; attempting to activate a nested role directly instead of the granted parent; and a correction fixture limit of ten boxes against a 23-box source. Each aborted run terminated its private server and removed its security/database artifacts. These failed attempts were not counted as passing qualification. No production or shared-server correction was attempted.
+
+Remaining risks are Delphi/FireDAC runtime behavior, real LAN deployment, host identity beyond credentials, secure credential deployment and external printer I/O. No printer or spooler call occurred.

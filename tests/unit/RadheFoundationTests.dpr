@@ -6,7 +6,9 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   DUnitX.Loggers.Console,
+  DUnitX.Loggers.Xml.NUnit,
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
+  RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
   RL.MigrationRunner in '..\..\src\application\RL.MigrationRunner.pas',
   RL.DatabaseConnections in '..\..\src\application\RL.DatabaseConnections.pas',
@@ -39,6 +41,9 @@ uses
   RL.SlipRender in '..\..\src\application\RL.SlipRender.pas',
   RL.SlipPreviewData in '..\..\src\application\RL.SlipPreviewData.pas',
   RL.WindowsSlipProof in '..\..\src\infrastructure\RL.WindowsSlipProof.pas',
+  RL.PrintQueue in '..\..\src\application\RL.PrintQueue.pas',
+  RL.StagedMigrationTests in 'RL.StagedMigrationTests.pas',
+  RL.PrintQueueTests in 'RL.PrintQueueTests.pas',
   RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
@@ -47,6 +52,14 @@ var
   Results: IRunResults;
 
 begin
+  if (ParamCount <> 1) or not IsFixedDrivePath(ParamStr(1)) or
+     not SameText(ExtractFileExt(ParamStr(1)), '.xml') or
+     not DirectoryExists(ExtractFileDir(ParamStr(1))) or FileExists(ParamStr(1)) then
+  begin
+    Writeln('Usage: RadheFoundationTests <new-local-report.xml>');
+    ExitCode := 2;
+    Exit;
+  end;
   try
     TDUnitX.RegisterTestFixture(TSchemaCompatibilityTests);
     TDUnitX.RegisterTestFixture(TMigrationRunnerTests);
@@ -59,12 +72,15 @@ begin
     TDUnitX.RegisterTestFixture(TDispatchDraftTests);
     TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
+    TDUnitX.RegisterTestFixture(TPrintQueueTests);
+    TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
+    Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed then
+    if not Results.AllPassed or (Results.PassCount <> 119) then
       ExitCode := 1;
   except
     on E: Exception do

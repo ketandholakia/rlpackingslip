@@ -1,0 +1,10 @@
+{
+  "id": 10,
+  "status": "PROPOSED; copy-only R3 rehearsal, not active",
+  "file": "database/candidate-r3/010_module_lock_privileges.sql",
+  "sha256": "a6bda2ee1a5ae58d001d8496b2608e180d9f43dbb3e70046537e7d77fef48134",
+  "backup": "native pre10.fbk before any grant; restore to remediation.fdb",
+  "dry_run": "qualify_p05a_r3.py --remediation-only",
+  "recovery": "rollback before commit; restore pre10.fbk to new GUID after commit",
+  "compatibility": "Forward procedure-only grants; accepted 001-009 bytes/checksums and application role DML remain unchanged"
+}

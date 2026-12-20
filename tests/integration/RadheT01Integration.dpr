@@ -9,6 +9,7 @@ uses
   DUnitX.Loggers.Console,
   DUnitX.Loggers.Xml.NUnit,
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
+  RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
   RL.MigrationRunner in '..\..\src\application\RL.MigrationRunner.pas',
   RL.PackagedMigrationSql in '..\..\src\application\RL.PackagedMigrationSql.pas',

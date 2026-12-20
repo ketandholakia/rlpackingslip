@@ -4,14 +4,17 @@ interface
 
 uses
   System.SysUtils,
-  RL.MigrationRunner;
+  RL.MigrationRunner, RL.StagedMigrations;
 
 type
-  TPackagedMigrationSource = class(TInterfacedObject, IMigrationSource)
+  TPackagedMigrationSource = class(TInterfacedObject, IMigrationSource, IMigrationStageSource)
   private
     FRoot: string;
   public
     constructor Create(const Root: string);
+    function ReadStageLedger: TBytes;
+    function ReadStageAccess: TBytes;
+    function ReadStageBackfill: TBytes;
     function ReadMigration(Version: Integer): TBytes;
   end;
 
@@ -30,6 +33,21 @@ begin
   FRoot := Root;
 end;
 
+function TPackagedMigrationSource.ReadStageLedger: TBytes;
+begin
+  Result := TFile.ReadAllBytes(TPath.Combine(FRoot, StageLedgerFile));
+end;
+
+function TPackagedMigrationSource.ReadStageAccess: TBytes;
+begin
+  Result := TFile.ReadAllBytes(TPath.Combine(FRoot, StageAccessFile));
+end;
+
+function TPackagedMigrationSource.ReadStageBackfill: TBytes;
+begin
+  Result := TFile.ReadAllBytes(TPath.Combine(FRoot, StageBackfillFile));
+end;
+
 function TPackagedMigrationSource.ReadMigration(Version: Integer): TBytes;
 begin
   case Version of
@@ -41,6 +59,8 @@ begin
     6: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, DispatchIssueMigrationFile));
     7: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, DispatchLifecycleMigrationFile));
     8: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, IssuedSlipPreviewMigrationFile));
+    9: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ProtectedQueueMigrationFile));
+    10: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ModuleLocksMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

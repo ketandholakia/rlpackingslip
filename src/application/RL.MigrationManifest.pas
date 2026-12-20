@@ -6,16 +6,23 @@ uses
   RL.SchemaCompatibility;
 
 const
+  StageLedgerFile = 'database/stages/000_stage_ledger.sql';
+  StageLedgerSHA256 = '26da5082ca01497af7e7b06b344623e8c28fc867372858f4535745f515a61ea4';
+  StageBackfillFile = 'database/stages/005_backfill.sql';
+  StageBackfillSHA256 = '30d1b91d7639e5b46cdc880c7a50cef4aed57fe78314bca8d4a9e3576bbf99f2';
+  StageAccessFile = 'database/stages/005_stage_access.sql';
+  StageAccessSHA256 = '6f42bb293285a3113c08c725af9284f0e426658fb81a47a0f407fda1ec624520';
+
   InitialMigrationFile = 'database/001_initial.sql';
   InitialMigrationSHA256 = '4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa';
   AuthorizationMigrationFile = 'database/002_authorization.sql';
-  AuthorizationMigrationSHA256 = '185be0c4fbba77a604e94c8b87beb16d32309d7bf7652246a1f80466129bcef1';
+  AuthorizationMigrationSHA256 = 'c7202f031574998ecf1b727ac00890eb4535166c1980f5bfd6d84bc394a25f89';
   CustomerMastersMigrationFile = 'database/003_customer_masters.sql';
-  CustomerMastersMigrationSHA256 = 'ebff4499b334e2e3011104ba6dcb43e2d438d74b64060c25ce760d51bed5f983';
+  CustomerMastersMigrationSHA256 = '2d7676b4ce937010313488f803d46b8c9094c21adad0eedc3efb77fedd0f186f';
   CatalogMastersMigrationFile = 'database/004_catalog_masters.sql';
   CatalogMastersMigrationSHA256 = '1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56';
   DispatchDraftsMigrationFile = 'database/005_dispatch_drafts.sql';
-  DispatchDraftsMigrationSHA256 = '91c101d5a0fa7b360f65e698da54743b3f87922c12262d1d8c17c5a0ff2b71f7';
+  DispatchDraftsMigrationSHA256 = '41fc2610a16e19adccaa9c32164fd5f66468e15d2bbffa5c80bbc3c5d7eb4c88';
   DispatchIssueMigrationFile = 'database/006_dispatch_issue.sql';
   DispatchIssueMigrationSHA256 = '1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c';
   DispatchLifecycleMigrationFile = 'database/007_dispatch_lifecycle.sql';
@@ -23,6 +30,12 @@ const
 
   IssuedSlipPreviewMigrationFile = 'database/008_issued_slip_preview.sql';
   IssuedSlipPreviewMigrationSHA256 = '5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf';
+
+  ProtectedQueueMigrationFile = 'database/009_protected_queue.sql';
+  ProtectedQueueMigrationSHA256 = '5d162a1d224728fdb542962ea051cb18651c77cfbdb14bbc30dd558ed22a59b5';
+
+  ModuleLocksMigrationFile = 'database/010_module_lock_privileges.sql';
+  ModuleLocksMigrationSHA256 = 'ba7be05a5806357fbbff25f2e907046ca2266f67034685a0dc671a53b1cc5eb6';
 
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
@@ -52,7 +65,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 8);
+  SetLength(Result, 10);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -61,6 +74,10 @@ begin
   Result[6].Checksum := DispatchLifecycleMigrationSHA256;
   Result[7].Version := 8;
   Result[7].Checksum := IssuedSlipPreviewMigrationSHA256;
+  Result[8].Version := 9;
+  Result[8].Checksum := ProtectedQueueMigrationSHA256;
+  Result[9].Version := 10;
+  Result[9].Checksum := ModuleLocksMigrationSHA256;
 end;
 
 end.

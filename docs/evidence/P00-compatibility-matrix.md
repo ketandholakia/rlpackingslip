@@ -72,3 +72,29 @@ Phase 4 adds the fixed micrometre scene, offscreen Windows BMP proof, item-scope
 ## Phase 5 LAN print agent planning
 
 Phase 5 recommends the existing Win64 agent as an interactive background process on the designated USB host, using the approved Windows driver and immutable bitmap proof. Durable submission and recovery, Windows driver behavior, real LAN identity and encryption, and physical output are unqualified. TSPL remains optional pending independent approval. See the [planning exit review](P05-planning-exit-review.md).
+
+## P05-A protected queue
+
+Migration 009 changes the current manifest and restricts legacy agent entry points. Heartbeat and rollback probe require a separately approved RestoreEpoch in the database profile. Prior-version clients must stay offline during upgrade. Firebird 5.0.4, Win64 FireDAC, role grants, two-attachment races and restore rehearsal remain unqualified. Automatic post-login startup is an architecture decision only. No printer backend, Windows task or production issue grant is enabled. See [P05-A evidence](P05A-exit-review.md).
+
+## P05-A-R1 native qualification
+
+On the reinstalled host, official Firebird 5.0.4.1812 x86 embedded executed 009 on isolated diagnostic predecessors. Exact 001 through 009 and 001 through 008 both fail at 002. The diagnostic fixture cannot certify the accepted ledger. Authenticated service permissions and Delphi remain unqualified. See [R1 exit review](P05A-R1-exit-review.md).
+
+## R2 proposed corrected lineage
+
+A separately hashed repository candidate passed native embedded tests. Active predecessor hashes remain unchanged while external distribution history is unresolved. Delphi stage support and authenticated server qualification remain pending. See [R2 exit](P05A-R2-exit-review.md).
+
+## P05-A-R2B active baseline
+
+Operator confirmed no dependent installations and approved exact activation. Promoted 002, 003 and 005 hashes match the qualified candidate. Native active 001–009, corrected 008 upgrade, stage recovery, contracts, races, grant and restore checks passed. Staged FireDAC adapter source and startup rejection were added. Delphi runtime and authenticated server qualification remain pending. See [R2B exit review](P05A-R2B-exit-review.md).
+
+
+## P05-A-R3 authenticated loopback
+
+Authenticated Firebird 5.0.4.1812 x86 server/client qualification used private runtime/security/database directories, loopback-only non-3050 TCP, Srp256 and required ChaCha64 encryption. Current package extends the accepted nine-version prefix with forward 010, correcting module locking rights. Exact predecessor bytes were preserved. 225 SQL outcomes and ten overlaps passed; three native single-user ownership checks passed separately. Delphi 67-test execution, Win64 FireDAC/client qualification, multi-computer LAN and physical printing remain open. See [R3 exit review](P05A-R3-exit-review.md) and [risk register](P05A-R3-risk-register.md).
+
+
+## P05-A-R4 fresh Delphi inventory
+
+Studio 37.0 is now absent and PATH selects Studio 23.0, but the same bin64 IDE HashMismatch, Lite/repack metadata and Keygen directory remain. Edition/provenance/entitlement are unverified; no Delphi binary was executed. VCL/FireDAC/DUnitX and Win64 RTL files exist and the project-local x64 client hash/PE matches. All 67 P05-A and 109 earlier-phase cases remain runtime-unexecuted. Two runner guards were corrected in source; build/test wrappers are prepared but build branches unexecuted. See [R4 exit review](P05A-R4-exit-review.md). P05-B remains blocked.

@@ -1,0 +1,16 @@
+# R3 environment isolation
+
+The authorized phase is isolated authenticated server qualification on codex/phase-05a-protected-queue, HEAD 66de9d9500af0eb011767c051f43fa88909d608b. All incoming work and historical evidence were preserved. No shared account, database or configuration operation was issued.
+
+The archive SHA-256 was `e46747ee167fb0b305bf2a7cec70964fa2499f58a7e5f89e64ff0ebac8f4768a`. Before extraction/initialization, the harness inspected the shared service, listener and three configuration hashes. The generated runtime root was restricted to the current Windows SID using icacls with inherited ACLs removed. Archive paths were checked against traversal. SECURITY5.FDB came from the verified archive; its absolute private path was fixed in the private firebird.conf before embedded account bootstrap. The packaged empty security database was never substituted with the shared security database. All passwords were generated in memory.
+
+Private root: `C:\Users\ketan\AppData\Local\Temp\RLqueue_R3_fe3cs_ov`. Database directory: its db child. Server PID 23100, launched as a hidden application with `firebird.exe -a`, without service installation. Exactly one listener belonged to that PID: 127.0.0.1:61104. The port was obtained from an available loopback socket, was not 3050, and was verified against the live listener before qualification. No event listener was requested.
+
+Configuration pinned DatabaseAccess to the generated database directory, a unique IPC name, absolute private SecurityDatabase, RemoteBindAddress 127.0.0.1, Super server mode, AuthServer/AuthClient Srp256, UserManager Srp, WireCrypt Required and WireCryptPlugin ChaCha64. Config SHA-256 `06f778ce097f92e07a51f5e5a3a06ed2e823ee560c72c43e7dd58dcfc7516d91`. FIREBIRD and ISC variables were scrubbed from inherited environment and set only for private children. No system environment or DLL directory changed.
+
+The shared FirebirdServerDefaultInstance remained Running, PID 4552, listening on :: port 3050. Its firebird.conf, databases.conf and plugins.conf hashes were compared before account creation, after launch and after cleanup. No attachment was made to that service or its business databases. The source files 001–009 remain equal to their accepted catalog hashes.
+
+Portable initialization and configuration were checked against the [official configuration reference](https://firebirdsql.org/docs/html/en/refdocs/fbconf/firebird-configuration-reference.html) and the archive's doc/README.security_database.txt. This is authenticated loopback testing, not multi-computer LAN qualification.
+
+
+Execution: 2026-12-20, PowerShell 7.7.1, Python 3.13.17, official hash-pinned Firebird 5.0.4.1812 x86 portable runtime. Main command `python -X utf8 -B tests/integration/qualify_p05a_r3.py <pinned-ref.zip>` exited 0. Archive path used: `%TEMP%/rl-r1-f51de7064c09489c80a5c8f56e3d0248/ref.zip`. Main console `%TEMP%/r3-active-final.txt`, SHA-256 `e3a37687014f811a5ae040ac327799dd4dc44dc5e8210ac4f114da78fc687b37`. Private root `C:\Users\ketan\AppData\Local\Temp\RLqueue_R3_fe3cs_ov` retains sanitized numbered SQL, native command output and run.log under db, plus isolation-before.json, isolation.json and cleanup.json. Passwords were never written to these files.

@@ -17,6 +17,7 @@ type
     VendorLibraryPath: string;
     CredentialKey: string;
     RoleName: string;
+    RestoreEpoch: string;
     ConnectTimeoutSeconds: Integer;
     CommandTimeoutSeconds: Integer;
   end;
