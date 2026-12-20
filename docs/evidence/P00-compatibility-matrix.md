@@ -68,3 +68,7 @@ Phase 3 includes source-only [migration 005](../../database/005_dispatch_drafts.
 ## Phase 4 fixed packing-slip preview
 
 Phase 4 adds the fixed micrometre scene, offscreen Windows BMP proof, item-scoped draft preview and stored issued proof display. The current draft profile and artwork placeholders are synthetic. Migration 008 supplies bounded protected reads; fresh/upgrade rehearsals, role checks, Win64/DUnitX, VCL scaling, actual font and measured stock remain pending. Production issue stays disabled. See the [Phase 4 test matrix](P04-rendering-test-matrix.md) and [runtime checklist](P04-runtime-qualification-checklist.md).
+
+## Phase 5 LAN print agent planning
+
+Phase 5 recommends the existing Win64 agent as an interactive background process on the designated USB host, using the approved Windows driver and immutable bitmap proof. Durable submission and recovery, Windows driver behavior, real LAN identity and encryption, and physical output are unqualified. TSPL remains optional pending independent approval. See the [planning exit review](P05-planning-exit-review.md).

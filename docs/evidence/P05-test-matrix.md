@@ -1,0 +1,38 @@
+# Phase 5 T05 qualification plan
+
+All cases are planned and unexecuted. Use synthetic issue snapshots and isolated resources until separately approved. Keep actual LAN, Windows driver and physical outcomes as separate evidence.
+
+| ID / requirements | Test class | Setup, action and expected evidence |
+|---|---|---|
+| T05-U01 / RL-115 | DUnitX mock | Send selected, range, item and complete-dispatch intents with repeated products. Verify deterministic label ordering, distinct item identity, copy ordinals, configured limits, checked multiplication, duplicate IDs rejected and one backend call per claimed copy. |
+| T05-U02 / RL-115 | DUnitX mock | Compare same and changed normalized UUID payloads, profile revision changes and prior-attempt linkage. Verify duplicate and unauthorized errors. Evaluate all aggregate state precedence combinations and partial batch counts. |
+| T05-U03 / RL-116 | DUnitX mock | Verify frozen bytes/content/proof hash, profile, BMP dimensions/stride/palette and dot geometry. Inject zero, oversized, missing and tampered files, wrong queue, wrong dimensions, off-origin clipping and unsupported rotation. Reject before side effect. |
+| T05-U04 / RL-116/117 | DUnitX mock | Inject preflight rejection, after-start error, short write, cancellation/abort and missing receipt. Assert exact classification, failure stage, correlation and external call count. Missing spool observation must not downgrade UNKNOWN. |
+| T05-U05 / RL-117 | DUnitX mock | Inject a claimed-but-unacknowledged commit, failed arm, shutdown, timeout, stale callback and lost finish acknowledgement. Verify zero calls on unacknowledged authority, at most one call for the authorized attempt, queue hold, exact readback and immutable terminal evidence. |
+| T05-I01 / RL-115 | Disposable Firebird | Rehearse 001–009 fresh and verified 008–009 upgrade. Compare old identities, states, proof hashes and history before/after. Run native role/grant, procedure and constraint checks, commit/rollback and restore of prior version. |
+| T05-I02 / RL-115 | Disposable Firebird | Race two attachments on matching UUID, changed input under same UUID, then different UUIDs with overlapping label sets. Fault after enqueue commit. Verify one job and copy set, exact receipt replay and no second initial job, with deterministic reject and audit. |
+| T05-I03 / RL-115/117 | Disposable Firebird | Race designated and unauthorized agents and two sessions sharing a test principal. Decode ownership, fence and generation metadata; stale fence/wrong owner/epoch/token cannot read or finish. Prove one in-flight attempt and false negative on no work while gate held. |
+| T05-I04 / RL-117 | Disposable Firebird | Race cancellation, claim, arm, profile change, dispatch cancellation and hold with barriers on both sides of each commit. Verify pending copies only, accurate partial completion, preserved terminal history, valid lock order and explicit uncertain outcomes. |
+| T05-I05 / RL-115/117 | Disposable Firebird | Attempt forbidden table reads/DML, claims and recovery using each native role, disabled identities and wrong deployment identity. Review active profile trust, unauthorized issue and actor/UTC audit. Validate authorized supervisor decisions and exact linked reprint subset. |
+| T05-I06 / RL-117 | Disposable Firebird + process harness | Kill mock agent before claim ack, before/after arm, during external call, after receipt and during finish. Reconnect with a fresh attachment. Verify readback of committed outcome, stale UNKNOWN hold, one call per authorized attempt, old callback denial and old process isolation before release. |
+| T05-I07 / RL-117 | Disposable Firebird restore | Restore backup captured with old open gate and historical prepared/submitting rows. Keep alias offline until hold/epoch applied. Verify stale client/agent configuration cannot act, old rows are reviewed, audit retention and no automatic resubmission before or after hold release. |
+| T05-L01 / RL-115/117 | Two real LAN clients + designated agent, mock print | Verify allowlist, encrypted FireDAC attachment identity/GUID/auth, duplicate confirmation and strict per-thread sessions. Drop the link before claim and after claim, arm, external mock receipt and finish commit. Record native data and compare call counts to the failure matrix. |
+| T05-L02 / RL-116/117 | Approved Windows host, no physical I/O | Exercise dedicated Windows logon startup, cross-session mutex, shutdown, stale heartbeat, spool observation classification with controlled signals, per-job settings validation and unauthorized/unavailable queue. Check VCL scopes, overview, warning, status counts, keyboard focus and DPI. |
+| T05-H01 / RL-116 | Manual hardware, separately approved | Record nameplate, serial/firmware, driver/version, port, stock/gap, thermal mode, physical origin, effective DEVMODE and axis resolution. Check approved fiducials against measured hardware with operator-confirmed tolerance, verify full bitmap, compare artwork, then submit three unique serial copies at one page/job and record physical order and counts independently of spool reports. |
+| T05-H02 / RL-116/117 | Manual hardware, separately approved | Test wrong media detected before send, unsafe disconnect/reconnect only by approved procedure, out-of-paper/ribbon and controlled spooler restart on a dedicated test queue. Inspect retained/late output, physically confirm actual labels, mark damaged samples and exercise supervisor reprint subset with fresh linkage. Verify original attempt stays immutable. |
+
+Capture toolchain version/path, Windows build, Firebird server/client and alias GUID, machine identities, printer/stock/driver fingerprints, clocks/time zone, fixture hashes, exact commands and options, native error and SQLSTATE, timestamps, reports, commands not executed and independent physical observations. Map cases 1–17 in the [failure matrix](P05-failure-recovery-matrix.md) to test IDs and retain command-level reproduction with each failure. Default CI uses the mock and authorized disposable Firebird. Manual and physical results are required separately for hardware acceptance.
+
+## Failure-to-test traceability
+
+| Failure rows | Test cases |
+|---|---|
+| 1, 7, 8, 17 | U03, U04, L02, H01 and H02 |
+| 2, 3 | U05, I03, I06 and L01 |
+| 4, 5, 6 | U04, U05, I06, L01 and H02 for the approved physical subset |
+| 9 | U05, I03, L01 and L02 |
+| 10, 11 | U01, U02, I02 and L01 |
+| 12, 13 | U04, U05, I03, I04, I06 and H02 for the approved cancellation subset |
+| 14 | I01, I07 and L01 |
+| 15 | U03, I04, L02 and H01 |
+| 16 | U03, I01 and I07 |
