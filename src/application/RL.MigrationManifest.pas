@@ -21,6 +21,9 @@ const
   DispatchLifecycleMigrationFile = 'database/007_dispatch_lifecycle.sql';
   DispatchLifecycleMigrationSHA256 = '245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354';
 
+  IssuedSlipPreviewMigrationFile = 'database/008_issued_slip_preview.sql';
+  IssuedSlipPreviewMigrationSHA256 = '5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -49,13 +52,15 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 7);
+  SetLength(Result, 8);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
   Result[5].Checksum := DispatchIssueMigrationSHA256;
   Result[6].Version := 7;
   Result[6].Checksum := DispatchLifecycleMigrationSHA256;
+  Result[7].Version := 8;
+  Result[7].Checksum := IssuedSlipPreviewMigrationSHA256;
 end;
 
 end.

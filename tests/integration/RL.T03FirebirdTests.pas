@@ -43,6 +43,7 @@ type
     [Test] procedure NativeDenialAndWholeAggregateRollback;
     [Test] procedure CorrectionPreservesOriginalAndReconcilesToken;
     [Test] procedure IssueIsAtomicIdempotentAndFrozen;
+    [Test] procedure IssuedProofReadIsScopedAndReadOnly;
     [Test] procedure DispatchListAndDraftCancellation;
     [Test] procedure IssuedCancellationAndClosurePreserveHistory;
   end;
@@ -656,6 +657,66 @@ begin
   Rows := Service.Search(Criteria);
   Assert.AreEqual(1, Length(Rows));
   Result := Rows[0];
+end;
+
+procedure TT03FirebirdTests.IssuedProofReadIsScopedAndReadOnly;
+var
+  Draft, OtherDraft: TDispatchDraft;
+  Service: TDispatchIssueService;
+  Layout: IDispatchIssueLayoutValidator;
+  Reader, SupervisorReader: IIssuedSlipReader;
+  Items: TArray<TIssuedSlipItem>;
+  Snapshot: TIssuedSlipSnapshot;
+  Receipt: TDispatchIssueReceipt;
+  Admin: TFDConnection;
+begin
+  Reader := CreateFireDACIssuedSlipReader(FProfiles[taOperator], FCredentials);
+  SupervisorReader := CreateFireDACIssuedSlipReader(FProfiles[taSupervisor], FCredentials);
+  Draft := NewDraft(FOperator);
+  Draft.PONumber := '000001';
+  Draft.HasPODate := True;
+  Draft.PODate := EncodeDate(2026, 12, 17);
+  Draft := FOperator.SaveDraft(Draft);
+  Assert.AreEqual(0, Length(Reader.ListItems(Draft.DraftID)));
+
+  Layout := TSyntheticLayoutValidator.Create;
+  Service := TDispatchIssueService.Create(FOperator,
+    CreateFireDACDispatchIssueStore(FProfiles[taOperator], FCredentials), Layout);
+  try
+    Receipt := Service.Issue(Service.Prepare(Draft, SyntheticContext));
+  finally
+    Service.Free;
+  end;
+  Items := Reader.ListItems(Draft.DraftID);
+  Assert.AreEqual(2, Length(Items));
+  Assert.AreEqual(1, Items[0].BoxCount);
+  Assert.AreEqual(1, Items[1].BoxCount);
+  Assert.IsTrue(Items[0].ItemID <> Items[1].ItemID);
+  Snapshot := SupervisorReader.ReadBox(Draft.DraftID, Items[0].ItemID, 1);
+  Assert.IsTrue(Snapshot.LabelID > 0);
+  Assert.AreEqual<Int64>(73003, Snapshot.TemplateVersionID);
+  Assert.AreEqual<Int64>(73004, Snapshot.ProfileID);
+  Assert.AreEqual(1, Snapshot.ProfileRevision);
+  Assert.IsTrue(Pos('"poNo":"000001"', Snapshot.FieldsJSON) > 0);
+  Assert.AreEqual(3, Length(Snapshot.ProofBytes));
+  Assert.AreEqual(64, Length(Snapshot.ProofSHA256));
+  OtherDraft := NewDraft(FOperator);
+  OtherDraft := FOperator.SaveDraft(OtherDraft);
+  Assert.WillRaise(procedure begin Reader.ReadBox(OtherDraft.DraftID, Items[0].ItemID, 1); end,
+    EDispatchDraftError);
+  Assert.WillRaise(procedure begin Reader.ReadBox(Draft.DraftID, Items[0].ItemID, 3); end,
+    EDispatchDraftError);
+
+  Admin := OpenFixture(taAdmin, True);
+  try
+    Assert.WillRaise(procedure begin Scalar(Admin,
+      'select count(*) from RL_LIST_ISSUED_SLIP_ITEMS(:UUID)', [UUIDText(Draft.DraftID)]); end,
+      EFDDBEngineException);
+  finally
+    Admin.Free;
+  end;
+  Assert.AreEqual<Int64>(Receipt.LabelCount, Int64(Scalar(FObserver,
+    'select count(*) from ISSUED_LABEL where ISSUE_ID = :ID', [Receipt.IssueID])));
 end;
 
 procedure TT03FirebirdTests.DispatchListAndDraftCancellation;

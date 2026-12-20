@@ -1,7 +1,7 @@
 # Radhe Labels — development specification bundle
 Revision 1.0 | 2026-12-17 | Status: proposed baseline, ready for Phase 0 feasibility, not production software.
 
-Development now includes source-only Phase 3 on `phase-03-dispatch`. See the [current Phase 3 exit review](docs/evidence/P03-exit-review.md) for implemented paths, operator decisions and outstanding Delphi/Firebird qualification. The specification below remains the original bundle baseline.
+Phase 4 source on `codex/phase-04-render-preview` adds fixed-slip rendering and draft and issued preview. See the [Phase 4 exit review](docs/evidence/P04-exit-review.md) for source evidence and remaining qualification. The specification below remains the original bundle baseline.
 
 ## Purpose
 Independent Windows desktop packing, dispatch, packing-slip printing and reprinting system replacing day-to-day BarTender/Excel use. Delphi 12 VCL Win64; FireDAC; Firebird 5 candidate; multi-user Windows LAN; TSC 384MT via USB. Existing workbook and user-supplied packing-slip artwork are migration references. No dependency on BarTender at runtime. No proprietary .btw import promised.

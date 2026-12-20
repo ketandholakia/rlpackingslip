@@ -10,6 +10,24 @@ const
   DispatchPageSize = 100;
 
 type
+  TIssuedSlipItem = record
+    ItemID: Int64;
+    LineNumber, BoxCount: Integer;
+  end;
+
+  TIssuedSlipSnapshot = record
+    LabelID, TemplateVersionID: Int64;
+    ProfileID: Int64;
+    ProfileRevision: Integer;
+    FieldsJSON, FieldsSHA256, TemplateJSON, StockJSON, ProofSHA256: string;
+    ProofBytes: TBytes;
+  end;
+
+  IIssuedSlipReader = interface
+    function ListItems(const DispatchID: TGUID): TArray<TIssuedSlipItem>;
+    function ReadBox(const DispatchID: TGUID; ItemID: Int64; BoxNumber: Integer): TIssuedSlipSnapshot;
+  end;
+
   TDispatchState = (dsAny, dsDraft, dsIssued, dsClosed, dsCancelled);
   TDispatchTransitionAction = (dtCancel, dtClose);
 

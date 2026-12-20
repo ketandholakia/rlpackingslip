@@ -4,13 +4,15 @@ interface
 
 uses
   System.Classes, System.SysUtils, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
-  Vcl.ExtCtrls, RL.DispatchDrafts, RL.DispatchEditor, RL.DispatchWorkflow;
+  Vcl.ExtCtrls, RL.DispatchDrafts, RL.DispatchEditor, RL.DispatchWorkflow, RL.SlipRender, RL.SlipPreviewData;
 
 type
   TDispatchForm = class(TForm)
   private
     FFactory: TFunc<TDispatchDraftService>;
     FWorkflowFactory: TFunc<TDispatchWorkflowService>;
+    FProofFactory: ISlipProofDeviceFactory;
+    FIssuedSlipReader: IIssuedSlipReader;
     FService: TDispatchDraftService;
     FWorkflow: TDispatchWorkflowService;
     FEditor: TDispatchEditor;
@@ -27,7 +29,7 @@ type
     FSelection: TGUID;
     FDisplayCustomerID, FDisplayAddressID: Int64;
     FDisplayCustomerName, FDisplayAddressText: string;
-    FSave, FReload, FReconcile: TButton;
+    FSave, FReload, FReconcile, FPreview: TButton;
     FCanTransition, FHasPendingTransition: Boolean;
     FPendingTransition: TDispatchTransitionRequest;
     function Px(Value: Integer): Integer;
@@ -42,6 +44,7 @@ type
     procedure ReadDeliveryNames;
     procedure UpdateControls;
     function CaptureHeader: Boolean;
+    function ReadHeader(var Draft: TDispatchDraft): Boolean;
     function ConfirmDiscard: Boolean;
     function SelectedLine(out Line: TDispatchDraftLine): Boolean;
     procedure ShowForm(Sender: TObject);
@@ -69,19 +72,23 @@ type
     procedure MoveDownClick(Sender: TObject);
     procedure GenerateClick(Sender: TObject);
     procedure ManualClick(Sender: TObject);
+    procedure PreviewClick(Sender: TObject);
+    procedure PreviewIssued(const DispatchID: TGUID);
+    procedure ShowSlip(Session: TSlipPreviewSession; InitialBox: Integer);
     procedure SelectLineClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Configure(const Factory: TFunc<TDispatchDraftService>;
-      const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean);
+      const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
+      const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
   end;
 
 implementation
 
 uses
   Winapi.Windows, System.UITypes, System.Math, System.Types, Vcl.Dialogs,
-  RL.Masters, RL.PackingPlanner, RL.DispatchListForm;
+  RL.Masters, RL.PackingPlanner, RL.DispatchListForm, RL.FixedSlipModel, RL.SlipPreviewForm;
 
 function AskPositive(const Title, Prompt: string; out Value: Int64): Boolean;
 var
@@ -250,6 +257,7 @@ begin
   AddButton('Down', 388, 600, 78, MoveDownClick, True);
   AddButton('Generate packing', 510, 600, 145, GenerateClick, True);
   AddButton('Manual packing', 663, 600, 136, ManualClick, True);
+  FPreview := AddButton('Preview slip', 807, 600, 122, PreviewClick);
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := 80;
@@ -271,11 +279,14 @@ begin
 end;
 
 procedure TDispatchForm.Configure(const Factory: TFunc<TDispatchDraftService>;
-  const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean);
+  const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
+      const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
 begin
   FFactory := Factory;
   FWorkflowFactory := WorkflowFactory;
   FCanTransition := CanTransition;
+  FProofFactory := ProofFactory;
+  FIssuedSlipReader := IssuedReader;
 end;
 
 procedure TDispatchForm.RunRequest(const Caption: string; Work, Success: TProc;
@@ -316,6 +327,7 @@ begin
         on E: EDispatchDraftError do Failure := E.Message;
         on E: EMastersError do Failure := E.Message;
         on E: EPackingValidation do Failure := E.Message;
+        on E: EFixedSlipError do Failure := E.Message;
         else Failure := 'Could not complete the dispatch operation.';
       end;
     end);
@@ -354,6 +366,7 @@ begin
   FNotes.ReadOnly := not Editing;
   FReload.Enabled := FBody.Enabled and (FEditor.State <> deNoDraft) and not PendingAffectsEditor;
   FReconcile.Enabled := FBody.Enabled and FHasPendingTransition;
+  FPreview.Enabled := Editing and (FProofFactory <> nil) and (FLines.ItemIndex >= 0);
 end;
 
 procedure TDispatchForm.RefreshView;
@@ -460,6 +473,15 @@ begin
   if (FEditor = nil) or (FEditor.State <> deEditing) or (FWorker <> nil) or PendingAffectsEditor then Exit;
   if not FHeaderDirty then Exit(True);
   Draft := FEditor.Draft;
+  if not ReadHeader(Draft) then Exit;
+  FEditor.UpdateHeader(Draft);
+  FHeaderDirty := False;
+  Result := True;
+end;
+
+function TDispatchForm.ReadHeader(var Draft: TDispatchDraft): Boolean;
+begin
+  Result := False;
   Draft.PONumber := FPO.Text;
   Draft.ReferenceText := FReference.Text;
   Draft.Notes := FNotes.Text;
@@ -469,8 +491,6 @@ begin
     FStatus.Caption := 'Use yyyy-mm-dd for dates. PO date can be blank in a draft.';
     Exit;
   end;
-  FEditor.UpdateHeader(Draft);
-  FHeaderDirty := False;
   Result := True;
 end;
 
@@ -695,7 +715,99 @@ begin
     dlaCorrect: CorrectDraftByID(Row.DraftID);
     dlaCancel: TransitionRow(Row, dtCancel);
     dlaClose: TransitionRow(Row, dtClose);
+    dlaPreview: PreviewIssued(Row.DraftID);
   end;
+end;
+
+procedure TDispatchForm.ShowSlip(Session: TSlipPreviewSession; InitialBox: Integer);
+var
+  Dialog: TSlipPreviewForm;
+begin
+  try
+    Dialog := TSlipPreviewForm.CreateForSession(Session, InitialBox);
+    try
+      Dialog.ShowModal;
+    finally
+      Dialog.Free;
+    end;
+  finally
+    Session.Free;
+  end;
+end;
+
+procedure TDispatchForm.PreviewClick(Sender: TObject);
+var
+  Draft: TDispatchDraft;
+  Line: TDispatchDraftLine;
+  Data: TSlipPreviewData;
+  CustomerName, AddressText: string;
+  InitialBox: Integer;
+begin
+  if not FPreview.Enabled or not SelectedLine(Line) then Exit;
+  Draft := FEditor.Draft;
+  if FHeaderDirty and not ReadHeader(Draft) then Exit;
+  if (FDisplayCustomerID <> Draft.CustomerID) or (FDisplayAddressID <> Draft.AddressID) then
+  begin
+    FStatus.Caption := 'Select the customer and delivery address before preview.';
+    Exit;
+  end;
+  CustomerName := FDisplayCustomerName;
+  AddressText := FDisplayAddressText;
+  InitialBox := Max(0, FBoxes.ItemIndex);
+  RunRequest('Preparing draft preview...',
+    procedure
+    begin
+      FService.ValidatePacking(Line.Quantity, Line.Boxes, Line.PartialRollConfirmed);
+      Data := SyntheticDraftPreview(Draft, Line.LineID, CustomerName, AddressText);
+    end,
+    procedure
+    begin
+      ShowSlip(TSlipPreviewSession.Create(Data, FProofFactory), InitialBox);
+    end,
+    procedure(Unknown: Boolean)
+    begin
+      // Keep any unsaved header fields after a preview validation error.
+    end);
+end;
+
+procedure TDispatchForm.PreviewIssued(const DispatchID: TGUID);
+var
+  ID: TGUID;
+  Items: TArray<TIssuedSlipItem>;
+begin
+  if FIssuedSlipReader = nil then Exit;
+  ID := DispatchID;
+  RunRequest('Loading issued items...',
+    procedure
+    begin
+      Items := FIssuedSlipReader.ListItems(ID);
+    end,
+    procedure
+    var
+      Labels: TArray<string>;
+      Index, Selected: Integer;
+    begin
+      if Length(Items) = 0 then
+      begin
+        FStatus.Caption := 'No issued labels are available for this dispatch.';
+        Exit;
+      end;
+      SetLength(Labels, Length(Items));
+      for Index := 0 to High(Items) do
+        Labels[Index] := Format('Item %d - %d boxes', [Items[Index].LineNumber, Items[Index].BoxCount]);
+      Selected := 0;
+      if Length(Items) > 1 then Selected := ChooseRow('Choose issued item', Labels);
+      if Selected >= 0 then
+        try
+          ShowSlip(TSlipPreviewSession.CreateIssued(FIssuedSlipReader, ID, Items[Selected]), 0);
+        except
+          on E: EFixedSlipError do FStatus.Caption := E.Message;
+        end;
+    end,
+    procedure(Unknown: Boolean)
+    begin
+      // The dispatch editor and any unsaved header values remain as entered.
+    end);
 end;
 
 procedure TDispatchForm.TransitionRow(const Row: TDispatchListRow; Action: TDispatchTransitionAction);
@@ -1044,6 +1156,7 @@ begin
       FBoxes.Items.Add(FormatBoxNumber(Box.Number) + '  |  ' + IntToStr(Box.Quantity) + '  |  ' + FormatPackingText(Box))
     else
       FBoxes.Items.Add(FormatBoxNumber(Box.Number) + '  |  Packing needs review');
+  UpdateControls;
 end;
 
 end.

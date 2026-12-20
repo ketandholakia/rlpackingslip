@@ -32,6 +32,14 @@ uses
   RL.MastersTests in 'RL.MastersTests.pas',
   RL.PackingPlannerTests in 'RL.PackingPlannerTests.pas',
   RL.DispatchDraftTests in 'RL.DispatchDraftTests.pas',
+  RL.FixedSlipModel in '..\..\src\application\RL.FixedSlipModel.pas',
+  RL.FixedSlipLayout in '..\..\src\application\RL.FixedSlipLayout.pas',
+  RL.SlipGeometry in '..\..\src\application\RL.SlipGeometry.pas',
+  RL.SlipBitmap in '..\..\src\application\RL.SlipBitmap.pas',
+  RL.SlipRender in '..\..\src\application\RL.SlipRender.pas',
+  RL.SlipPreviewData in '..\..\src\application\RL.SlipPreviewData.pas',
+  RL.WindowsSlipProof in '..\..\src\infrastructure\RL.WindowsSlipProof.pas',
+  RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
 var
@@ -50,6 +58,7 @@ begin
     TDUnitX.RegisterTestFixture(TPackingPlannerTests);
     TDUnitX.RegisterTestFixture(TDispatchDraftTests);
     TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
+    TDUnitX.RegisterTestFixture(TFixedSlipTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;

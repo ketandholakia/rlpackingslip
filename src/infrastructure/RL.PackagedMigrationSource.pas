@@ -40,6 +40,7 @@ begin
     5: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, DispatchDraftsMigrationFile));
     6: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, DispatchIssueMigrationFile));
     7: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, DispatchLifecycleMigrationFile));
+    8: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, IssuedSlipPreviewMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

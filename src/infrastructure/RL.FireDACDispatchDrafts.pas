@@ -19,6 +19,9 @@ function CreateFireDACDispatchWorkflowService(const Profile: TDatabaseProfile;
 function CreateFireDACDispatchWorkflowService(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider; const Journal: IDispatchTransitionJournal): TDispatchWorkflowService; overload;
 
+function CreateFireDACIssuedSlipReader(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider): IIssuedSlipReader;
+
 implementation
 
 uses
@@ -76,6 +79,15 @@ type
     function TryResolveIssue(const Request: TDispatchIssueRequest; out Receipt: TDispatchIssueReceipt): Boolean;
     function CommitIssue(const Request: TDispatchIssueRequest;
       const Validator: IDispatchIssueLayoutValidator): TDispatchIssueReceipt;
+  end;
+
+  TFireDACIssuedSlipReader = class(TInterfacedObject, IIssuedSlipReader)
+  private
+    FConnections: IDatabaseConnectionFactory;
+  public
+    constructor Create(const Connections: IDatabaseConnectionFactory);
+    function ListItems(const DispatchID: TGUID): TArray<TIssuedSlipItem>;
+    function ReadBox(const DispatchID: TGUID; ItemID: Int64; BoxNumber: Integer): TIssuedSlipSnapshot;
   end;
 
   TFireDACDispatchWorkflowStore = class(TInterfacedObject, IDispatchWorkflowStore)
@@ -766,6 +778,102 @@ begin
       end;
     end, True);
   Result := Committed;
+end;
+
+function CreateFireDACIssuedSlipReader(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider): IIssuedSlipReader;
+begin
+  Result := TFireDACIssuedSlipReader.Create(DispatchConnections(Profile, Credentials));
+end;
+
+constructor TFireDACIssuedSlipReader.Create(const Connections: IDatabaseConnectionFactory);
+begin
+  inherited Create;
+  FConnections := Connections;
+end;
+
+function TFireDACIssuedSlipReader.ListItems(const DispatchID: TGUID): TArray<TIssuedSlipItem>;
+var
+  UUID: string;
+  Items: TArray<TIssuedSlipItem>;
+  Count: Integer;
+begin
+  UUID := DatabaseUUID(DispatchID);
+  Count := 0;
+  RunVerifiedDispatchTransaction(FConnections,
+    procedure(Connection: TFDConnection)
+    var
+      Query: TFDQuery;
+    begin
+      Query := TFDQuery.Create(nil);
+      try
+        Query.Connection := Connection;
+        Query.SQL.Text := 'select * from RL_LIST_ISSUED_SLIP_ITEMS(:UUID)';
+        Query.ParamByName('UUID').AsString := UUID;
+        Query.Open;
+        while not Query.Eof do
+        begin
+          if Count = 10000 then
+            raise EDispatchDraftError.Create('Issued item list exceeds the preview limit.');
+          if Count = Length(Items) then SetLength(Items, Count + 64);
+          Items[Count].ItemID := Query.FieldByName('ITEM_ID').AsLargeInt;
+          Items[Count].LineNumber := Query.FieldByName('LINE_NO').AsInteger;
+          Items[Count].BoxCount := Query.FieldByName('BOX_COUNT').AsInteger;
+          Inc(Count);
+          Query.Next;
+        end;
+      finally
+        Query.Free;
+      end;
+    end, False);
+  SetLength(Items, Count);
+  Result := Items;
+end;
+
+function TFireDACIssuedSlipReader.ReadBox(const DispatchID: TGUID; ItemID: Int64;
+  BoxNumber: Integer): TIssuedSlipSnapshot;
+var
+  UUID: string;
+  Snapshot: TIssuedSlipSnapshot;
+begin
+  UUID := DatabaseUUID(DispatchID);
+  RunVerifiedDispatchTransaction(FConnections,
+    procedure(Connection: TFDConnection)
+    var
+      Query: TFDQuery;
+      Stream: TBytesStream;
+    begin
+      Query := TFDQuery.Create(nil);
+      try
+        Query.Connection := Connection;
+        Query.SQL.Text := 'select * from RL_READ_ISSUED_SLIP(:UUID,:ITEM,:BOX)';
+        Query.ParamByName('UUID').AsString := UUID;
+        Query.ParamByName('ITEM').AsLargeInt := ItemID;
+        Query.ParamByName('BOX').AsInteger := BoxNumber;
+        Query.Open;
+        if Query.Eof then
+          raise EDispatchDraftError.Create('This box has no usable immutable issued proof.');
+        Snapshot.LabelID := Query.FieldByName('LABEL_ID').AsLargeInt;
+        Snapshot.TemplateVersionID := Query.FieldByName('TEMPLATE_VERSION_ID').AsLargeInt;
+        Snapshot.ProfileID := Query.FieldByName('PROFILE_ID').AsLargeInt;
+        Snapshot.ProfileRevision := Query.FieldByName('PROFILE_REVISION').AsInteger;
+        Snapshot.FieldsJSON := Query.FieldByName('FIELDS_JSON').AsWideString;
+        Snapshot.FieldsSHA256 := Trim(Query.FieldByName('FIELDS_HASH').AsString);
+        Snapshot.TemplateJSON := Query.FieldByName('TEMPLATE_JSON').AsWideString;
+        Snapshot.StockJSON := Query.FieldByName('PROFILE_JSON').AsWideString;
+        Snapshot.ProofSHA256 := Trim(Query.FieldByName('PROOF_HASH').AsString);
+        Stream := TBytesStream.Create(nil);
+        try
+          (Query.FieldByName('PROOF_BYTES') as TBlobField).SaveToStream(Stream);
+          Snapshot.ProofBytes := Copy(Stream.Bytes, 0, Integer(Stream.Size));
+        finally
+          Stream.Free;
+        end;
+      finally
+        Query.Free;
+      end;
+    end, False);
+  Result := Snapshot;
 end;
 
 constructor TFireDACDispatchWorkflowStore.Create(const Connections: IDatabaseConnectionFactory);

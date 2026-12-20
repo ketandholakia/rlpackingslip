@@ -7,7 +7,7 @@ uses
   Vcl.ComCtrls, Vcl.ExtCtrls, RL.DispatchWorkflow;
 
 type
-  TDispatchListAction = (dlaOpen, dlaCorrect, dlaCancel, dlaClose);
+  TDispatchListAction = (dlaOpen, dlaCorrect, dlaCancel, dlaClose, dlaPreview);
 
   TDispatchListForm = class(TForm)
   private
@@ -19,7 +19,7 @@ type
     FFilters: TPanel;
     FFrom, FTo, FCustomer, FPO, FProduct: TEdit;
     FState: TComboBox;
-    FSearch, FNext, FOpen, FCorrect, FCancelDispatch, FCloseDispatch: TButton;
+    FSearch, FNext, FOpen, FCorrect, FCancelDispatch, FCloseDispatch, FPreview: TButton;
     FList: TListView;
     FDetails: TMemo;
     FStatus: TLabel;
@@ -46,6 +46,7 @@ type
     procedure OpenClick(Sender: TObject);
     procedure CorrectClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
+    procedure PreviewClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
     procedure Choose(Action: TDispatchListAction);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -164,7 +165,8 @@ begin
   FCorrect := AddButton(Actions, 'Correct issued', 130, 7, 124, CorrectClick);
   FCancelDispatch := AddButton(Actions, 'Cancel dispatch', 262, 7, 128, CancelClick);
   FCloseDispatch := AddButton(Actions, 'Close issued', 398, 7, 116, CloseClick);
-  ExitButton := AddButton(Actions, 'Back', 522, 7, 80, nil);
+  FPreview := AddButton(Actions, 'Issued preview', 522, 7, 110, PreviewClick);
+  ExitButton := AddButton(Actions, 'Back', 640, 7, 80, nil);
   ExitButton.ModalResult := mrCancel;
   ExitButton.Cancel := True;
   FDetails := TMemo.Create(Self);
@@ -336,6 +338,7 @@ begin
   Row := Default(TDispatchListRow);
   HasSelection := Ready and not FFiltersChanged and SelectedRow(Row);
   FOpen.Enabled := HasSelection and (Row.State = dsDraft);
+  FPreview.Enabled := HasSelection and Row.HasIssue and (Row.State in [dsIssued, dsClosed, dsCancelled]);
   FCorrect.Enabled := HasSelection and Row.HasIssue and (Row.State in [dsIssued, dsClosed, dsCancelled]);
   FCancelDispatch.Enabled := HasSelection and FCanTransition and CanTransition(Row, dtCancel);
   FCloseDispatch.Enabled := HasSelection and FCanTransition and CanTransition(Row, dtClose);
@@ -379,7 +382,7 @@ begin
   if (FWorker <> nil) or FFiltersChanged or not SelectedRow(Row) then Exit;
   case Action of
     dlaOpen: if Row.State <> dsDraft then Exit;
-    dlaCorrect: if not Row.HasIssue or not (Row.State in [dsIssued, dsClosed, dsCancelled]) then Exit;
+    dlaPreview, dlaCorrect: if not Row.HasIssue or not (Row.State in [dsIssued, dsClosed, dsCancelled]) then Exit;
     dlaCancel: if not FCanTransition or not CanTransition(Row, dtCancel) then Exit;
     dlaClose: if not FCanTransition or not CanTransition(Row, dtClose) then Exit;
   end;
@@ -396,6 +399,11 @@ begin Choose(dlaCorrect); end;
 
 procedure TDispatchListForm.CancelClick(Sender: TObject);
 begin Choose(dlaCancel); end;
+
+procedure TDispatchListForm.PreviewClick(Sender: TObject);
+begin
+  Choose(dlaPreview);
+end;
 
 procedure TDispatchListForm.CloseClick(Sender: TObject);
 begin Choose(dlaClose); end;

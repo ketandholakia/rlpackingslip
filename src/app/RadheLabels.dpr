@@ -17,6 +17,14 @@ uses
   RL.DispatchEditor in '..\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\application\RL.DispatchIssue.pas',
   RL.DispatchWorkflow in '..\application\RL.DispatchWorkflow.pas',
+  RL.FixedSlipModel in '..\application\RL.FixedSlipModel.pas',
+  RL.FixedSlipLayout in '..\application\RL.FixedSlipLayout.pas',
+  RL.SlipGeometry in '..\application\RL.SlipGeometry.pas',
+  RL.SlipBitmap in '..\application\RL.SlipBitmap.pas',
+  RL.SlipRender in '..\application\RL.SlipRender.pas',
+  RL.SlipPreviewData in '..\application\RL.SlipPreviewData.pas',
+  RL.WindowsSlipProof in '..\infrastructure\RL.WindowsSlipProof.pas',
+  RL.SlipPreviewForm in '..\presentation\RL.SlipPreviewForm.pas',
   RL.DatabaseProfileFile in '..\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\infrastructure\RL.FireDACConnector.pas',
   RL.FireDACMasters in '..\infrastructure\RL.FireDACMasters.pas',
@@ -79,7 +87,8 @@ begin
     end;
   end;
   Application.CreateForm(TDispatchForm, DispatchForm);
-  DispatchForm.Configure(DispatchFactory(Profile), DispatchWorkflowFactory(Profile), Profile.RoleName = 'RL_SUPERVISOR');
+  DispatchForm.Configure(DispatchFactory(Profile), DispatchWorkflowFactory(Profile), Profile.RoleName = 'RL_SUPERVISOR',
+    CreateWindowsSlipProofFactory, CreateFireDACIssuedSlipReader(Profile, TWindowsCredentialProvider.Create));
   Application.Run;
 end;
 

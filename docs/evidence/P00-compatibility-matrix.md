@@ -64,3 +64,7 @@ Phase 3 includes source-only [migration 005](../../database/005_dispatch_drafts.
 - **Toolchain integrity/licensing is BLOCKED (R2):** current Studio 23.0 installation cannot be certified genuine/licensed; Studio 37.0 is non-compiling stubs first on PATH. No new compilation in R2.
 - **Not yet release-compatible:** genuine Delphi licensing verification, hardened per-user auth/roles/procedures and credential rotation, real two-client LAN/WireCrypt qualification, TSC printer/hardware/stock/physical print qualification, backup/restore production workflow, Git baseline.
 - **Vendor-specific printer compatibility is not claimed** until actual model/nameplate, driver, firmware, stock and physical proof are measured and approved.
+
+## Phase 4 fixed packing-slip preview
+
+Phase 4 adds the fixed micrometre scene, offscreen Windows BMP proof, item-scoped draft preview and stored issued proof display. The current draft profile and artwork placeholders are synthetic. Migration 008 supplies bounded protected reads; fresh/upgrade rehearsals, role checks, Win64/DUnitX, VCL scaling, actual font and measured stock remain pending. Production issue stays disabled. See the [Phase 4 test matrix](P04-rendering-test-matrix.md) and [runtime checklist](P04-runtime-qualification-checklist.md).
