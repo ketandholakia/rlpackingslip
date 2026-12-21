@@ -14,19 +14,48 @@ type
    const Binding:string; const PriorAttempts:TArray<TPrintSelection>; const Reason:string):TPrintResult;
   function SubmitPending:TPrintResult;
   function RecoverPending:TPrintResult;
+  function SupervisorResolveUnresolved(const UUID:TGUID; const Fingerprint,Evidence:string;
+   Action:TSupervisorRecoveryAction):TPrintResult;
   function RequestStatus(JobID,AfterAttempt:Int64; out Rows:TArray<TPrintCopyStatus>):TPrintOutcome;
   function Cancel(JobID:Int64; const Reason:string):TPrintOutcome;
   function Reconcile(AttemptID:Int64; const Decision,Reason:string):TPrintOutcome;
  end;
 implementation
-uses RL.PrintSelection, RL.PrintRequestFingerprint, RL.FixedSlipModel;
+uses RL.PrintSelection, RL.PrintRequestFingerprint, RL.FixedSlipModel, RL.DispatchWorkflow;
+function ValidReason(const Reason:string):Boolean;
+begin Result:=(SQLSpaceTrim(Reason)<>'') and (Length(Reason)<=500) and
+ (Pos(#9,Reason)=0) and (Pos(#10,Reason)=0) and (Pos(#13,Reason)=0); end;
+procedure ApplyOutcome(var R:TPrintResult; Outcome:TPrintOutcome);
+begin
+ R.Outcome:=Outcome;
+ case Outcome of
+  poDatabaseUnavailable:R.Recovery:=proDatabaseUnavailable;
+  poFingerprintConflict:begin R.Recovery:=proFoundMismatch; R.RecoveryRequiresSupervisor:=True; end;
+  poPermissionDenied:begin R.Recovery:=proNotVisible; R.RecoveryRequiresSupervisor:=True; end;
+  poSupervisorApprovalRequired:begin R.Recovery:=proSupervisorReconciliationRequired; R.RecoveryRequiresSupervisor:=True; end;
+  poRecoveryRequired:begin R.Recovery:=proExistenceUnknown; R.RecoveryRequiresSupervisor:=True; end;
+ else R.Recovery:=proNone;
+ end;
+end;
+function ReceiptEvidence(const Receipt:TPrintReceipt):string;
+begin Result:='job='+IntToStr(Receipt.JobID)+';state='+Receipt.State+';epoch='+Receipt.Epoch+
+ ';fingerprint='+Receipt.Fingerprint+';requester='+IntToStr(Ord(Receipt.IsRequester)); end;
+function SameDatabaseScope(const LeftScope,RightScope:string):Boolean;
+var I,J:Integer;
+begin I:=Pos('|',LeftScope); J:=Pos('|',RightScope);
+ Result:=(I>1) and (J>1) and (Copy(LeftScope,1,I-1)=Copy(RightScope,1,J-1)); end;
 constructor TPrintRequestService.Create(const Catalog:IIssuedLabelCatalog;
  const Repository:IPrintRequestRepository; const Journal:IPrintRequestJournal;
  const Proofs:IPrintProofValidator; const Epoch:string);
+var Canonical:string;
 begin
  inherited Create;
  PrintRequire((Catalog<>nil) and (Repository<>nil) and (Journal<>nil) and (Proofs<>nil),poValidationFailed);
- StringToGUID('{'+Epoch+'}'); FCatalog:=Catalog; FRepository:=Repository;
+ Canonical:='';
+ try Canonical:=UpperCase(Copy(GUIDToString(StringToGUID('{'+Epoch+'}')),2,36));
+ except on E:Exception do PrintRequire(False,poValidationFailed); end;
+ PrintRequire(Canonical=Epoch,poValidationFailed);
+ FCatalog:=Catalog; FRepository:=Repository;
  FJournal:=Journal; FProofs:=Proofs; FEpoch:=Epoch;
 end;
 function TPrintRequestService.Prepare(const Dispatch:TGUID; const Selection:TPrintSelectionSpec;
@@ -83,29 +112,72 @@ begin
   FJournal.Remember(Pending);
   Result.Outcome:=poSuccess; Result.UUID:=C.UUID; Result.Summary:=Summary;
  except
-  on E:EPrintRequest do Result.Outcome:=E.Outcome;
+  on E:EPrintRequest do ApplyOutcome(Result,E.Outcome);
   on E:EPrintSelection do Result.Outcome:=poValidationFailed;
   on E:EIssuedCatalog do Result.Outcome:=poValidationFailed;
+  on E:EIssuedSlipMissingProof do Result.Outcome:=poMissingImmutableProof;
   on E:Exception do Result.Outcome:=poDatabaseUnavailable;
  end;
 end;
 function TPrintRequestService.Resolve(const Pending:TPendingPrintRequest):TPrintResult;
-var Receipt:TPrintReceipt;
+var Receipt:TPrintReceipt; Computed:string;
 begin
  Result:=Default(TPrintResult); Result.UUID:=Pending.Command.UUID;
  try
-  PrintRequire(Pending.Command.Scope=FRepository.Scope,poPermissionDenied);
-  PrintRequire(Pending.Command.Fingerprint=PrintRequestFingerprint(Pending.Command),poFingerprintConflict);
+  if Pending.Command.Scope<>FRepository.Scope then begin
+   Result.Outcome:=poPermissionDenied; Result.Recovery:=proNotVisible;
+   Result.RecoveryRequiresSupervisor:=True; Exit;
+  end;
+  Computed:='';
+  try Computed:=PrintRequestFingerprint(Pending.Command);
+  except on E:Exception do begin
+   Result.Outcome:=poFingerprintConflict; Result.Recovery:=proFoundMismatch; Exit;
+  end; end;
+  if Computed<>Pending.Command.Fingerprint then begin
+   Result.Outcome:=poFingerprintConflict; Result.Recovery:=proFoundMismatch; Exit;
+  end;
   Receipt:=FRepository.Lookup(Pending.Command.UUID);
   Result.Receipt:=Receipt;
-  if Receipt.JobID=0 then Result.Outcome:=poRecoveryRequired
-  else if not Receipt.IsRequester then Result.Outcome:=poPermissionDenied
-  else if (Receipt.Fingerprint<>Pending.Command.Fingerprint) or (Receipt.Epoch<>Pending.Command.Epoch) then
-   Result.Outcome:=poFingerprintConflict
-  else begin FJournal.Clear(Pending.Command.UUID); Result.Outcome:=poIdempotentReplay; end;
+  if Receipt.JobID=0 then begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True; Exit;
+  end;
+  if not Receipt.IsRequester then begin
+   Result.Outcome:=poPermissionDenied; Result.Recovery:=proNotVisible;
+   Result.RecoveryRequiresSupervisor:=True; Exit;
+  end;
+  if (Receipt.Fingerprint<>Pending.Command.Fingerprint) or (Receipt.Epoch<>Pending.Command.Epoch) then begin
+   Result.Outcome:=poFingerprintConflict; Result.Recovery:=proFoundMismatch;
+   Result.RecoveryRequiresSupervisor:=True; Exit;
+  end;
+  Result.Recovery:=proFoundMatch;
+  try
+   FJournal.Clear(Pending.Command.UUID);
+   Result.Outcome:=poIdempotentReplay; Result.Recovery:=proCompletedWithEvidence;
+   Result.RecoveryEvidence:='RECEIPT|'+ReceiptEvidence(Receipt);
+  except
+   on E:EPrintRequest do begin
+    ApplyOutcome(Result,E.Outcome); Result.Recovery:=proFoundMatch;
+    Result.RecoveryRequiresSupervisor:=True;
+    Result.RecoveryEvidence:='RECEIPT|'+ReceiptEvidence(Receipt);
+   end;
+   on E:Exception do begin
+    Result.Outcome:=poRecoveryRequired; Result.Recovery:=proFoundMatch;
+    Result.RecoveryRequiresSupervisor:=True;
+    Result.RecoveryEvidence:='RECEIPT|'+ReceiptEvidence(Receipt);
+   end;
+  end;
  except
-  on E:EPrintRequest do Result.Outcome:=E.Outcome;
-  on E:Exception do Result.Outcome:=poRecoveryRequired;
+  on E:EPrintRequest do begin
+   ApplyOutcome(Result,E.Outcome);
+   if Result.Recovery=proNone then begin
+    Result.Recovery:=proExistenceUnknown; Result.RecoveryRequiresSupervisor:=True;
+   end;
+  end;
+  on E:Exception do begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
  end;
 end;
 function TPrintRequestService.SubmitPending:TPrintResult;
@@ -132,6 +204,9 @@ begin
     PrintRequire((R.DispatchID=Pending.Command.DispatchID) and (R.Revision=Pending.Command.Revision) and
      (R.ProfileID=Pending.Command.ProfileID) and (R.ProfileRevision=Pending.Command.ProfileRevision),poValidationFailed);
     PrintRequire(R.State<>'CANCELLED',poDispatchCancelled);
+    if not R.PrintEligible then
+     if R.State='ISSUED' then PrintRequire(False,poDispatchSuperseded)
+     else PrintRequire(False,poValidationFailed);
     PrintRequire(R.PrintEligible,poValidationFailed);
     PrintRequire((Pending.Command.Purpose<>'ORIGINAL') or not R.HasPrintHistory,poDuplicateOriginal);
    end;
@@ -149,19 +224,103 @@ begin
     raise;
    end;
   end;
+  PrintRequire(Receipt.JobID>0,poRecoveryRequired);
   PrintRequire(Receipt.Fingerprint=Pending.Command.Fingerprint,poFingerprintConflict);
-  Result.Receipt:=Receipt; FJournal.Clear(Pending.Command.UUID); Result.Outcome:=poSuccess;
+  Result.Receipt:=Receipt;
+  try
+   FJournal.Clear(Pending.Command.UUID);
+   Result.Outcome:=poSuccess; Result.Recovery:=proNone;
+  except
+   on E:Exception do begin
+    Result.Outcome:=poRecoveryRequired; Result.Recovery:=proFoundMatch;
+    Result.RecoveryRequiresSupervisor:=True;
+    Result.RecoveryEvidence:='RECEIPT|'+ReceiptEvidence(Receipt);
+   end;
+  end;
  except
-  on E:EPrintRequest do Result.Outcome:=E.Outcome;
-  on E:Exception do Result.Outcome:=poRecoveryRequired;
+  on E:EPrintRequest do ApplyOutcome(Result,E.Outcome);
+  on E:Exception do begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
  end;
 end;
 function TPrintRequestService.RecoverPending:TPrintResult;
 var Lease:IInterface; P:TPendingPrintRequest;
 begin
- Result:=Default(TPrintResult); Result.Outcome:=poRecoveryRequired;
- try Lease:=FJournal.AcquireOperation; if FJournal.TryLoad(P) then Result:=Resolve(P);
- except on E:Exception do Result.Outcome:=poRecoveryRequired; end;
+ Result:=Default(TPrintResult);
+ try
+  Lease:=FJournal.AcquireOperation;
+  if not FJournal.TryLoad(P) then begin
+   Result.Outcome:=poSuccess; Result.Recovery:=proNone; Exit;
+  end;
+  Result:=Resolve(P);
+ except
+  on E:EPrintRequest do begin
+   ApplyOutcome(Result,E.Outcome);
+   if Result.Recovery=proNone then begin
+    Result.Recovery:=proExistenceUnknown; Result.RecoveryRequiresSupervisor:=True;
+   end;
+  end;
+  on E:Exception do begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
+ end;
+end;
+function TPrintRequestService.SupervisorResolveUnresolved(const UUID:TGUID;
+ const Fingerprint,Evidence:string; Action:TSupervisorRecoveryAction):TPrintResult;
+var Lease:IInterface; P:TPendingPrintRequest; Receipt:TPrintReceipt; ActionCode:string;
+begin
+ Result:=Default(TPrintResult); Result.UUID:=UUID;
+ try
+  Lease:=FJournal.AcquireOperation;
+  if not FJournal.TryLoad(P) then begin
+   Result.Outcome:=poValidationFailed; Result.Recovery:=proNone; Exit;
+  end;
+  Result.UUID:=P.Command.UUID;
+  PrintRequire(FRepository.IsSupervisor,poSupervisorApprovalRequired);
+  PrintRequire(IsEqualGUID(UUID,P.Command.UUID) and (Fingerprint=P.Command.Fingerprint),poFingerprintConflict);
+  PrintRequire(ValidReason(Evidence),poValidationFailed);
+  PrintRequire(SameDatabaseScope(P.Command.Scope,FRepository.Scope),poPermissionDenied);
+  ActionCode:=SupervisorRecoveryActionCode(Action);
+  Receipt:=FRepository.Lookup(P.Command.UUID);
+  Result.Receipt:=Receipt;
+  case Action of
+   sraResolveVerifiedReceipt:begin
+    PrintRequire(Receipt.JobID>0,poRecoveryRequired);
+    if (Receipt.Fingerprint<>P.Command.Fingerprint) or (Receipt.Epoch<>P.Command.Epoch) then
+     PrintRequire(False,poFingerprintConflict);
+   end;
+   sraResolveVerifiedAbsent:begin
+    if Receipt.JobID<>0 then begin
+     Result.Outcome:=poValidationFailed; Result.Recovery:=proFoundMatch;
+     Result.RecoveryRequiresSupervisor:=True; Exit;
+    end;
+   end;
+  end;
+  FJournal.ClearWithEvidence(P.Command.UUID,P.Command.Fingerprint,ActionCode,SQLSpaceTrim(Evidence));
+  Result.Outcome:=poSuccess; Result.Recovery:=proCompletedWithEvidence;
+  Result.RecoveryEvidence:='SUPERVISOR|action='+ActionCode+';'+ReceiptEvidence(Receipt)+
+   ';evidence='+SQLSpaceTrim(Evidence);
+ except
+  on E:EPrintRequest do begin
+   Result.Outcome:=E.Outcome;
+   case E.Outcome of
+    poSupervisorApprovalRequired:Result.Recovery:=proSupervisorReconciliationRequired;
+    poFingerprintConflict:Result.Recovery:=proFoundMismatch;
+    poPermissionDenied:Result.Recovery:=proNotVisible;
+    poDatabaseUnavailable:Result.Recovery:=proDatabaseUnavailable;
+    poRecoveryRequired:Result.Recovery:=proExistenceUnknown;
+   else Result.Recovery:=proNone;
+   end;
+   Result.RecoveryRequiresSupervisor:=(E.Outcome<>poDatabaseUnavailable) and (E.Outcome<>poValidationFailed);
+  end;
+  on E:Exception do begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
+ end;
 end;
 function TPrintRequestService.RequestStatus(JobID,AfterAttempt:Int64; out Rows:TArray<TPrintCopyStatus>):TPrintOutcome;
 begin
@@ -170,9 +329,6 @@ begin
   Rows:=FRepository.Status(JobID,AfterAttempt); Result:=poSuccess;
  except on E:EPrintRequest do Result:=E.Outcome; on E:Exception do Result:=poDatabaseUnavailable; end;
 end;
-function ValidReason(const Reason:string):Boolean;
-begin Result:=(SQLSpaceTrim(Reason)<>'') and (Length(Reason)<=500) and
- (Pos(#9,Reason)=0) and (Pos(#10,Reason)=0) and (Pos(#13,Reason)=0); end;
 function TPrintRequestService.Cancel(JobID:Int64; const Reason:string):TPrintOutcome;
 begin
  try PrintRequire(FRepository.IsSupervisor,poSupervisorApprovalRequired);

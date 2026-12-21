@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+Forward 012 keeps the exact 011/009 signature of `RL_PRINT_VALIDATE(P_LABEL BIGINT, P_DISPATCH BIGINT, P_REV INTEGER, P_PROFILE BIGINT, P_VERSION INTEGER, P_BINDING CHAR(64)) RETURNS FROZEN_PROFILE BLOB SUB_TYPE TEXT`, `SQL SECURITY INVOKER`, now locking source + successor dispatches and rejecting committed supersession; existing grants are preserved byte-for-set. 012 also adds only `GRANT UPDATE (REVISION) ON DISPATCH TO PROCEDURE RL_RESOLVE_DISPATCH_TRANSITION;` (module-only `WITH LOCK` privilege; no role/user/PUBLIC expansion). Adapter error classification now uses numeric codes only: `335544352` permission, `335544336/335544345/335544451` transaction conflict, conservative `335544517` user-exception conflict, unknown database unavailable; no localized `E.Message` substring mapping. `RL_PRINT_ENQUEUE` requires positive returned `JOB_ID` and matching fingerprint before commit. Catalog/enqueue/claim eligibility all pass through 012 validation. See [supersession review](P05B-R2-supersession-review.md).
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 Implemented adapter: RL.FireDACPrintRequests. Catalog/filter/UUID scalars are parameterized; nullable filters/prior bind explicit SQL NULL with ftLargeint Clear/Bound, never magic negative identities. Existing 008 proof retrieval is reused. Procedures without SUSPEND (RL_READ_PRINT_BINDING_V1, RL_PRINT_LOOKUP_V1 and the 009 writable procedures) are invoked through one TFDStoredProc helper with fiMeta; nullable output parameters are checked before reading. 009 GTT inserts plus ENQUEUE are one explicit read-committed transaction. Receipt/job/copy reads are independent rollback-only transactions; cancellation and reconciliation are separate explicit transactions. Module helpers, fencing, claim and physical procedures are not exposed.

@@ -6,7 +6,12 @@ type
   poInvalidCopyCount,poDuplicateOriginal,poIdempotentReplay,poFingerprintConflict,
   poPermissionDenied,poMissingImmutableProof,poInvalidBitmap,poUnqualifiedPrinterProfile,
   poIncompatibleStock,poDispatchCancelled,poQueueHeld,poDatabaseUnavailable,
-  poTransactionConflict,poCommitOutcomeUnknown,poSupervisorApprovalRequired,poRecoveryRequired);
+  poTransactionConflict,poCommitOutcomeUnknown,poSupervisorApprovalRequired,poRecoveryRequired,
+  poDispatchSuperseded);
+ TPrintRecoveryOutcome = (proNone,proFoundMatch,proFoundMismatch,proNotVisible,
+  proDatabaseUnavailable,proExistenceUnknown,proSupervisorReconciliationRequired,
+  proCompletedWithEvidence);
+ TSupervisorRecoveryAction = (sraResolveVerifiedReceipt,sraResolveVerifiedAbsent);
  EPrintRequest = class(Exception)
  private FOutcome: TPrintOutcome;
  public constructor Create(Outcome: TPrintOutcome); property Outcome:TPrintOutcome read FOutcome;
@@ -45,6 +50,8 @@ type
  end;
  TPrintResult = record
   Outcome:TPrintOutcome; UUID:TGUID; Receipt:TPrintReceipt; Summary:TPrintSummary;
+  Recovery:TPrintRecoveryOutcome; RecoveryRequiresSupervisor:Boolean;
+  RecoveryEvidence:string;
  end;
  IPrintRequestDiagnostics = interface
   ['{B09E736B-E012-4BD7-9812-324552906D86}']
@@ -56,6 +63,7 @@ type
   function TryLoad(out Pending:TPendingPrintRequest):Boolean;
   procedure Remember(const Pending:TPendingPrintRequest);
   procedure Clear(const UUID:TGUID);
+  procedure ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
  end;
  IPrintRequestRepository = interface
   ['{5275B410-A78B-4B5A-BCF4-060BC445D65A}']
@@ -76,6 +84,8 @@ function DefaultPrintSelection:TPrintSelectionSpec;
 function ClonePrintCommand(const C:TPrintCommand):TPrintCommand;
 procedure PrintRequire(Condition:Boolean; Outcome:TPrintOutcome);
 function SQLSpaceTrim(const S:string):string;
+function SupervisorRecoveryActionCode(Action:TSupervisorRecoveryAction):string;
+function MapPrintDatabaseErrorCode(ErrorCode:Integer):TPrintOutcome;
 implementation
 function DefaultPrintSelection:TPrintSelectionSpec;
 begin Result:=Default(TPrintSelectionSpec); Result.Mode:=psDispatch; Result.Copies:=1; end;
@@ -89,4 +99,24 @@ function SQLSpaceTrim(const S:string):string;
 var A,B:Integer;
 begin A:=1; B:=Length(S); while (A<=B) and (S[A]=' ') do Inc(A);
  while (B>=A) and (S[B]=' ') do Dec(B); Result:=Copy(S,A,B-A+1); end;
+function SupervisorRecoveryActionCode(Action:TSupervisorRecoveryAction):string;
+begin
+ case Action of
+  sraResolveVerifiedReceipt:Result:='RESOLVE_VERIFIED_RECEIPT';
+  sraResolveVerifiedAbsent:Result:='RESOLVE_VERIFIED_ABSENT';
+ else raise EPrintRequest.Create(poValidationFailed);
+ end;
+end;
+function MapPrintDatabaseErrorCode(ErrorCode:Integer):TPrintOutcome;
+begin
+ case ErrorCode of
+  335544352:Result:=poPermissionDenied;
+  335544336,335544345,335544451:Result:=poTransactionConflict;
+  // Firebird user-defined exceptions share one engine code. Individual
+  // RL_* names are not structurally distinguishable without matching localized
+  // server text, so preserve the conservative conflict classification.
+  335544517:Result:=poTransactionConflict;
+ else Result:=poDatabaseUnavailable;
+ end;
+end;
 end.

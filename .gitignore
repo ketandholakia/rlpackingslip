@@ -19,6 +19,9 @@ Debug/
 Release/
 out/
 
+# Project-local isolated validation environment
+.venv/
+
 # Local database, runtime, and diagnostic artifacts
 *.fdb
 *.fbk

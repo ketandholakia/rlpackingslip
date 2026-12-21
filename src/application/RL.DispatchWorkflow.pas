@@ -10,6 +10,8 @@ const
   DispatchPageSize = 100;
 
 type
+  EIssuedSlipMissingProof = class(EDispatchDraftError);
+
   TIssuedSlipItem = record
     ItemID: Int64;
     LineNumber, BoxCount: Integer;

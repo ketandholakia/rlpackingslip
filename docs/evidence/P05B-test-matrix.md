@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+Current inventory: **279 authored Delphi methods, zero executed** = previous 250 preserved (109 earlier +67 P05-A +49 application +25 reader) + **29 new** `RL.PrintRequestHardeningTests` methods. Unit 222 / integration 57; P05 total 170 (67 P05-A +103 P05-B); foundation guard updated to 222. New methods cover superseded preflight/submit, proof classification, epoch/fingerprint, numeric error mapping, typed recovery outcomes, supervisor authorization/evidence/actions/fresh lookup/cross-DB/DB-unavailable, and 8 real file-journal corruption/version/UUID/fingerprint/isolation/evidence/clear/downgrade tests. Native final: existing 134 + new 34 =168 PASS/0 FAIL/0 SKIPPED. See [native results](P05B-R2-native-regression-results.md) and [exit review](P05B-R2-exit-review.md). Delphi execution remains deferred.
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 Current inventory: 49 application methods in RL.PrintRequestTests and 25 reader methods in RL.IssuedLabelCatalogTests, registered in RadheFoundationTests. Each of the 49 case names in the historical table below now has one corresponding application test method (the rows are no longer merely planned). Existing P05-A 67 preserved; new application 49; new reader 25; P05 total 141. Entire application 250 = 193 unit + 57 integration, including 109 earlier-phase methods. All Delphi execution is deferred; no discovered or passed count is claimed.

@@ -40,6 +40,9 @@ const
   IssuedCatalogMigrationFile = 'database/011_protected_issued_label_catalog.sql';
   IssuedCatalogMigrationSHA256 = 'f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f';
 
+  PrintSupersessionMigrationFile = 'database/012_print_request_supersession_guard.sql';
+  PrintSupersessionMigrationSHA256 = 'be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -68,7 +71,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 11);
+  SetLength(Result, 12);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -83,6 +86,8 @@ begin
   Result[9].Checksum := ModuleLocksMigrationSHA256;
   Result[10].Version := 11;
   Result[10].Checksum := IssuedCatalogMigrationSHA256;
+  Result[11].Version := 12;
+  Result[11].Checksum := PrintSupersessionMigrationSHA256;
 end;
 
 end.

@@ -102,3 +102,7 @@ Studio 37.0 is now absent and PATH selects Studio 23.0, but the same bin64 IDE H
 ## P05B-R1 source/database extension
 
 Firebird 5.0.4 isolated authenticated loopback: 011 fresh/upgrade and 134 declared native outcomes PASS, 0 failed/skipped. Current package requires 001-011; 001-010 preserved. Delphi 12 Win64 application, FireDAC adapters and 250 authored tests remain uncompiled/unexecuted. No new installation discovery, LAN, VCL or physical printer acceptance. Details: P05B-R1-exit-review.md.
+
+## P05B-R2 source harden and migration 012
+
+Firebird 5.0.4 isolated authenticated loopback: forward 012 supersession fence + module-only lifecycle lock grant fresh/upgrade/rollback/recovery PASS; existing 134 native outcomes re-run against 001-012 + 34 new supersession/migration outcomes =168 PASS, 0 FAIL/SKIPPED, cleanup verified. 001-011 byte-preserved. Delphi 12 Win64/FireDAC and 279 authored methods (250 prior +29 new; 222 unit/57 integration) remain uncompiled/unexecuted. JSON Schema bundle validation executed with project-local `.venv` `jsonschema==4.26.0` (5 schemas, 5 fixtures, 15 negative controls, packing/backlog/prompt/spec coverage). Windows journal durability, LAN, VCL and physical printing remain deferred. Details: P05B-R2-exit-review.md.

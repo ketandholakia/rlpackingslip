@@ -73,10 +73,14 @@ end;
 procedure CreateFireDACPrintRequestRepositories(const Profile:TDatabaseProfile;
  const Credentials:IDatabaseCredentialProvider; out Catalog:IIssuedLabelCatalog; out Requests:IPrintRequestRepository; const Diagnostics:IPrintRequestDiagnostics);
 var Connections:IDatabaseConnectionFactory; Connector:IDatabaseConnector; Repo:TRequestRepository;
+ Canonical:string;
 begin
  ValidateDatabaseProfile(Profile);
  PrintRequire((Profile.RoleName='RL_OPERATOR') or (Profile.RoleName='RL_SUPERVISOR'),poPermissionDenied);
- StringToGUID('{'+Profile.RestoreEpoch+'}');
+ Canonical:='';
+ try Canonical:=UpperCase(Copy(GUIDToString(StringToGUID('{'+Profile.RestoreEpoch+'}')),2,36));
+ except on E:Exception do PrintRequire(False,poValidationFailed); end;
+ PrintRequire(Canonical=Profile.RestoreEpoch,poValidationFailed);
  Connector:=TRequestConnector.Create(Profile.VendorLibraryPath);
  Connections:=TVerifiedDatabaseConnectionFactory.Create(Profile,CurrentMigrationManifest,Credentials,Connector);
  Repo:=TRequestRepository.Create(Connections,CreateFireDACIssuedSlipReader(Profile,Credentials),Profile,Diagnostics);
@@ -86,7 +90,7 @@ constructor TRequestRepository.Create(const Connections:IDatabaseConnectionFacto
  const ProofReader:IIssuedSlipReader; const Profile:TDatabaseProfile; const Diagnostics:IPrintRequestDiagnostics);
 begin inherited Create; FConnections:=Connections; FProofReader:=ProofReader; FProfile:=Profile; FDiagnostics:=Diagnostics; end;
 procedure TRequestRepository.Run(const Work:TProc<TFDConnection>; WriteOperation:Boolean);
-var Connection:IDatabaseConnection; Transaction:IRequestTransaction; I:Integer;
+var Connection:IDatabaseConnection; Transaction:IRequestTransaction; I:Integer; Outcome:TPrintOutcome;
 begin
  try
   Connection:=FConnections.OpenConnection;
@@ -99,15 +103,9 @@ begin
     for I:=0 to E.ErrorCount-1 do
      try FDiagnostics.RecordFailure(poDatabaseUnavailable,'Firebird',IntToStr(E.Errors[I].ErrorCode)); except end;
    for I:=0 to E.ErrorCount-1 do begin
-    case E.Errors[I].ErrorCode of
-     335544352:raise EPrintRequest.Create(poPermissionDenied);
-     335544336,335544345,335544451:raise EPrintRequest.Create(poTransactionConflict);
-    end;
+    Outcome:=MapPrintDatabaseErrorCode(E.Errors[I].ErrorCode);
+    if Outcome<>poDatabaseUnavailable then raise EPrintRequest.Create(Outcome);
    end;
-   if Pos('RL_ACCESS_DENIED',E.Message)>0 then raise EPrintRequest.Create(poPermissionDenied);
-   if Pos('RL_CONFLICT',E.Message)>0 then raise EPrintRequest.Create(poTransactionConflict);
-   if Pos('RL_IMMUTABLE',E.Message)>0 then raise EPrintRequest.Create(poValidationFailed);
-   if Pos('RL_INVALID_INPUT',E.Message)>0 then raise EPrintRequest.Create(poValidationFailed);
    raise EPrintRequest.Create(poDatabaseUnavailable);
   end;
   on E:Exception do raise EPrintRequest.Create(poDatabaseUnavailable);
@@ -234,6 +232,7 @@ begin
    P.ExecProc;
    if not P.ParamByName('JOB_ID').IsNull then Receipt.JobID:=P.ParamByName('JOB_ID').AsLargeInt;
    if not P.ParamByName('FINGERPRINT').IsNull then Receipt.Fingerprint:=Trim(P.ParamByName('FINGERPRINT').AsString);
+   PrintRequire(Receipt.JobID>0,poRecoveryRequired);
    PrintRequire(Receipt.Fingerprint=Command.Fingerprint,poFingerprintConflict);
    Receipt.Epoch:=Command.Epoch; Receipt.State:='PREPARED'; Receipt.IsRequester:=True;
   finally P.Free; end;

@@ -852,7 +852,7 @@ begin
         Query.ParamByName('BOX').AsInteger := BoxNumber;
         Query.Open;
         if Query.Eof then
-          raise EDispatchDraftError.Create('This box has no usable immutable issued proof.');
+          raise EIssuedSlipMissingProof.Create('This box has no usable immutable issued proof.');
         Snapshot.LabelID := Query.FieldByName('LABEL_ID').AsLargeInt;
         Snapshot.TemplateVersionID := Query.FieldByName('TEMPLATE_VERSION_ID').AsLargeInt;
         Snapshot.ProfileID := Query.FieldByName('PROFILE_ID').AsLargeInt;

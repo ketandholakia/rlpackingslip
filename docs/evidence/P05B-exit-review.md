@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+P05-B-R2 SOURCE HARDENING COMPLETE — READY FOR SOURCE CHECKPOINT REVIEW. Forward 012 closes the confirmed supersession-versus-enqueue gap and repairs the pre-existing authenticated lifecycle lock grant; 001-011 preserved. 29 new regression test methods authored (279 total, 222 unit/57 integration, zero Delphi executed). Native final: existing 134 + new 34 = 168 PASS, 0 FAIL/SKIPPED with cleanup verified. Complete JSON Schema validation via project-local `.venv` (`jsonschema==4.26.0`); all applicable static validators/source checks/unittest/diff passed. Windows journal durability, Delphi/FireDAC execution, LAN and physical printing remain deferred. No production activation or P05-C readiness. See [R2 exit review](P05B-R2-exit-review.md) for complete inventory and stop point.
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 The historical blocked exit below is superseded by P05B-R1 authorization, protected migration 011 and the current source exit. Current status: P05-B-R1 DATABASE CONTRACT REMEDIATED; P05-B SOURCE IMPLEMENTATION COMPLETE; DELPHI RUNTIME QUALIFICATION DEFERRED. Native 134 PASS/0 FAIL/0 SKIPPED; Delphi 250 authored/zero executed. Review P05B-R1-exit-review.md for the final limitations, changed-file inventory and proposed checkpoint. Stop after that review; no implementation commit or P05-C authorization is implied.

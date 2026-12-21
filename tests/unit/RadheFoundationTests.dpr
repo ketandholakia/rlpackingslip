@@ -15,6 +15,7 @@ uses
   RL.PrintProofValidation in '..\..\src\application\RL.PrintProofValidation.pas',
   RL.IssuedLabelCatalogTests in 'RL.IssuedLabelCatalogTests.pas',
   RL.PrintRequestTests in 'RL.PrintRequestTests.pas',
+  RL.PrintRequestHardeningTests in 'RL.PrintRequestHardeningTests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
@@ -84,13 +85,14 @@ begin
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
     TDUnitX.RegisterTestFixture(TPrintRequestTests);
+    TDUnitX.RegisterTestFixture(TPrintRequestHardeningTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 193) then
+    if not Results.AllPassed or (Results.PassCount <> 222) then
       ExitCode := 1;
   except
     on E: Exception do

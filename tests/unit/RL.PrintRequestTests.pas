@@ -22,6 +22,7 @@ type
   function TryLoad(out Value:TPendingPrintRequest):Boolean;
   procedure Remember(const Value:TPendingPrintRequest);
   procedure Clear(const UUID:TGUID);
+  procedure ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
   procedure SeedReceipt;
  end;
  [TestFixture] TPrintRequestTests=class
@@ -134,6 +135,8 @@ procedure TPrintRequestMock.Remember(const Value:TPendingPrintRequest);
 begin Pending:=Value; Pending.Command:=ClonePrintCommand(Value.Command); HasPending:=True; end;
 procedure TPrintRequestMock.Clear(const UUID:TGUID);
 begin Assert.IsTrue(IsEqualGUID(UUID,Pending.Command.UUID)); HasPending:=False; end;
+procedure TPrintRequestMock.ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
+begin Assert.IsTrue(Fingerprint=Pending.Command.Fingerprint); Clear(UUID); end;
 procedure TPrintRequestTests.ExpandCatalog(Count:Integer);
 var I:Integer; Base:TIssuedLabelRow;
 begin
@@ -340,7 +343,10 @@ begin
 end;
 procedure TPrintRequestTests.LookupUnavailable;
 begin
- Expect(poSuccess); B.Pending.Submitting:=True; B.FailLookup:=True; Last:=Service.RecoverPending; Assert.AreEqual(Ord(poRecoveryRequired),Ord(Last.Outcome)); Assert.AreEqual(0,B.Enqueues);
+ Expect(poSuccess); B.Pending.Submitting:=True; B.FailLookup:=True; Last:=Service.RecoverPending;
+ Assert.AreEqual(Ord(poDatabaseUnavailable),Ord(Last.Outcome));
+ Assert.AreEqual(Ord(proDatabaseUnavailable),Ord(Last.Recovery));
+ Assert.AreEqual(0,B.Enqueues);
 end;
 procedure TPrintRequestTests.LookupAbsentOrInvisible;
 begin
