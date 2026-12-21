@@ -1,3 +1,21 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+The protected reader gap is resolved, and the authorized source implementation is complete. Planning checkpoint: 659b45d5270129584aa51c218cc94fccb0010c6d. Current branch: codex/phase-05b-print-request-services. Implementation remains uncommitted pending review.
+
+New application units: RL.IssuedLabelCatalog, RL.PrintRequestTypes, RL.PrintSelection, RL.PrintRequestFingerprint, RL.PrintProofValidation and RL.PrintRequests. New infrastructure: RL.FireDACPrintRequests and RL.PrintRequestJournalFile. Modified Delphi: RL.MigrationManifest, RL.PackagedMigrationSource, RadheLabels.dpr and RadheFoundationTests.dpr. New fixtures: RL.PrintRequestTests (49), RL.IssuedLabelCatalogTests (25). No UI flow or production composition is enabled.
+
+Service inventory: prepare/create/validate/summary, issued product/item/box selection, bounded requested copies, historical bitmap/proof validation, deterministic Q1 and UUID, protected enqueue, receipt/job/copy status, supervisor cancellation, linked replacement and reconciliation, restart readback and typed errors. Actual procedure mappings are in P05B-procedure-mapping.md. Queue/claim/fencing logic is not duplicated. All transactions use fresh verified sessions, explicit commit/rollback and no automatic reconnect/retry. Database/principal is rechecked inside enqueue. Agent/administrator cannot substitute application role.
+
+Native isolated qualification exited 0 in the documented run and two independent reruns (the latest after strengthened binding/lookup output assertions): 54 reader/migration + 71 queue + nine concurrency = 134 PASS, zero FAIL/SKIPPED. Fresh 001-011 and restored 010-to-011 upgrade, checksums, rollback/failure/recovery and historical preservation passed. Shared Firebird unchanged; isolated server/security artifacts removed. No Delphi runtime equivalence is claimed.
+
+Static commands that exited 0 after final corrections (repository root): `python -B tools/validate_p05a.py`; `python -B tools/validate_p05a_r2.py`; `python -B tools/validate_p05a_r2b.py`; `python -B tools/validate_p05a_r3.py`; `python -B tools/validate_p05b_contract_review.py`; `python -B tools/validate_p05b_r1.py`; `python -B tools/qualify_p05a_r4.py source`; `python -B -m unittest discover -s tools -p test_qualify_p05a_r4.py` (6 tests); `git diff --check`. Python AST checks cover verifiers/harnesses. The source mode reports ten DPR targets, 250 authored methods, 67 preserved P05-A. Source inspection checked class method completeness, unit references, layer direction, SQL signatures/grants/dependency compilation, migration byte integrity, journal intent order and registrations. `python -B tools/validate_bundle.py` did not run successfully: the available Python environments lack `jsonschema` (exit 1, `ModuleNotFoundError`); no dependency was installed. Manual non-jsonschema bundle checks parsed all five schema/fixture JSON pairs, passed six packing fixtures, verified 39 unique backlog rows with prompt coverage and 16 specs; JSON keyword validation was not performed. Source review replaced non-selectable procedure `SELECT` calls in the FireDAC adapter with one `TFDStoredProc` helper (`fiMeta`, prepared metadata, null-safe outputs); an isolated Firebird 5.0.4 probe confirmed the native non-selectable BLR failure and `EXECUTE PROCEDURE` success. Static success is not compiler success.
+
+Known limitations and exact pending acceptance are in P05B-deferred-runtime-register.md and P05B-R1-exit-review.md. Complete modified/untracked inventory: P05B-R1-changed-files.md. Proposed later commit: `feat(p05b): add protected issued catalog and print request services`. P05-C is not ready/authorized; this exit is source-only.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B implementation report — blocked contract gate
 
 **No P05-B application service, selection engine, FireDAC adapter or Delphi test source was implemented.** The requested complete source objective is blocked by B-DB-01, not by deferred compilation. The implementation plan's explicit architectural gate was applied before adding executable source against a missing database capability.

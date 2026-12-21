@@ -1,3 +1,11 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+The planning checkpoint is 659b45d5270129584aa51c218cc94fccb0010c6d (16 explicitly reviewed paths), following documentation scope checkpoint a99febb0d96e3770b814a818c3d5743cba99f02c. No unrelated changes were staged. Current source builds on protected migration 011, preserving all accepted 001-010 bytes and evidence. The former B-DB-01 gate is resolved; B-DB-02 retains conservative error classification and B-DB-03 now has a protected approval observation.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B baseline review
 
 Source-only authorization accepted. Documentation correction commit: a99febb0d96e3770b814a818c3d5743cba99f02c (three reviewed documentation paths only). Development branch: codex/phase-05b-print-request-services. Parent preserved source checkpoint: fda4a25e69567f6df47d02d962f6e9a0e6dd82fc. No unrelated working-tree changes were present or staged. No P05-B implementation commit is authorized by this review.

@@ -61,6 +61,7 @@ begin
     8: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, IssuedSlipPreviewMigrationFile));
     9: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ProtectedQueueMigrationFile));
     10: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ModuleLocksMigrationFile));
+    11: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, IssuedCatalogMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

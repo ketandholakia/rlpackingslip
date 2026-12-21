@@ -98,3 +98,7 @@ Authenticated Firebird 5.0.4.1812 x86 server/client qualification used private r
 ## P05-A-R4 fresh Delphi inventory
 
 Studio 37.0 is now absent and PATH selects Studio 23.0, but the same bin64 IDE HashMismatch, Lite/repack metadata and Keygen directory remain. Edition/provenance/entitlement are unverified; no Delphi binary was executed. VCL/FireDAC/DUnitX and Win64 RTL files exist and the project-local x64 client hash/PE matches. All 67 P05-A and 109 earlier-phase cases remain runtime-unexecuted. Two runner guards were corrected in source; build/test wrappers are prepared but build branches unexecuted. See [R4 exit review](P05A-R4-exit-review.md). P05-B remains blocked.
+
+## P05B-R1 source/database extension
+
+Firebird 5.0.4 isolated authenticated loopback: 011 fresh/upgrade and 134 declared native outcomes PASS, 0 failed/skipped. Current package requires 001-011; 001-010 preserved. Delphi 12 Win64 application, FireDAC adapters and 250 authored tests remain uncompiled/unexecuted. No new installation discovery, LAN, VCL or physical printer acceptance. Details: P05B-R1-exit-review.md.

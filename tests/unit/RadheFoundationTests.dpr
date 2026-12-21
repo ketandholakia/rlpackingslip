@@ -7,6 +7,14 @@ uses
   DUnitX.TestFramework,
   DUnitX.Loggers.Console,
   DUnitX.Loggers.Xml.NUnit,
+  RL.IssuedLabelCatalog in '..\..\src\application\RL.IssuedLabelCatalog.pas',
+  RL.PrintRequestTypes in '..\..\src\application\RL.PrintRequestTypes.pas',
+  RL.PrintSelection in '..\..\src\application\RL.PrintSelection.pas',
+  RL.PrintRequestFingerprint in '..\..\src\application\RL.PrintRequestFingerprint.pas',
+  RL.PrintRequests in '..\..\src\application\RL.PrintRequests.pas',
+  RL.PrintProofValidation in '..\..\src\application\RL.PrintProofValidation.pas',
+  RL.IssuedLabelCatalogTests in 'RL.IssuedLabelCatalogTests.pas',
+  RL.PrintRequestTests in 'RL.PrintRequestTests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
@@ -74,13 +82,15 @@ begin
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
     TDUnitX.RegisterTestFixture(TPrintQueueTests);
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
+    TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
+    TDUnitX.RegisterTestFixture(TPrintRequestTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 119) then
+    if not Results.AllPassed or (Results.PassCount <> 193) then
       ExitCode := 1;
   except
     on E: Exception do

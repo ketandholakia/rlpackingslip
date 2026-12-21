@@ -1,3 +1,19 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Implemented adapter: RL.FireDACPrintRequests. Catalog/filter/UUID scalars are parameterized; nullable filters/prior bind explicit SQL NULL with ftLargeint Clear/Bound, never magic negative identities. Existing 008 proof retrieval is reused. Procedures without SUSPEND (RL_READ_PRINT_BINDING_V1, RL_PRINT_LOOKUP_V1 and the 009 writable procedures) are invoked through one TFDStoredProc helper with fiMeta; nullable output parameters are checked before reading. 009 GTT inserts plus ENQUEUE are one explicit read-committed transaction. Receipt/job/copy reads are independent rollback-only transactions; cancellation and reconciliation are separate explicit transactions. Module helpers, fencing, claim and physical procedures are not exposed.
+
+New 011 signatures:
+
+- RL_READ_ISSUED_CATALOG_V1 inputs: `P_UUID CHAR(36), P_ITEM BIGINT, P_PRODUCT BIGINT, P_AFTER_LINE INTEGER, P_AFTER_BOX INTEGER`. Outputs: `DISPATCH_ID BIGINT, DISPATCH_UUID CHAR(36), DISPATCH_NUMBER VARCHAR(60), DISPATCH_REVISION INTEGER, DISPATCH_STATE VARCHAR(16), ITEM_ID BIGINT, LINE_NO INTEGER, PRODUCT_ID BIGINT, BOX_ID BIGINT, BOX_NO INTEGER, BOX_TOTAL INTEGER, LABEL_ID BIGINT, ISSUE_ID BIGINT, TEMPLATE_VERSION_ID BIGINT, PROFILE_ID BIGINT, PROFILE_REVISION INTEGER, PRINT_ELIGIBLE SMALLINT, HAS_PRINT_HISTORY SMALLINT`.
+- RL_READ_PRINT_BINDING_V1 inputs: `P_UUID CHAR(36), P_BINDING CHAR(64)`. Outputs: `ON_HOLD SMALLINT, BINDING_APPROVED SMALLINT, BMP_HEADER CHAR(124), BMP_SIZE INTEGER`.
+- RL_PRINT_LOOKUP_V1 inputs: `P_UUID CHAR(36)`. Outputs: `JOB_ID BIGINT, FINGERPRINT CHAR(64), JOB_STATE VARCHAR(20), JOB_EPOCH CHAR(36), IS_REQUESTER SMALLINT`.
+
+All new readers grant EXECUTE only to RL_OPERATOR/RL_SUPERVISOR and validate active actor. Receipt null JOB_ID means no visible receipt, not proof of rollback. BIGINT maps Int64, INTEGER Integer, CHAR/VARCHAR string and SMALLINT flags Boolean. STATUS retains nullable prior/disposition/timestamps; the DTO omits fences, generations, spool IDs and queue routing. No migrations 001-010 changed. Historical signatures listed below remain exact.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B protected procedure mapping
 
 Reviewed existing signatures only; no adapter is implemented and no new callable database surface is invented. Inputs/outputs below are extracted from immutable migration 009. 010 adds module locking grants to master/draft procedures and introduces no print-request entry point.

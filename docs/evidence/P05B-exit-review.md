@@ -1,3 +1,11 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+The historical blocked exit below is superseded by P05B-R1 authorization, protected migration 011 and the current source exit. Current status: P05-B-R1 DATABASE CONTRACT REMEDIATED; P05-B SOURCE IMPLEMENTATION COMPLETE; DELPHI RUNTIME QUALIFICATION DEFERRED. Native 134 PASS/0 FAIL/0 SKIPPED; Delphi 250 authored/zero executed. Review P05B-R1-exit-review.md for the final limitations, changed-file inventory and proposed checkpoint. Stop after that review; no implementation commit or P05-C authorization is implied.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B exit review
 
 **P05-B SOURCE IMPLEMENTATION BLOCKED — REMEDIATION REQUIRED**

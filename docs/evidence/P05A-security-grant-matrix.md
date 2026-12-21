@@ -28,3 +28,7 @@ A database principal is not proof of a physical host. Enforce dedicated credenti
 The historical R1 authentication limitation above is superseded for isolated loopback by [R3 results](P05A-R3-effective-permissions.md). Actual Srp256/ChaCha64 authenticated attachments exercised 225 SQL outcomes (31 permitted, 194 expected denials), ten overlaps, runtime PUBLIC/role checks and inherited-role actor rejection. No LAN or Delphi qualification is claimed.
 
 Migration 010 adds UPDATE(ACTIVE) on PACKING_PROFILE to RL_SAVE_PRODUCT, CUSTOMER to RL_SAVE_DELIVERY_ADDRESS and RL_SAVE_DISPATCH_DRAFT, and DELIVERY_ADDRESS to RL_SAVE_DISPATCH_DRAFT; UPDATE(REVISION) on PRODUCT to RL_SAVE_DISPATCH_DRAFT and DISPATCH to RL_LOAD_DISPATCH_DRAFT and RL_CREATE_DISPATCH_CORRECTION. These seven grants serve SELECT WITH LOCK inside existing procedures only. No user/role/PUBLIC durable DML was added. Owner-only agent provisioning, administrator rotation, supervisor recovery/release and operator/agent boundaries remain enforced. Accepted 001–009 grants and checksums remain unchanged.
+
+## P05B-R1 additions
+
+011 grants RL_READ_ISSUED_CATALOG_V1, RL_READ_PRINT_BINDING_V1 and RL_PRINT_LOOKUP_V1 only to RL_OPERATOR/RL_SUPERVISOR. No PUBLIC/admin/agent or direct business-table privileges are added. Active actor validation and requester identity remain mandatory. Authenticated native allowed/denied checks passed; see P05B-R1-authorization-matrix.md. 010 grants and all prior revocations are preserved.

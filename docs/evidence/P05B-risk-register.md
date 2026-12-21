@@ -1,3 +1,13 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Current disposition: B-DB-01 resolved by 011 stable product/item/box catalog and identity guards; B-DB-03 protected preflight now observes owner-controlled approval/profile binding; B-ID-01 resolved in source and native receipt tests by IS_REQUESTER. B-DB-02 remains conservative for ambiguous RL_CONFLICT. B-REC-01 is fail-closed pending recovery, never a reason for automatic replay. B-SUM-01 uses frozen content. B-QUAL-01 remains open for all Delphi runtime work.
+
+Additional risks: filesystem journal durability/ACL/concurrent-process qualification pending; credential-provider principal changes are checked inside enqueue; empty/invisible readback may require manual reconciliation and block future logical requests; concurrent supersession versus enqueue has no new server lock in this reader migration and needs qualification/decision before production. Catalog flags are preflight observations. Native loopback qualification is not LAN. No production activation follows source completion.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B risk register
 
 | ID | Risk / evidence | Required handling |

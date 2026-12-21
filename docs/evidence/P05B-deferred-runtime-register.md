@@ -1,3 +1,13 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Current database gate: resolved and native-qualified through 011 (134 outcomes). Current Delphi inventory: 250 authored, zero executed; P05-A 67, new application 49, new reader 25, earlier phases 109. Toolchain discovery remains paused until the operator reports an installation change.
+
+Pending: verified licensed Delphi 12 Win64 prerequisites; Debug/Release clean builds of actual repository projects; 193 unit and 57 integration methods discovered/executed with named reports; x64 FireDAC client path/version/encrypted identities; 001-011 actual Delphi migration fresh/008/009/010 upgrades/staged recovery/ownership; real transaction rollback/commit loss and principal checks; file-journal fault/ACL/concurrency checks; immutable proof and protected selection runtime; page boundaries; VCL inspection; real LAN; separately approved physical printing. Use tools/qualify_p05a_r4.py source now; inventory/build/test/integration/combined modes require renewed runtime authorization and verified installation review. Existing resumption prompt's ten-migration/176-test baseline is historical; extend runtime scenarios to 011 and 250 methods. No compiler or test execution is authorized by this register.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B deferred runtime qualification register
 
 No runtime activity is authorized in source-only P05-B. Do not rediscover the toolchain or inspect unrelated repositories. P05-A's 67 tests remain pending; earlier-phase 109 remain separate. There are zero newly authored P05-B tests because B-DB-01 blocks service implementation, and the 49 planned matrix rows are not executable tests.

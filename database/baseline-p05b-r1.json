@@ -1,0 +1,103 @@
+{
+  "baseline_commit": "66de9d9500af0eb011767c051f43fa88909d608b",
+  "migrations": [
+    {
+      "file": "database/001_initial.sql",
+      "original_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa",
+      "correction_authorized": false,
+      "candidate_file": "database/001_initial.sql",
+      "candidate_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa",
+      "active_file": "database/001_initial.sql",
+      "active_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa"
+    },
+    {
+      "file": "database/002_authorization.sql",
+      "original_sha256": "185be0c4fbba77a604e94c8b87beb16d32309d7bf7652246a1f80466129bcef1",
+      "correction_authorized": true,
+      "candidate_file": "database/candidate-r2/002_authorization.sql",
+      "candidate_sha256": "c7202f031574998ecf1b727ac00890eb4535166c1980f5bfd6d84bc394a25f89",
+      "active_file": "database/002_authorization.sql",
+      "active_sha256": "c7202f031574998ecf1b727ac00890eb4535166c1980f5bfd6d84bc394a25f89"
+    },
+    {
+      "file": "database/003_customer_masters.sql",
+      "original_sha256": "ebff4499b334e2e3011104ba6dcb43e2d438d74b64060c25ce760d51bed5f983",
+      "correction_authorized": true,
+      "candidate_file": "database/candidate-r2/003_customer_masters.sql",
+      "candidate_sha256": "2d7676b4ce937010313488f803d46b8c9094c21adad0eedc3efb77fedd0f186f",
+      "active_file": "database/003_customer_masters.sql",
+      "active_sha256": "2d7676b4ce937010313488f803d46b8c9094c21adad0eedc3efb77fedd0f186f"
+    },
+    {
+      "file": "database/004_catalog_masters.sql",
+      "original_sha256": "1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56",
+      "correction_authorized": false,
+      "candidate_file": "database/004_catalog_masters.sql",
+      "candidate_sha256": "1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56",
+      "active_file": "database/004_catalog_masters.sql",
+      "active_sha256": "1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56"
+    },
+    {
+      "file": "database/005_dispatch_drafts.sql",
+      "original_sha256": "91c101d5a0fa7b360f65e698da54743b3f87922c12262d1d8c17c5a0ff2b71f7",
+      "correction_authorized": true,
+      "candidate_file": "database/candidate-r2/005_dispatch_drafts.sql",
+      "candidate_sha256": "41fc2610a16e19adccaa9c32164fd5f66468e15d2bbffa5c80bbc3c5d7eb4c88",
+      "active_file": "database/005_dispatch_drafts.sql",
+      "active_sha256": "41fc2610a16e19adccaa9c32164fd5f66468e15d2bbffa5c80bbc3c5d7eb4c88"
+    },
+    {
+      "file": "database/006_dispatch_issue.sql",
+      "original_sha256": "1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c",
+      "correction_authorized": false,
+      "candidate_file": "database/006_dispatch_issue.sql",
+      "candidate_sha256": "1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c",
+      "active_file": "database/006_dispatch_issue.sql",
+      "active_sha256": "1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c"
+    },
+    {
+      "file": "database/007_dispatch_lifecycle.sql",
+      "original_sha256": "245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354",
+      "correction_authorized": false,
+      "candidate_file": "database/007_dispatch_lifecycle.sql",
+      "candidate_sha256": "245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354",
+      "active_file": "database/007_dispatch_lifecycle.sql",
+      "active_sha256": "245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354"
+    },
+    {
+      "file": "database/008_issued_slip_preview.sql",
+      "original_sha256": "5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf",
+      "correction_authorized": false,
+      "candidate_file": "database/008_issued_slip_preview.sql",
+      "candidate_sha256": "5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf",
+      "active_file": "database/008_issued_slip_preview.sql",
+      "active_sha256": "5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf"
+    },
+    {
+      "file": "database/009_protected_queue.sql",
+      "candidate_file": "database/009_protected_queue.sql",
+      "candidate_sha256": "5d162a1d224728fdb542962ea051cb18651c77cfbdb14bbc30dd558ed22a59b5",
+      "correction_authorized": false,
+      "active_file": "database/009_protected_queue.sql",
+      "active_sha256": "5d162a1d224728fdb542962ea051cb18651c77cfbdb14bbc30dd558ed22a59b5"
+    },
+    {
+      "file": "database/010_module_lock_privileges.sql",
+      "active_file": "database/010_module_lock_privileges.sql",
+      "active_sha256": "ba7be05a5806357fbbff25f2e907046ca2266f67034685a0dc671a53b1cc5eb6",
+      "correction_authorized": true
+    },
+    {
+      "file": "database/011_protected_issued_label_catalog.sql",
+      "active_file": "database/011_protected_issued_label_catalog.sql",
+      "active_sha256": "f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f",
+      "correction_authorized": true
+    }
+  ],
+  "status": "P05B-R1 forward reader package through 011",
+  "stage_sources": {
+    "database/stages/000_stage_ledger.sql": "26da5082ca01497af7e7b06b344623e8c28fc867372858f4535745f515a61ea4",
+    "database/stages/005_backfill.sql": "30d1b91d7639e5b46cdc880c7a50cef4aed57fe78314bca8d4a9e3576bbf99f2",
+    "database/stages/005_stage_access.sql": "6f42bb293285a3113c08c725af9284f0e426658fb81a47a0f407fda1ec624520"
+  }
+}

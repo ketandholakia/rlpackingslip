@@ -1,3 +1,13 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Implemented in RL.PrintSelection using IIssuedLabelCatalog from 011. Product mode accepts multiple stable product IDs and includes all matching issued items; item mode stays distinct. Box mode requires ItemID plus BoxID; ranges require ItemID and bounded inclusive numbers. Entire dispatch consumes the complete validated catalog. Empty, foreign, duplicate, missing, incomplete or out-of-order identities fail explicitly. Input mode is a single discriminant; repeated IDs/boxes are rejected rather than merged. Line/box order is preserved and identical displayed numbers remain distinct.
+
+DefaultPrintSelection supplies one copy. Explicit zero/negative/above-100 or unconfirmed additional copies fail. Int64 bounds are checked using N <= 10000 div copies before multiplication or allocating result rows; 10000 expanded physical labels is the ceiling. No original packing quantity changes. The returned compact per-label copy rows are staged once; the existing protected queue performs physical-copy expansion. REPRINT requires supervisor, confirmed reason and exactly one linked prior attempt/copy per label. Existing RL.PrintQueue remains the common policy validator.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B selection and copy rules
 
 Planning contract only; no selection engine was authored because the authoritative product relationship is unavailable (B-DB-01).

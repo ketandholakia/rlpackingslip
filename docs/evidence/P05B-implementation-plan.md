@@ -1,3 +1,15 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Implementation sequence completed under the P05B-R1 conditional authorization: independent relationship review; versioned 011 and isolated authenticated rehearsal; selection/Q1/proof/service source; FireDAC/journal source; 49 application and 25 reader test methods; static verification and exit review. No unrelated implementation was introduced.
+
+Actual application units: RL.IssuedLabelCatalog (reader DTO/interface/invariants), RL.PrintRequestTypes (outcomes/DTO/DI seams/default one-copy selection), RL.PrintSelection (item/product/box/range resolution), RL.PrintRequestFingerprint (009 Q1), RL.PrintProofValidation (stored proof checks), RL.PrintRequests (orchestration/recovery/status/supervisor commands). Infrastructure: RL.FireDACPrintRequests (verified worker-owned sessions and protected procedures) and RL.PrintRequestJournalFile (exclusive local journal). Reused: RL.PrintQueue limits, IIssuedSlipReader, historical bitmap/template/stock validators, verified connection factory and migration parser/adapter. Application units depend on application contracts; FireDAC/filesystem stay in infrastructure. The main DPR references source without wiring UI or enabling production. Foundation DPR registers tests; no new project is invented.
+
+Runtime acceptance is deferred. The 011 native gate passed before application service implementation. Historical no-DB-execution language below applied to the earlier planning authorization; the operator separately authorized the isolated 011 qualification reported in R1.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B implementation plan and architectural gate
 
 Status: **BLOCKED at the protected read-contract gate; implementation not started.**

@@ -1,4 +1,4 @@
-"""Source-only P05-B contract review. A passing review does NOT clear B-DB-01."""
+"""Source-only P05-B contract review. Historical 008 gap and forward 011 remediation."""
 from pathlib import Path
 import ast
 import hashlib
@@ -43,10 +43,10 @@ for path in Path('database').glob('0[0-1][0-9]_*.sql'):
 unit_count = 0
 for path in Path('tests').rglob('*.pas'):
     unit_count += len(re.findall(r'\[Test\]\s*procedure\s+\w+', path.read_text(encoding='utf-8-sig'), re.I))
-assert unit_count == 176
+assert unit_count == 250
 matrix = Path('docs/evidence/P05B-test-matrix.md').read_text()
 assert len(re.findall(r'^\| (?:Selection|Copies|Immutable|IdentityRecovery|Authorization)-\d\d ', matrix, re.M)) == 49
 for path in Path('tools').glob('*.py'):
     ast.parse(path.read_text(encoding='utf-8-sig'))
-print('PASS source facts: 001-010 hashes, existing protected signatures/grants, 176 preserved authored tests, 49 planned cases.')
-print('P05-B FEATURE IMPLEMENTATION BLOCKED: issued product mapping is absent. New Delphi tests authored: 0; executed: 0.')
+print('PASS source facts: 001-010 hashes, existing protected signatures/grants, 176 preserved plus 74 new authored tests, 49 application cases.')
+print('011 resolves protected product mapping. Delphi source authored: 74 new; executed: 0.')

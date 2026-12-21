@@ -21,3 +21,7 @@ The candidate native harness demonstrates this strategy. Production Delphi adapt
 If the operator confirms no persistent or distributed checksum dependencies, a reviewed activation can promote the candidate and update manifests, fixtures, parser support for the fixed DSQL backfill, recovery evidence and all callers. If any dependency exists or remains unknown, retain the old baseline and publish a separately identified corrected package. An existing target requires inventory, verified backup and an explicitly reviewed transition. Never rewrite its ledger to make it appear compatible.
 
 Qualification evidence is in [R2 exit review](../docs/evidence/P05A-R2-exit-review.md). No activation, Git commit or deployment follows from this proposal.
+
+## P05B-R1 forward extension
+
+011 extends the current package using baseline-p05b-r1.json without changing any accepted 001-010 byte/checksum or historical catalog. This is an additive versioned reader/identity-guard migration, not a baseline correction or bypass. See ADR-017 and P05B-R1 migration/native evidence. Delphi runtime remains deferred.

@@ -37,6 +37,9 @@ const
   ModuleLocksMigrationFile = 'database/010_module_lock_privileges.sql';
   ModuleLocksMigrationSHA256 = 'ba7be05a5806357fbbff25f2e907046ca2266f67034685a0dc671a53b1cc5eb6';
 
+  IssuedCatalogMigrationFile = 'database/011_protected_issued_label_catalog.sql';
+  IssuedCatalogMigrationSHA256 = 'f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -65,7 +68,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 10);
+  SetLength(Result, 11);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -78,6 +81,8 @@ begin
   Result[8].Checksum := ProtectedQueueMigrationSHA256;
   Result[9].Version := 10;
   Result[9].Checksum := ModuleLocksMigrationSHA256;
+  Result[10].Version := 11;
+  Result[10].Checksum := IssuedCatalogMigrationSHA256;
 end;
 
 end.

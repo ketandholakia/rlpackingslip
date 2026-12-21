@@ -13,7 +13,7 @@ manifest=Path('src/application/RL.MigrationManifest.pas').read_text()
 for row in catalog['migrations']:
     assert hashlib.sha256(Path(row['active_file']).read_bytes()).hexdigest()==row['active_sha256']
     assert row['active_sha256'] in manifest
-assert 'SetLength(Result, 10);' in manifest
+assert 'SetLength(Result, 11);' in manifest
 assert 'Result[9].Version := 10;' in manifest
 assert '10: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ModuleLocksMigrationFile));' in Path('src/infrastructure/RL.PackagedMigrationSource.pas').read_text()
 sql=Path('database/010_module_lock_privileges.sql').read_text()

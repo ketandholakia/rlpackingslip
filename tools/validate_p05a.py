@@ -28,7 +28,7 @@ for n, path in enumerate(files, 1):
     assert f"Result[{n-1}].Checksum := {key}SHA256;" in manifest
     assert f"{n}: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, {key}File));" in package
     print(path.name, digest)
-assert "SetLength(Result, 10);" in manifest  # R3 forward package retains this nine-version prefix
+assert "SetLength(Result, 11);" in manifest  # R3 forward package retains this nine-version prefix
 
 prior = "\n".join(p.read_text() for p in files[:-1])
 sql = files[-1].read_text()

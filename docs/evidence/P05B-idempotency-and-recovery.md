@@ -1,3 +1,15 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Implemented Q1 uses lower SHA256 of UTF8, numeric label-ID order, invariant IntToStr decimal and SQL U+0020-only outer reason trimming. The complete immutable parameters and copy/prior rows match 009; request UUID and volatile timestamps are excluded from fingerprint. A single UUID is generated only after successful validation and saved before any database write. Caller arrays are copied. The same pending UUID cannot be rebound to a different fingerprint.
+
+The journal is keyed by database identity and actual principal, not role text or a caller identity. File storage uses a separate exclusive operation lease plus data lock, bounded versioned JSON, FlushFileBuffers and MoveFileEx replacement/write-through. Caller must provide an existing fixed local per-user directory with reviewed access control; no secret is stored. A READY record can enter one enqueue attempt. SUBMITTING is durably recorded before database entry and cannot regress to READY. On process restart, only requester/fingerprint/epoch-verified lookup may complete such a record. Missing/invisible/failed lookup is RecoveryRequired; no new UUID, automatic re-enqueue or automatic pending deletion follows.
+
+A known database rollback maps to its typed failure. The conservative persisted intent can still require operator reconciliation when no receipt exists; no reset protocol is invented. Commit exceptions map CommitOutcomeUnknown internally and drive fresh lookup; unresolved readback returns RecoveryRequired. Successful replay returns IdempotentReplay. Cancel/reconcile have no idempotent receipt token, so uncertain outcomes return RecoveryRequired without blind retry. Filesystem crash/lock/flush, actual FireDAC commit-loss and multiple-process behavior remain runtime-unqualified.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B idempotency and recovery plan
 
 Not implemented; protected catalog gate remains open. The algorithm below is the accepted 009 contract, not an alternative fingerprint design.

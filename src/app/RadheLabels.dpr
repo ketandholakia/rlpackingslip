@@ -1,6 +1,14 @@
 program RadheLabels;
 
 uses
+  RL.IssuedLabelCatalog in '..\application\RL.IssuedLabelCatalog.pas',
+  RL.PrintRequestTypes in '..\application\RL.PrintRequestTypes.pas',
+  RL.PrintSelection in '..\application\RL.PrintSelection.pas',
+  RL.PrintRequestFingerprint in '..\application\RL.PrintRequestFingerprint.pas',
+  RL.PrintRequests in '..\application\RL.PrintRequests.pas',
+  RL.PrintProofValidation in '..\application\RL.PrintProofValidation.pas',
+  RL.FireDACPrintRequests in '..\infrastructure\RL.FireDACPrintRequests.pas',
+  RL.PrintRequestJournalFile in '..\infrastructure\RL.PrintRequestJournalFile.pas',
   System.Classes,
   System.SysUtils,
   System.UITypes,

@@ -1,3 +1,11 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Proposal disposition: reviewed independently and implemented as forward migration 011 with versioned outputs. Product identity comes from issued label/box/item relationships; new item/box guards prevent reassignment after issuance. No current product master name or active flag supplies historical evidence. Existing 008 consumers are preserved. The actual implemented contract and native results supersede this planning proposal; see P05B-R1-reader-contract.md and P05B-R1-native-qualification.md.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B separate forward read-contract proposal
 
 Status: proposal only, not approved schema, not executable SQL, not a new repository capability. No migration file, version reservation, checksum change, grant or database operation is introduced. Accepted 001–010 stay immutable.

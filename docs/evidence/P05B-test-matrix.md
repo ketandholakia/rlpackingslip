@@ -1,3 +1,13 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Current inventory: 49 application methods in RL.PrintRequestTests and 25 reader methods in RL.IssuedLabelCatalogTests, registered in RadheFoundationTests. Each of the 49 case names in the historical table below now has one corresponding application test method (the rows are no longer merely planned). Existing P05-A 67 preserved; new application 49; new reader 25; P05 total 141. Entire application 250 = 193 unit + 57 integration, including 109 earlier-phase methods. All Delphi execution is deferred; no discovered or passed count is claimed.
+
+Native 011 qualification: 54 reader/migration + 71 queue + nine race outcomes = 134 passed, zero failed/skipped. See P05B-R1-regression-results.md for cohort boundaries and P05B-R1-native-results.json for every reader outcome. Deferred Delphi execution must verify exact named inventory, not just a positive count.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B test matrix — planned, not authored
 
 Architectural gate B-DB-01 stopped implementation. **No new Delphi test source or fixture exists.** The 49 cases below are a meaningful implementation backlog, not executed or authored tests and not a claim to satisfy the requested >=40 new test-source target.

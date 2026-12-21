@@ -1,3 +1,15 @@
+# Current P05B-R1 disposition - 2026-12-21
+
+Implemented source contract: TPrintRequestService.Prepare validates and records a logical request; SubmitPending performs fresh protected preflight, preserves identity and enqueues; RecoverPending only reconciles; RequestStatus returns a bounded job/copy page; Cancel and Reconcile require supervisor; replacements use Prepare with one matching positive prior per selected label, one copy, confirmation and reason. DefaultPrintSelection returns entire dispatch with one copy. There is no role override or physical submission/claim method.
+
+Typed outcomes are the twenty po-prefixed TPrintOutcome members. Generic server conflicts remain TransactionConflict; observable preflight can return QueueHeld, DuplicateOriginal or unqualified profile. Missing receipt after an attempted submit remains RecoveryRequired. Exception text never becomes a DTO. An optional controlled diagnostic interface records categories and numeric error codes.
+
+The summary contains frozen customer/PO/product name, dispatch number, stable item/product/box/label identities, physical box numbers/totals, copies/total labels, profile/revision, stock geometry, warnings, confirmation requirement, reprint reason and qualification status. No current master data or draft preview supplies historical content. Source is not runtime-qualified.
+
+---
+
+## Preserved planning checkpoint record (historical)
+
 # P05-B proposed application service contract
 
 **Not implemented: blocked by B-DB-01.** No executable interface or class is introduced to represent the missing database catalog. This document defines the intended review contract, not a functional service inventory.
