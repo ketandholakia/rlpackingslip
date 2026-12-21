@@ -17,3 +17,8 @@ This phase register supplements the historical P00 and R2B registers and does no
 ## R4 fresh follow-up
 
 The current toolchain audit confirmed 37.0 removal/PATH improvement but retained the identical bin64 IDE HashMismatch and repack indicators. Toolchain provenance, edition and entitlement remain a blocker; no compiler execution. R4 adds source count/report guards and prepared isolated Win64 commands. Actual FireDAC, adapter interruption/recovery, 009-to-010 upgrade, queue and earlier-phase runtime evidence remain open. See [R4 findings](P05A-R4-findings-register.md) and [exit review](P05A-R4-exit-review.md). No R3 native result is retracted or substituted for Delphi execution.
+
+
+## P05-B source-only review
+
+Accepted R3 evidence remains unchanged. A new application contract gap prevents required individual-product selection: protected issued readers omit stable product identity, while the product-aware draft reader rejects issued dispatches. See [P05-B risks](P05B-risk-register.md), [separate forward proposal](P05B-protected-read-gap-proposal.md) and [deferred runtime register](P05B-deferred-runtime-register.md). No SQL/grant/schema change or runtime qualification occurred.

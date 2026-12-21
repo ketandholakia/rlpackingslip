@@ -50,3 +50,8 @@ Forward 010 traceability: R3-01 product lock and R3-02 draft lock findings map t
 ## P05-A-R4 runtime checkpoint
 
 Fresh source inventory: 119 unit/foundation + 57 integration = 176 authored/registered methods. P05-A remains 67 (31 unit including two parser regressions, 36 integration); earlier phases are 109 (88 unit, 21 integration). Runtime discovery was not measured; 0 tests executed and no Delphi pass verdict. Do not count these as runtime skips or missing RTTI cases without running the verified toolchain. T03 pass guard now matches its nine methods; foundation requires a new XML report and exactly 119 passes. See [R4 DUnitX results](P05A-R4-dunitx-results.md) and [coverage/manual checklist](P05A-R4-runtime-qualification-checklist.md). Six Python report-verifier checks passed separately and do not count toward 67 or 176.
+
+
+## P05-B source-only review
+
+The P05-B protected-catalog architectural gate is blocked (B-DB-01). No P05-B fixture or Delphi method was authored or registered: existing P05-A 67 and total application 176 remain unchanged and unexecuted. The [P05-B matrix](P05B-test-matrix.md) contains 49 planned cases only; it must not be counted as new test source or runtime passes. See [P05-B exit review](P05B-exit-review.md).
