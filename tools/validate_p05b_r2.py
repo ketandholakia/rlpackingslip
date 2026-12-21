@@ -73,20 +73,20 @@ for name in new_names:
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 assert 'RL.PrintRequestHardeningTests in ' in dpr
 assert 'RegisterTestFixture(TPrintRequestHardeningTests)' in dpr
-assert 'Results.PassCount <> 222' in dpr
+assert 'Results.PassCount <> 299' in dpr
 legacy={'RL.IssuedLabelCatalogTests':25,'RL.PrintRequestTests':49}
 for fixture,count in legacy.items():
     text=read(f'tests/unit/{fixture}.pas')
     assert len(re.findall(r'\[Test\]\s*procedure \w+',text))==count,fixture
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                for p in (root/'tests').rglob('*.pas'))
-assert unit_count==279
+assert unit_count==356
 unit=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(222,57,279)
+assert (unit,integration,unit_count)==(299,57,356)
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
-print('PASS R2 package: 001-011 preserved, 012 mapped/pinned, only module-only lock grant (no role/user/PUBLIC expansion), supersession lock/check present, conservative numeric error mapping, typed recovery/supervised evidence, hardened journal, 29 new registered regression methods; 250 prior preserved = 279 authored (222 unit/57 integration).')
+print('PASS R2 package: 001-011 preserved, 012 mapped/pinned, only module-only lock grant (no role/user/PUBLIC expansion), supersession lock/check present, conservative numeric error mapping, typed recovery/supervised evidence, hardened journal, 29 R2 regression methods preserved; prior 279 plus 77 P05-C methods = 356 authored (299 unit/57 integration).')
 print('Source inspection only; no Delphi compilation, DUnitX, FireDAC or physical runtime execution.')

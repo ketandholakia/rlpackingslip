@@ -12,6 +12,20 @@
 | `IPrintCancellation` | Keep business cancellation on the server for PREPARED copies. Optional supervisor-assisted spool cancellation may target one verified job after approval and qualification. Record the request and observation. Physical outcome stays unresolved unless independently established. |
 | `TMockPrintBackend` | Implement the same contracts with deterministic receipts and configurable boundary faults, partial writes, lost acknowledgements and observation-only responses. Track external call count for concurrency tests. |
 
+## P05-C implemented contract (2026-12-21)
+
+Application interfaces are now in `src/application/RL.PrintBackend.pas`,
+`RL.PrintFailureInjection.pas` and `RL.PrintRecovery.pas`: capability/availability
+snapshot, immutable proof submission request/receipt/outcome, spool observation,
+cancellation, injectable clock, 13 named failure points with explicit barriers,
+and attempt/recovery orchestration over agent/supervisor queue ports. The
+test-only mock backend/queue/fixtures reside under `tests/qualification/` and are
+never referenced by production composition roots. See
+[P05C backend contract](P05C-backend-contract.md),
+[mock design](P05C-mock-printer-design.md), and
+[failure matrix](P05C-failure-injection-matrix.md). Windows/TSPL implementations
+remain future approved work.
+
 ## Primary path
 
 Use the vendor-supported Windows driver. Build a private per-job DEVMODE through driver validation; compare its effective paper size, orientation, one-copy setting and scaling with the approved profile. Create a queue-specific DC, validate physical size, printable area and origin, and map device pixels one for one. Anchor the proof's physical origin relative to the printable origin using `PHYSICALOFFSETX/Y` exactly once; the stored bitmap already includes orientation and calibrated offsets. Verify all ink fits and clip only the blank margin proven to lie outside the printable area. Block mismatch, unsupported mapping or driver rescaling. Keep the approved record keyed by profile ID/revision, stock, approval, driver fingerprint and renderer geometry. Save proof format/hash and capability evidence with the job binding. Use exact frozen proofs, without on-agent regeneration. [Microsoft GetDeviceCaps](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getdevicecaps)

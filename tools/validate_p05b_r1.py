@@ -75,7 +75,7 @@ for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),
  dpr=read('tests/unit/RadheFoundationTests.dpr')
  assert 'RegisterTestFixture('+fixture+')' in dpr and 'RL.'+test+'Tests in ' in dpr
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I)) for p in (root/'tests').rglob('*.pas'))
-assert unit_count==279
+assert unit_count==356
 service=read('src/application/RL.PrintRequests.pas')
 assert service.count('CreateGUID(')==1
 assert 'if Pending.Submitting then Exit(Resolve(Pending))' in service
@@ -99,5 +99,5 @@ for file,classes in {
    assert len(re.findall(r'(?:function|procedure|constructor|destructor) '+cls+r'\.'+method+r'\b',text))==1,(cls,method)
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
  ast.parse(p.read_text(encoding='utf-8-sig'))
-print('PASS 001-011 catalog/checksums, immutable 001-010, SQL contracts/grants, application boundaries, recovery markers, class methods, R1 74 registered tests preserved; previous 250 plus 29 R2 hardening tests = 279 authored.')
+print('PASS 001-011 catalog/checksums, immutable 001-010, SQL contracts/grants, application boundaries, recovery markers, class methods, R1 74 registered tests preserved; previous 279 plus 77 P05-C mock/recovery tests = 356 authored.')
 print('Source inspection only; no Delphi compilation, DUnitX or FireDAC runtime execution.')

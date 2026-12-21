@@ -16,6 +16,15 @@ uses
   RL.IssuedLabelCatalogTests in 'RL.IssuedLabelCatalogTests.pas',
   RL.PrintRequestTests in 'RL.PrintRequestTests.pas',
   RL.PrintRequestHardeningTests in 'RL.PrintRequestHardeningTests.pas',
+  RL.PrintFailureInjection in '..\..\src\application\RL.PrintFailureInjection.pas',
+  RL.PrintBackend in '..\..\src\application\RL.PrintBackend.pas',
+  RL.PrintRecovery in '..\..\src\application\RL.PrintRecovery.pas',
+  RL.MockPrinterBackend in '..\qualification\RL.MockPrinterBackend.pas',
+  RL.MockPrintQueue in '..\qualification\RL.MockPrintQueue.pas',
+  RL.PrintTestFixtures in '..\qualification\RL.PrintTestFixtures.pas',
+  RL.PrintBackendTests in 'RL.PrintBackendTests.pas',
+  RL.PrintRecoveryTests in 'RL.PrintRecoveryTests.pas',
+  RL.PrintBatchTests in 'RL.PrintBatchTests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
@@ -86,13 +95,16 @@ begin
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
     TDUnitX.RegisterTestFixture(TPrintRequestTests);
     TDUnitX.RegisterTestFixture(TPrintRequestHardeningTests);
+    TDUnitX.RegisterTestFixture(TPrintBackendTests);
+    TDUnitX.RegisterTestFixture(TPrintRecoveryTests);
+    TDUnitX.RegisterTestFixture(TPrintBatchTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 222) then
+    if not Results.AllPassed or (Results.PassCount <> 299) then
       ExitCode := 1;
   except
     on E: Exception do

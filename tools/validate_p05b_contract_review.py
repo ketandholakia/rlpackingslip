@@ -43,10 +43,10 @@ for path in Path('database').glob('0[0-1][0-9]_*.sql'):
 unit_count = 0
 for path in Path('tests').rglob('*.pas'):
     unit_count += len(re.findall(r'\[Test\]\s*procedure\s+\w+', path.read_text(encoding='utf-8-sig'), re.I))
-assert unit_count == 279
+assert unit_count == 356
 matrix = Path('docs/evidence/P05B-test-matrix.md').read_text()
 assert len(re.findall(r'^\| (?:Selection|Copies|Immutable|IdentityRecovery|Authorization)-\d\d ', matrix, re.M)) == 49
 for path in Path('tools').glob('*.py'):
     ast.parse(path.read_text(encoding='utf-8-sig'))
-print('PASS source facts: 001-010 hashes, existing protected signatures/grants, 176 preserved plus 74 R1 plus 29 R2 authored tests = 279, 49 application cases.')
-print('011 resolves protected product mapping; 012 adds supersession guard. Delphi source authored: 103 P05-B methods; executed: 0.')
+print('PASS source facts: 001-010 hashes, existing protected signatures/grants, 176 preserved plus 74 R1 plus 29 R2 plus 77 P05-C authored tests = 356, 49 application cases.')
+print('011 resolves protected product mapping; 012 adds supersession guard. Delphi source authored: P05-B 103 + P05-C 77; executed: 0.')

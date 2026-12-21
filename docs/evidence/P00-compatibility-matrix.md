@@ -106,3 +106,13 @@ Firebird 5.0.4 isolated authenticated loopback: 011 fresh/upgrade and 134 declar
 ## P05B-R2 source harden and migration 012
 
 Firebird 5.0.4 isolated authenticated loopback: forward 012 supersession fence + module-only lifecycle lock grant fresh/upgrade/rollback/recovery PASS; existing 134 native outcomes re-run against 001-012 + 34 new supersession/migration outcomes =168 PASS, 0 FAIL/SKIPPED, cleanup verified. 001-011 byte-preserved. Delphi 12 Win64/FireDAC and 279 authored methods (250 prior +29 new; 222 unit/57 integration) remain uncompiled/unexecuted. JSON Schema bundle validation executed with project-local `.venv` `jsonschema==4.26.0` (5 schemas, 5 fixtures, 15 negative controls, packing/backlog/prompt/spec coverage). Windows journal durability, LAN, VCL and physical printing remain deferred. Details: P05B-R2-exit-review.md.
+
+## P05C mock printer backend and failure recovery
+
+P05-C adds hardware-independent `IPrinterBackend`/clock/failure/barrier/recovery
+application contracts and test-only deterministic mock printer/queue/fixtures
+under `tests/qualification/` (never production-selected). 77 new authored Delphi
+methods = 356 total (299 unit/57 integration), all unexecuted; optional isolated
+native contract verification executed 28 outcomes PASS on disposable 001-012
+(no migration changes). Real Windows driver/USB/spooler/LAN/physical and Delphi
+runtime qualification remain deferred. Details: P05C-exit-review.md.

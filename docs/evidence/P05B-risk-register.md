@@ -1,3 +1,16 @@
+# Current P05-C disposition - 2026-12-21
+
+P05-C adds hardware-neutral printer backend/clock/failure/barrier/recovery ports
+and test-only deterministic mock printer/queue infrastructure; no production
+composition root selects the mock and no migration changes. See
+[P05C risk register](P05C-risk-register.md), [backend contract](P05C-backend-contract.md)
+and [recovery contract](P05C-recovery-contract.md). Prior P05-B risks remain
+historical; runtime qualifications remain open.
+
+---
+
+## Preserved P05B-R2 disposition (historical)
+
 # Current P05B-R2 disposition - 2026-12-21
 
 B-DB-01 remains resolved by 011. **R2-01 supersession-versus-enqueue gap is closed by forward 012**: `RL_PRINT_VALIDATE` now locks source plus successor dispatches and rejects committed successor issuance for enqueue and later claim/ARM eligibility; native 011 baseline defect reproduced and 012 scenarios A-H/6 overlaps passed. **R2-02 pre-existing authenticated lifecycle lock gap** (`RL_RESOLVE_DISPATCH_TRANSITION` `WITH LOCK`) is closed by one module-only grant in 012; no role/user/PUBLIC expansion. B-DB-02 keeps conservative numeric error mapping (`MapPrintDatabaseErrorCode`; no localized message matching). B-ID-01/self-requester and journal scope binding preserved. **B-REC-01 hardened**: typed recovery outcomes + supervised, evidence-audited `SupervisorResolveUnresolved`/`ClearWithEvidence`; inaccessible receipt is never proof of failure; no automatic reprint/replay/new UUID. R2-03/09 journal strict typed loader, unique temp, flush/move, cleanup and audit log; Windows runtime durability still pending. Supersession cannot recall already-committed ARM/external printer operations. B-QUAL-01 remains open for all Delphi/runtime work.

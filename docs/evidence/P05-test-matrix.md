@@ -2,6 +2,15 @@
 
 All cases are planned and unexecuted. Use synthetic issue snapshots and isolated resources until separately approved. Keep actual LAN, Windows driver and physical outcomes as separate evidence.
 
+## P05-C implementation mapping (2026-12-21)
+
+P05-C implements the mock/failure/recovery test source for T05-U01..U05 and
+isolated native checks for relevant queue invariants; see
+[P05C test matrix](P05C-test-matrix.md) and
+[P05C implementation report](P05C-implementation-report.md). 77 new authored
+methods (356 total) remain unexecuted. T05-L01/L02, hardware H01/H02, VCL Print
+Center P05-E and P05-D Windows backend remain deferred/unauthorized.
+
 | ID / requirements | Test class | Setup, action and expected evidence |
 |---|---|---|
 | T05-U01 / RL-115 | DUnitX mock | Send selected, range, item and complete-dispatch intents with repeated products. Verify deterministic label ordering, distinct item identity, copy ordinals, configured limits, checked multiplication, duplicate IDs rejected and one backend call per claimed copy. |

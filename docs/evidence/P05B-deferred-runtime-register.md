@@ -1,3 +1,27 @@
+# Current P05-C disposition - 2026-12-21
+
+Current database contract: migrations 001-012 unchanged; P05-C adds no migration.
+Isolated native P05-C contract verification: 28 PASS outcomes on disposable 001-012
+Firebird 5.0.4 databases; prior R2 168 outcomes remain historical accepted evidence.
+Current Delphi inventory: **356 authored, zero executed** = prior 279 preserved
+(109 earlier +67 P05-A +49 application +25 reader +29 R2 hardening) + 77 new P05-C
+methods (27 backend +40 recovery +10 batch); unit 299 / integration 57. Toolchain
+discovery and compiler/DUnitX execution remain paused/deferred.
+
+Pending runtime qualification: verified licensed Delphi 12 Win64 clean Debug/Release
+builds; 299 unit /57 integration named discovery/execution including all P05-C
+mock/failure/barrier/recovery tests; actual TEvent blocking behavior, interface
+lifetime/refcount behavior and exception safety; real FireDAC adapter through 012;
+real Windows print backend/Capability/DEVMODE/spooler behavior; actual failure
+injection against Windows driver calls and database commits; Windows spooler
+restart/disconnect; LAN interruption; VCL Print Center P05-E (not authorized);
+operator-approved physical printer/fiducial qualification and exact-once limits.
+No Delphi/runtime acceptance is implied by P05-C source/native evidence.
+
+---
+
+## Preserved P05B-R2 disposition (historical)
+
 # Current P05B-R2 disposition - 2026-12-21
 
 Current database gate: forward contract through **012** native-qualified on isolated Firebird 5.0.4 (134 existing outcomes re-run + 34 new supersession/migration outcomes = 168 PASS, 0 FAIL, 0 SKIPPED; shared/production unchanged). Current Delphi inventory: **279 authored, zero executed** = previous 250 preserved + 29 new P05B-R2 hardening methods (222 unit / 57 integration); P05-A 67 preserved; P05-B total 103 (49 application + 25 reader + 29 hardening). Toolchain discovery remains paused; no Delphi compiler, DUnitX, FireDAC or physical printer execution is authorized by this source checkpoint.
