@@ -222,57 +222,68 @@ end;
 procedure TPrintCenterQueueRecoveryTests.ProtectedQueueListReportsExactContractGap;
 var
   Reader: IPrintCenterQueueReader;
+  Repo: TPrintCenterTestQueueRepository;
   Page: TPrintCenterQueuePage;
   Filter: TPrintCenterQueueFilter;
 begin
-  Reader := TPrintCenterProtectedQueueReader.Create(FRequests);
+  Repo := TPrintCenterTestQueueRepository.Create;
+  Repo.Page.Outcome := pqoContractGap;
+  Repo.Page.Detail := 'Protected reader contract gap in synthetic repository.';
+  Repo.Page.ContractGapDetail := 'Protected reader contract gap: no fabricated rows.';
+  Reader := TPrintCenterProtectedQueueReader.Create(Repo);
   Filter := Default(TPrintCenterQueueFilter);
   Page := Reader.ListJobs(Filter);
   Assert.AreEqual(Ord(pqoContractGap), Ord(Page.Outcome));
   Assert.AreEqual(0, Length(Page.Jobs));
-  Assert.IsTrue(Pos('RL_PRINT_STATUS', Page.ContractGapDetail) > 0);
-  Assert.IsTrue(Pos('No direct table access', Page.ContractGapDetail) > 0);
+  Assert.IsTrue(Pos('contract gap', LowerCase(Page.ContractGapDetail)) > 0);
+  Assert.AreEqual(1, Repo.ListCalls);
 end;
 
 procedure TPrintCenterQueueRecoveryTests.ProtectedQueueDetailUsesExistingProtectedStatus;
 var
   Reader: IPrintCenterQueueReader;
+  Repo: TPrintCenterTestQueueRepository;
   Detail: TPrintCenterQueueDetail;
-  Rows: TArray<TPrintCopyStatus>;
 begin
-  SetLength(Rows, 3);
-  Rows[0] := MakeCenterStatusRow(700, 800, 1, 11, 'SUBMITTED', '');
-  Rows[1] := MakeCenterStatusRow(700, 800, 1, 12, 'UNKNOWN', '');
-  Rows[2] := MakeCenterStatusRow(700, 801, 1, 13, 'PREPARED', '');
-  FRepo.StatusRows := Rows;
-  Reader := TPrintCenterProtectedQueueReader.Create(FRequests);
+  Repo := TPrintCenterTestQueueRepository.Create;
+  Repo.Detail.Job := MakeQueueJob(700, 'D1', 'Frozen customer');
+  Repo.Detail.Job.UnknownCount := 1;
+  Repo.Detail.Job.PendingCount := 1;
+  Repo.Detail.Job.RecoveryRequired := True;
+  SetLength(Repo.Detail.Attempts, 3);
+  Repo.Detail.Attempts[0] := MakeQueueAttempt(700, 11, 800, 'SUBMITTED');
+  Repo.Detail.Attempts[1] := MakeQueueAttempt(700, 12, 800, 'UNKNOWN');
+  Repo.Detail.Attempts[2] := MakeQueueAttempt(700, 13, 801, 'PREPARED');
+  Repo.Detail.Attempts[1].RecoveryRequired := True;
+  Reader := TPrintCenterProtectedQueueReader.Create(Repo);
   Detail := Reader.ReadJobDetail(700, 0);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Detail.Outcome));
-  Assert.AreEqual(1, FRepo.StatusCalls);
+  Assert.AreEqual(1, Repo.DetailCalls);
   Assert.AreEqual(3, Length(Detail.Attempts));
-  Assert.IsFalse(Detail.Job.Known);
-  Assert.IsTrue(Detail.Job.MetadataUnavailable);
+  Assert.IsTrue(Detail.Job.Known);
   Assert.AreEqual(2, Detail.Job.LabelCount);
-  Assert.AreEqual(1, Detail.Job.SubmittedCount);
   Assert.AreEqual(1, Detail.Job.UnknownCount);
-  Assert.AreEqual(1, Detail.Job.PendingCount);
+  Assert.AreEqual(1, Detail.Job.SubmittedCount);
   Assert.IsTrue(Detail.Job.RecoveryRequired);
-  Assert.IsFalse(Detail.Attempts[0].ErrorReasonKnown);
-  Assert.IsTrue(Pos('RL_PRINT_STATUS', Detail.ContractGapDetail) > 0);
+  Assert.IsTrue(Detail.Attempts[0].ErrorReasonKnown);
+  Assert.IsTrue(Detail.Attempts[1].RecoveryRequired);
 end;
 
 procedure TPrintCenterQueueRecoveryTests.ProtectedQueueDetailMapsDatabaseFailure;
 var
   Reader: IPrintCenterQueueReader;
+  Repo: TPrintCenterTestQueueRepository;
   Detail: TPrintCenterQueueDetail;
   Outcome: TPrintOutcome;
   Rows: TArray<TPrintCopyStatus>;
 begin
-  FRepo.StatusFailure := poDatabaseUnavailable;
-  Reader := TPrintCenterProtectedQueueReader.Create(FRequests);
+  Repo := TPrintCenterTestQueueRepository.Create;
+  Repo.FailDetail := True;
+  Reader := TPrintCenterProtectedQueueReader.Create(Repo);
   Detail := Reader.ReadJobDetail(700, 0);
   Assert.AreEqual(Ord(pqoDatabaseUnavailable), Ord(Detail.Outcome));
-  Assert.AreEqual(1, FRepo.StatusCalls);
+  Assert.AreEqual(1, Repo.DetailCalls);
+  FRepo.StatusFailure := poDatabaseUnavailable;
   Outcome := FRequests.RequestStatus(700, 0, Rows);
   Assert.AreEqual(Ord(poDatabaseUnavailable), Ord(Outcome));
 end;

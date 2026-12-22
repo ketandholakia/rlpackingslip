@@ -29,7 +29,9 @@ type
     FWorkflow: TDispatchWorkflowService;
     FCatalog: IIssuedLabelCatalog;
     FRequests: TPrintRequestService;
+    FBindingReader: IPrintCenterBindingReader;
     FBinding: TPrintCenterApprovedBinding;
+    FBindings: TArray<TPrintCenterBindingRecord>;
     FPolicy: TPrintCenterProductionPolicy;
     FAuth: TPrintCenterAuthorization;
     FGeneration: Int64;
@@ -83,8 +85,10 @@ type
     constructor Create(const Workflow: TDispatchWorkflowService;
       const Catalog: IIssuedLabelCatalog; const Requests: TPrintRequestService;
       const Authorization: TPrintCenterAuthorization;
-      const Policy: TPrintCenterProductionPolicy);
+      const Policy: TPrintCenterProductionPolicy;
+      const BindingReader: IPrintCenterBindingReader = nil);
     destructor Destroy; override;
+    procedure ApplyAuthorization(const Auth: TPrintCenterAuthorization);
     function BeginRequest: Int64;
     procedure CancelRequests;
     function IsCurrentRequest(Token: Int64): Boolean;
@@ -98,6 +102,10 @@ type
     function LoadCurrentDispatch: TPrintCenterOutcome;
     function SetApprovedBinding(const Binding: TPrintCenterApprovedBinding):
       TPrintCenterOutcome;
+    function RefreshBindings(IncludeInactive: Boolean; const AfterHash: string;
+      MaxRows: Integer): TPrintCenterBindingOutcome;
+    function SelectBinding(const BindingHash: string): TPrintCenterOutcome;
+    function RevalidateSelectedBinding: TPrintCenterOutcome;
     function SelectAll: TPrintCenterOutcome;
     procedure ClearSelection;
     function SetItemSelected(ItemID: Int64; Selected: Boolean): TPrintCenterOutcome;
@@ -145,6 +153,9 @@ type
     property LastOutcome: TPrintCenterOutcome read FLastOutcome;
     property LastDetail: string read FLastDetail;
     property Binding: TPrintCenterApprovedBinding read FBinding;
+    property Bindings: TArray<TPrintCenterBindingRecord> read FBindings;
+    property BindingReaderAvailable: Boolean read GetBindingReaderAvailable;
+    function GetBindingReaderAvailable: Boolean;
     property Policy: TPrintCenterProductionPolicy read FPolicy;
     property Authorization: TPrintCenterAuthorization read FAuth;
     property RecoveryRequired: Boolean read FRecoveryRequired;
@@ -178,7 +189,8 @@ end;
 constructor TPrintCenterController.Create(const Workflow: TDispatchWorkflowService;
   const Catalog: IIssuedLabelCatalog; const Requests: TPrintRequestService;
   const Authorization: TPrintCenterAuthorization;
-  const Policy: TPrintCenterProductionPolicy);
+  const Policy: TPrintCenterProductionPolicy;
+  const BindingReader: IPrintCenterBindingReader);
 begin
   inherited Create;
   if (Workflow = nil) or (Catalog = nil) or (Requests = nil) then
@@ -186,6 +198,7 @@ begin
   FWorkflow := Workflow;
   FCatalog := Catalog;
   FRequests := Requests;
+  FBindingReader := BindingReader;
   FAuth := Authorization;
   FPolicy := Policy;
   FMetadata := TDictionary<Int64, TPrintCenterProofPreview>.Create;
@@ -234,6 +247,12 @@ function TPrintCenterController.MapOutcome(Outcome: TPrintOutcome):
   TPrintCenterOutcome;
 begin
   Result := PrintOutcomeToCenterOutcome(Outcome);
+end;
+
+procedure TPrintCenterController.ApplyAuthorization(
+  const Auth: TPrintCenterAuthorization);
+begin
+  FAuth := Auth;
 end;
 
 function TPrintCenterController.BeginRequest: Int64;
@@ -304,6 +323,11 @@ end;
 function TPrintCenterController.GetCachedPreviewCount: Integer;
 begin
   Result := FPreviewCache.Count;
+end;
+
+function TPrintCenterController.GetBindingReaderAvailable: Boolean;
+begin
+  Result := FBindingReader <> nil;
 end;
 
 function TPrintCenterController.SelectedRows: TArray<TIssuedLabelRow>;
@@ -830,6 +854,20 @@ end;
 function TPrintCenterController.SetApprovedBinding(
   const Binding: TPrintCenterApprovedBinding): TPrintCenterOutcome;
 begin
+  if FBindingReader <> nil then
+  begin
+    if Trim(Binding.BindingHash) = '' then
+    begin
+      FBinding := Default(TPrintCenterApprovedBinding);
+      FBindingHash := '';
+      Result := pcoBindingUnavailable;
+      FLastOutcome := Result;
+      FLastDetail := 'No approved printer binding has been selected from protected discovery.';
+      Exit;
+    end;
+    Result := SelectBinding(Binding.BindingHash);
+    Exit;
+  end;
   FBinding := Binding;
   FBindingHash := Binding.BindingHash;
   if not IsValidPrintCenterBinding(Binding) then
@@ -842,6 +880,151 @@ begin
   Result := pcoSuccess;
   FLastOutcome := Result;
   FLastDetail := 'Approved printer binding metadata supplied by composition; database authority remains authoritative.';
+end;
+
+function TPrintCenterController.RefreshBindings(IncludeInactive: Boolean;
+  const AfterHash: string; MaxRows: Integer): TPrintCenterBindingOutcome;
+var
+  Page: TPrintCenterBindingPage;
+  I: Integer;
+begin
+  SetLength(FBindings, 0);
+  if not (FAuth.CanSearch or FAuth.CanPreview) then
+  begin
+    Result := pboPermissionDenied;
+    FLastDetail := 'Authorized operator or supervisor access is required for binding discovery.';
+    Exit;
+  end;
+  if FBindingReader = nil then
+  begin
+    Result := pboUnavailable;
+    FLastDetail := 'Protected approved-binding reader is not configured.';
+    Exit;
+  end;
+  if (MaxRows < 1) or (MaxRows > PrintCenterMaxQueueRows) then
+  begin
+    Result := pboValidationFailed;
+    FLastDetail := 'Binding discovery page size must be between 1 and 100.';
+    Exit;
+  end;
+  Page := FBindingReader.ListBindings(IncludeInactive, AfterHash, MaxRows);
+  Result := Page.Outcome;
+  if Result <> pboSuccess then
+  begin
+    FLastDetail := Page.Detail;
+    if FLastDetail = '' then
+      FLastDetail := 'Binding discovery returned ' + PrintCenterBindingOutcomeCode(Result) + '.';
+    Exit;
+  end;
+  if Length(Page.Items) > MaxRows then
+  begin
+    Result := pboContractGap;
+    FLastDetail := 'Protected binding reader returned an oversized page.';
+    Exit;
+  end;
+  FBindings := Copy(Page.Items);
+  for I := 0 to High(FBindings) do
+    if (Length(FBindings[I].BindingHash) <> 64) or
+       ((I > 0) and (FBindings[I].BindingHash <= FBindings[I - 1].BindingHash)) then
+    begin
+      SetLength(FBindings, 0);
+      Result := pboContractGap;
+      FLastDetail := 'Protected binding reader returned inconsistent identities or ordering.';
+      Exit;
+    end;
+  FLastDetail := Format('Loaded %d approved-binding metadata row(s); selection is explicit.',
+    [Length(FBindings)]);
+end;
+
+function TPrintCenterController.SelectBinding(
+  const BindingHash: string): TPrintCenterOutcome;
+var
+  Read: TPrintCenterBindingRead;
+  Candidate: TPrintCenterApprovedBinding;
+  Hash: string;
+begin
+  FLastOutcome := pcoBindingUnavailable;
+  Hash := LowerCase(Trim(BindingHash));
+  if not (FAuth.CanSearch or FAuth.CanPreview) then
+  begin
+    Result := pcoPermissionDenied;
+    FLastOutcome := Result;
+    FLastDetail := 'Authorized operator or supervisor access is required for binding selection.';
+    Exit;
+  end;
+  if FBindingReader = nil then
+  begin
+    Result := pcoBindingUnavailable;
+    FLastDetail := 'Protected approved-binding discovery is unavailable; no binding was selected.';
+    Exit;
+  end;
+  if (Length(Hash) <> 64) then
+  begin
+    Result := pcoBindingUnavailable;
+    FLastDetail := 'An exact approved binding hash is required; no arbitrary binding was selected.';
+    Exit;
+  end;
+  Read := FBindingReader.ReadBinding(Hash);
+  if Read.Outcome <> pboSuccess then
+  begin
+    Result := pcoUnavailable;
+    FLastOutcome := Result;
+    FLastDetail := 'Binding revalidation could not be completed: ' +
+      PrintCenterBindingOutcomeCode(Read.Outcome) + '. ' + Read.Detail;
+    Exit;
+  end;
+  if (not Read.Found) or (Read.Binding.BindingHash <> Hash) then
+  begin
+    Result := pcoBindingUnavailable;
+    FLastDetail := 'The selected approved binding was not found; no substitute binding was chosen.';
+    Exit;
+  end;
+  if (not Read.Binding.Active) or Read.Binding.Revoked or
+     (Read.Binding.ApprovalStatus <> 'APPROVED') or
+     (Read.Binding.QualificationState <> 'APPROVED_ACTIVE') then
+  begin
+    Candidate := PrintCenterApprovedBindingFromRecord(Read.Binding);
+    FBinding := Candidate;
+    FBindingHash := '';
+    Result := pcoBindingUnavailable;
+    FLastDetail := 'The selected binding is revoked, stale or mismatched (' +
+      Read.Binding.QualificationState + '); submission is blocked.';
+    Exit;
+  end;
+  FBinding := PrintCenterApprovedBindingFromRecord(Read.Binding);
+  FBindingHash := FBinding.BindingHash;
+  if not IsValidPrintCenterBinding(FBinding) then
+  begin
+    Result := pcoBindingUnavailable;
+    FLastDetail := 'The selected binding metadata is incomplete; no substitute binding was chosen.';
+    Exit;
+  end;
+  Result := pcoSuccess;
+  FLastOutcome := Result;
+  FLastDetail := 'Approved binding selected from protected discovery; database authority remains authoritative.';
+end;
+
+function TPrintCenterController.RevalidateSelectedBinding: TPrintCenterOutcome;
+begin
+  if FBindingReader = nil then
+  begin
+    Result := pcoSuccess;
+    Exit;
+  end;
+  if Trim(FBindingHash) = '' then
+  begin
+    Result := pcoBindingUnavailable;
+    FLastOutcome := Result;
+    FLastDetail := 'No approved binding is selected.';
+    Exit;
+  end;
+  Result := SelectBinding(FBindingHash);
+  if Result <> pcoSuccess then
+  begin
+    FLastOutcome := Result;
+    if Result = pcoUnavailable then
+      FLastDetail := 'Approved binding could not be revalidated; submission is blocked. ' + FLastDetail;
+  end;
 end;
 
 procedure TPrintCenterController.SetSelectedLabels(const Labels: TArray<Int64>);
@@ -1281,7 +1464,9 @@ begin
         if Row.Quantity > 0 then FProductRows[J].TotalQuantity := FProductRows[J].TotalQuantity + Row.Quantity;
         if Row.Selected then Inc(FProductRows[J].SelectedBoxCount);
         if Row.LabelName <> '' then FProductRows[J].LabelName := Row.LabelName;
-        if Row.ProductName <> '' then FProductRows[J].ProductName := Row.ProductName;
+        if (Row.ProductName <> '') and (Pos('Unavailable', Row.ProductName) = 0) then
+          FProductRows[J].ProductName := Row.ProductName;
+        if Trim(Row.ProductCode) <> '' then FProductRows[J].ProductCode := Row.ProductCode;
         Break;
       end;
     if not Found then
@@ -1289,7 +1474,7 @@ begin
       Product := Default(TPrintCenterProductRow);
       Product.ItemID := Row.ItemID;
       Product.ProductID := Row.ProductID;
-      Product.ProductCode := 'Product ID ' + IntToStr(Row.ProductID);
+      Product.ProductCode := Row.ProductCode;
       Product.ProductName := Row.ProductName;
       Product.LabelName := Row.LabelName;
       Product.TotalQuantity := Row.Quantity;
@@ -1340,12 +1525,19 @@ begin
     Box.PrintEligible := Row.PrintEligible;
     Box.HasPrintHistory := Row.HasPrintHistory;
     Box.Selected := IsSelectedLabel(Row.LabelID);
-    Box.ProductCode := 'Product ID ' + IntToStr(Row.ProductID);
+    if Trim(Row.ProductCodeSnapshot) <> '' then
+      Box.ProductCode := Row.ProductCodeSnapshot
+    else
+      Box.ProductCode := 'Unavailable (historical code; Product ID ' + IntToStr(Row.ProductID) + ')';
+    if Trim(Row.LabelNameSnapshot) <> '' then
+      Box.ProductName := Row.LabelNameSnapshot
+    else
+      Box.ProductName := 'Unavailable (historical product name not captured)';
+    Box.LabelName := Row.LabelNameSnapshot;
     if (FMetadata <> nil) and FMetadata.TryGetValue(Row.LabelID, Meta) then
     begin
       Box.Quantity := Meta.Quantity;
       Box.PackingText := Meta.PackingText;
-      Box.ProductName := Meta.LabelName;
       Box.LabelName := Meta.LabelName;
       Box.PreviewValid := Meta.Valid;
       Box.PreviewError := Meta.ErrorCode;
@@ -1353,8 +1545,6 @@ begin
     end
     else
     begin
-      Box.ProductName := '';
-      Box.LabelName := '';
       Box.PreviewLoaded := False;
       Box.PreviewValid := False;
       Box.PreviewError := 'Preview not loaded.';
@@ -1886,6 +2076,7 @@ var
   Gate: TPrintCenterGateDecision;
   StockQualified: Boolean;
   SelectionOutcome: TPrintCenterOutcome;
+  Revalidation: TPrintCenterOutcome;
 begin
   Result := Default(TPrintResult);
   FLastResult := Result;
@@ -1925,6 +2116,17 @@ begin
     FLastOutcome := pcoConfirmationRequired;
     FLastDetail := 'Additional copies require explicit confirmation.';
     Exit;
+  end;
+  if (FBindingReader <> nil) and (Trim(FBindingHash) <> '') then
+  begin
+    Revalidation := RevalidateSelectedBinding;
+    if Revalidation <> pcoSuccess then
+    begin
+      if Revalidation = pcoUnavailable then Result.Outcome := poDatabaseUnavailable
+      else if Revalidation = pcoPermissionDenied then Result.Outcome := poPermissionDenied
+      else Result.Outcome := poBindingUnavailable;
+      Exit;
+    end;
   end;
   StockQualified := FBinding.StockQualified and IsValidPrintCenterBinding(FBinding);
   Gate := EvaluatePrintCenterProductionGate(FPolicy, FBinding, StockQualified);
@@ -2087,6 +2289,7 @@ var
   StockQualified: Boolean;
   CombinedReason: string;
   I: Integer;
+  Revalidation: TPrintCenterOutcome;
 begin
   Result := Default(TPrintResult);
   if not FAuth.CanReissue then
@@ -2170,6 +2373,17 @@ begin
     FLastOutcome := pcoValidationFailed;
     FLastDetail := 'Replacement reason and evidence must fit within 500 characters.';
     Exit;
+  end;
+  if (FBindingReader <> nil) and (Trim(FBindingHash) <> '') then
+  begin
+    Revalidation := RevalidateSelectedBinding;
+    if Revalidation <> pcoSuccess then
+    begin
+      if Revalidation = pcoUnavailable then Result.Outcome := poDatabaseUnavailable
+      else if Revalidation = pcoPermissionDenied then Result.Outcome := poPermissionDenied
+      else Result.Outcome := poBindingUnavailable;
+      Exit;
+    end;
   end;
   StockQualified := FBinding.StockQualified and IsValidPrintCenterBinding(FBinding);
   Gate := EvaluatePrintCenterProductionGate(FPolicy, FBinding, StockQualified);

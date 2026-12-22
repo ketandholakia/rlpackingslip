@@ -29,3 +29,20 @@ Additional invariants:
   original immutable attempt identity/history.
 - Admin/agent roles are rejected at Print Center startup composition; no mock/
   test role substitution path exists in production.
+
+
+## P05-F-R1 protected reader/binding authorization update (2026-12-22)
+
+| Capability | Operator | Supervisor | Admin/Agent/other | Enforcement |
+|---|---|---|---|---|
+| Protected queue job list/header/aggregates and known visible job attempts | Own jobs only | All visible jobs | No | Migration 014 `RL_PRINT_QUEUE_LIST_V1`/`RL_PRINT_JOB_ATTEMPTS_V1` actor/ownership predicates; procedure execute only operator/supervisor; hidden detail returns zero rows |
+| Server-side dispatch-number search | Yes | Yes | No | `RL_SEARCH_DISPATCHES_V2` existing actor check; no client page-only filter |
+| Historical product snapshot display | Yes | Yes | No | `RL_READ_ISSUED_CATALOG_V2` actor check; frozen `DISPATCH_ITEM` snapshots only |
+| Protected binding discovery/exact read | Yes | Yes | No | `RL_LIST_PRINT_BINDINGS_V1`/`RL_READ_PRINT_BINDING_V2` actor check; controller also checks `CanSearch/CanPreview`; no caller-supplied approval flags trusted |
+| Explicit binding selection | Yes | Yes | No | Controller exact active/approved hash selection; revalidated before submit/replacement; revoked/stale/profile mismatch blocked; no arbitrary substitution |
+| Production printing enablement | No | No | No | Default policy all false/unavailable default binding; discovery does not enable submission/printing |
+
+Native authenticated qualification verified operator/supervisor allowed,
+agent/admin/ordinary no permission, disabled actor `RL_ACCESS_DENIED`,
+cross-requester hidden rows empty, requester filters not expanding visibility,
+and revoked binding rejected by both discovery and existing enqueue validation.

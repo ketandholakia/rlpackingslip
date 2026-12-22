@@ -64,6 +64,7 @@ begin
     11: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, IssuedCatalogMigrationFile));
     12: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, PrintSupersessionMigrationFile));
     13: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ProtectedAgentQueueContractFile));
+    14: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, PrintCenterReadersMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

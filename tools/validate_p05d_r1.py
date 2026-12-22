@@ -26,9 +26,13 @@ for n, row in enumerate(r1['migrations'], 1):
     p = row['active_file']
     assert Path(p).name.startswith(f'{n:03}_'), p
     assert digest(p) == row['active_sha256'], p
-assert sorted(p.name for p in (root / 'database').glob('0[0-9][0-9]_*.sql')
-              if not p.name.startswith('000_')) == [Path(r['active_file']).name for r in r1['migrations']]
-assert not list((root / 'database').glob('014_*.sql'))
+r14 = json.loads(read('database/baseline-p05f-r1.json'))
+assert len(r14['migrations']) == 14 and r14['migrations'][:13] == r1['migrations']
+files = sorted(p.name for p in (root / 'database').glob('0[0-9][0-9]_*.sql')
+               if not p.name.startswith('000_'))
+assert files[:13] == [Path(r['active_file']).name for r in r1['migrations']]
+assert files[13] == '014_protected_print_center_readers.sql'
+assert (root / 'database/014_protected_print_center_readers.sql').is_file()
 sql = read('database/013_protected_agent_queue_contract.sql')
 hash13 = r1['migrations'][-1]['active_sha256']
 assert hash13 in sql or hash13 == '4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039'
@@ -36,7 +40,7 @@ manifest = read('src/application/RL.MigrationManifest.pas')
 package = read('src/infrastructure/RL.PackagedMigrationSource.pas')
 assert 'ProtectedAgentQueueContractFile = \'database/013_protected_agent_queue_contract.sql\';' in manifest
 assert f"ProtectedAgentQueueContractSHA256 = '{hash13}';" in manifest
-assert 'SetLength(Result, 13);' in manifest
+assert 'SetLength(Result, 14);' in manifest
 assert 'Result[11].Version := 12;' in manifest
 assert 'Result[12].Version := 13;' in manifest
 assert 'Result[12].Checksum := ProtectedAgentQueueContractSHA256;' in manifest
@@ -208,14 +212,14 @@ for fixture in ('TPrintAgentV2ContractTests', 'TPrintAgentStartupV2Tests'):
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
 for file in expected_new:
     assert file in foundation, file
-assert 'Results.PassCount <> 627' in foundation
+assert 'Results.PassCount <> 675' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (627, 57, 684), (unit, integration, total)
+assert (unit, integration, total) == (675, 57, 732), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

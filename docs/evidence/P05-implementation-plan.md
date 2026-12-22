@@ -60,3 +60,20 @@ Require owner-approved backup, verified restore to an isolated alias, dry-run 00
 - Presentation depends on proposed read-only queue query and enqueue/recovery command services. Use background FireDAC sessions and read-only spool status published by the agent. No database statements or printer I/O in VCL event handlers.
 
 See [architecture](P05-print-agent-architecture.md), [state machine](P05-queue-state-machine.md), [backend contracts](P05-printer-backend-plan.md) and [T05 matrix](P05-test-matrix.md).
+
+
+## P05-F-R1 protected Print Center readers mapping (2026-12-22)
+
+P05-F-R1 adds forward migration 014 (`RL_SEARCH_DISPATCHES_V2`,
+`RL_READ_ISSUED_CATALOG_V2`, `RL_PRINT_QUEUE_LIST_V1`,
+`RL_PRINT_JOB_ATTEMPTS_V1`, `RL_LIST_PRINT_BINDINGS_V1`,
+`RL_READ_PRINT_BINDING_V2`) preserving 001-013. Application/controller/VCL and
+FireDAC integration add server-side dispatch-number search, historical product
+snapshot display, protected queue headers/aggregates/attempt reasons with
+filters/keyset pagination, explicit approved binding selection/revalidation and
+separate physical observation display. **48 new authored unit methods** raise
+inventory to **732 authored (675 unit/57 integration), zero executed**,
+preserving 684 prior methods. Isolated Firebird 5.0.4 qualification passed 97
+new014 + 9 separately counted affected regressions. Production policy remains
+disabled; Delphi/VCL/FireDAC runtime, LAN, physical printing, P05-G and P06
+remain deferred. See [P05F-R1 exit review](P05F-R1-exit-review.md).

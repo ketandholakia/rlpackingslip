@@ -17,3 +17,29 @@ in their registers; this register focuses on Print Center UI/controller risks.
 | F-RISK-10 | **Incorrect status/physical inference risk**: queue/spool state could be mistaken for physical output; live agent status unavailable. | Status model separates Submitted, Unknown, RecoveryRequired, PhysicallyConfirmed; physical confirmation only via explicit existing `RL_PRINT_OBSERVE`; observation/status UI never infers delivery from spool; missing agent heartbeat/backend shows unavailable/disabled; no hardware query from UI. |
 | F-RISK-11 | **Replacement misuse risk**: unauthorized/duplicate/incomplete reprint or clearing journal without evidence. | Replacement requires supervisor auth, explicit confirmation, category DAMAGED/MISSING evidence/reason bounds, one prior per selected label, production gate, existing service/DB prior uniqueness; journal resolution requires supervisor+evidence+exact UUID/fingerprint; no generic force reset/replay. Runtime pending. |
 | F-RISK-12 | **Protocol/format/contract drift risk** from adding P05-B observe mapping without migration. | Adapter maps existing 009 `RL_PRINT_OBSERVE` only; no SQL/table grants changed; migrations 001-013 pinned; old mocks/tests preserve methods; P05-F validator checks adapter/source and absence of direct table SQL. |
+
+
+## P05-F-R1 remediation update (2026-12-22)
+
+- **F-RISK-01 resolved in source/native SQL:** migration 014 adds protected
+  bounded queue list/attempt readers with operator/supervisor ownership,
+  aggregates, reasons, filters and keyset pagination; old implemented-list
+  CONTRACT_GAP fallback removed. Remaining live agent heartbeat/host status
+  contract gap is retained as explicit unavailable display, not fabricated.
+- **F-RISK-05 resolved for historical product fields:** immutable
+  `DISPATCH_ITEM` code/label-name snapshots exposed by catalog V2; master rename
+  does not alter output; legacy null fields display explicit unavailable while
+  stable ProductID/proof label name remain.
+- **F-RISK-10 hardened:** physical confirmation count uses explicit
+  `PRINT_OBSERVATION` only; multiple observations counted once; spool
+  `SUBMITTED` remains distinct in native and controller models.
+- **New F-RISK-13 binding discovery/staleness:** reader/controller rejects
+  revoked/stale/profile-revision/profile-hash mismatches, ignores caller
+  approval flags, never auto-selects among multiple bindings and revalidates
+  before submit/replacement; production policy remains disabled.
+- **New F-RISK-14 migration/privilege drift:** 001-013 pinned unchanged; 014
+  only read-only invoker procedures with procedure-scoped grants and
+  operator/supervisor execute; no direct table grants to roles/PUBLIC and no
+  agent-only procedure exposure; native fresh/upgrade/rollback/checksum/
+  grant/denial checks passed.
+- Runtime/visual/FireDAC/hardware risks remain deferred as documented.

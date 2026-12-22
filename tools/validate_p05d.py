@@ -25,8 +25,12 @@ for n, row in enumerate(r1['migrations'], 1):
     p = row['active_file']
     assert Path(p).name.startswith(f'{n:03}_')
     assert digest(p) == row['active_sha256'], p
-assert sorted(p.name for p in (root / 'database').glob('0[0-9][0-9]_*.sql')
-              if not p.name.startswith('000_')) == [Path(r['active_file']).name for r in r1['migrations']]
+r14 = json.loads(read('database/baseline-p05f-r1.json'))
+assert len(r14['migrations']) == 14 and r14['migrations'][:13] == r1['migrations']
+files = sorted(p.name for p in (root / 'database').glob('0[0-9][0-9]_*.sql')
+               if not p.name.startswith('000_'))
+assert files[:13] == [Path(r['active_file']).name for r in r1['migrations']]
+assert files[13] == '014_protected_print_center_readers.sql'
 
 # Required P05-D evidence and architecture decision record.
 required = [
@@ -177,7 +181,7 @@ for file in expected:
     assert file in dpr_tests, file
 for fixture, _ in expected.values():
     assert f'RegisterTestFixture({fixture})' in dpr_tests, fixture
-assert 'Results.PassCount <> 627' in dpr_tests
+assert 'Results.PassCount <> 675' in dpr_tests
 for name in ('RL.AgentTestDoubles in', 'RL.PrintAgentRuntime in',
              'RL.PrintAgentQueueContract in'):
     assert name in dpr_tests, name
@@ -187,7 +191,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (627, 57, 684), (unit, integration, total)
+assert (unit, integration, total) == (675, 57, 732), (unit, integration, total)
 # All test DPR source references resolve.
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))

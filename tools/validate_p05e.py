@@ -27,7 +27,9 @@ assert r1['migrations'][-1]['active_sha256'] == '4874e56bd790fff8a177c5b0c8e050d
 for n, row in enumerate(r1['migrations'], 1):
     assert Path(row['active_file']).name.startswith(f'{n:03}_')
     assert digest(row['active_file']) == row['active_sha256']
-assert not list((root / 'database').glob('014_*.sql'))
+r14 = json.loads(read('database/baseline-p05f-r1.json'))
+assert len(r14['migrations']) == 14 and r14['migrations'][:13] == r1['migrations']
+assert digest('database/014_protected_print_center_readers.sql') == r14['migrations'][-1]['active_sha256']
 
 # Application model units exist and contain required P05-E contracts.
 profile = read('src/application/RL.PrinterProfile.pas')
@@ -187,14 +189,14 @@ for unit_ref in ('RL.PrinterProfile in', 'RL.PrinterPlatform in', 'RL.PrinterFai
                  'RL.WindowsPrintBackend in', 'RL.WindowsPrintApi in',
                  'RL.FakeWindowsPrintApi in', 'RL.WindowsPrinterTestFixtures in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 627' in foundation
+assert 'Results.PassCount <> 675' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (627, 57, 684), (unit, integration, total)
+assert (unit, integration, total) == (675, 57, 732), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

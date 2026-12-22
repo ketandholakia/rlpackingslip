@@ -11,6 +11,7 @@ uses
   RL.PrintCenterQueue in '..\application\RL.PrintCenterQueue.pas',
   RL.PrintCenterController in '..\application\RL.PrintCenterController.pas',
   RL.FireDACPrintRequests in '..\infrastructure\RL.FireDACPrintRequests.pas',
+  RL.FireDACPrintCenterReaders in '..\infrastructure\RL.FireDACPrintCenterReaders.pas',
   RL.PrintRequestJournalFile in '..\infrastructure\RL.PrintRequestJournalFile.pas',
   System.Classes,
   System.SysUtils,
@@ -91,6 +92,7 @@ var
   Binding: TPrintCenterApprovedBinding;
   Controller: TPrintCenterController;
   QueueReader: IPrintCenterQueueReader;
+  BindingReader: IPrintCenterBindingReader;
   QueueController: TPrintCenterQueueController;
   PrintCenterForm: TPrintCenterForm;
   OwnedByForm: Boolean;
@@ -103,6 +105,7 @@ begin
   Service := nil;
   Controller := nil;
   QueueReader := nil;
+  BindingReader := nil;
   QueueController := nil;
   PrintCenterForm := nil;
   OwnedByForm := False;
@@ -120,9 +123,11 @@ begin
     Auth := PrintCenterAuthorizationForRole(Profile.RoleName);
     Policy := DefaultPrintCenterProductionPolicy;
     Binding := Default(TPrintCenterApprovedBinding);
-    Controller := TPrintCenterController.Create(Workflow, Catalog, Service, Auth, Policy);
+    BindingReader := CreateFireDACPrintCenterBindingReader(Profile, TWindowsCredentialProvider.Create);
+    Controller := TPrintCenterController.Create(Workflow, Catalog, Service, Auth, Policy, BindingReader);
     Controller.SetApprovedBinding(Binding);
-    QueueReader := TPrintCenterProtectedQueueReader.Create(Service);
+    QueueReader := TPrintCenterProtectedQueueReader.Create(
+      CreateFireDACPrintCenterQueueRepository(Profile, TWindowsCredentialProvider.Create));
     QueueController := TPrintCenterQueueController.Create(Service, QueueReader, Auth);
     PrintCenterForm := TPrintCenterForm.Create(Application);
     PrintCenterForm.Configure(Controller, QueueController);

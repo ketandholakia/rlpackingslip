@@ -76,6 +76,9 @@ uses
   RL.PrintCenterSelectionTests in 'RL.PrintCenterSelectionTests.pas',
   RL.PrintCenterPreviewTests in 'RL.PrintCenterPreviewTests.pas',
   RL.PrintCenterQueueRecoveryTests in 'RL.PrintCenterQueueRecoveryTests.pas',
+  RL.PrintCenterQueueReaderTests in 'RL.PrintCenterQueueReaderTests.pas',
+  RL.PrintCenterSearchProductTests in 'RL.PrintCenterSearchProductTests.pas',
+  RL.PrintCenterBindingTests in 'RL.PrintCenterBindingTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -150,13 +153,16 @@ begin
     TDUnitX.RegisterTestFixture(TPrintCenterSelectionTests);
     TDUnitX.RegisterTestFixture(TPrintCenterPreviewTests);
     TDUnitX.RegisterTestFixture(TPrintCenterQueueRecoveryTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterQueueReaderTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterSearchProductTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterBindingTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 627) then
+    if not Results.AllPassed or (Results.PassCount <> 675) then
       ExitCode := 1;
   except
     on E: Exception do

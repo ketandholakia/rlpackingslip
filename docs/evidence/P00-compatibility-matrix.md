@@ -186,3 +186,20 @@ with `qekContractGap` before mutation. Production `--agent` has no Windows backe
 92 new unit methods = 448 authored total (391 unit/57 integration), all
 unexecuted; no new migration/native/physical execution. Details:
 `P05D-exit-review.md` and `P05D-queue-adapter-mapping.md`.
+
+
+## P05-F-R1 protected Print Center readers (2026-12-22)
+
+Forward migration **014** (`database/014_protected_print_center_readers.sql`,
+SHA-256 `b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433`)
+adds six read-only invoker readers with operator/supervisor execute only and
+procedure-scoped grants; migrations 001-013 remain byte-identical. It adds
+bounded queue job/attempt headers+aggregates+reasons, server-side dispatch
+number search, immutable issued product code/name snapshots, and approved
+binding discovery with revocation/profile-hash/profile-revision validation.
+Isolated Firebird 5.0.4: fresh 001-014 and genuine 013->014 upgrade/rollback/
+injected-failure PASS; 97 new014 outcomes + 9 separate P05-B/P05-D regressions
+PASS; cleanup verified. Delphi inventory **732 authored (675 unit/57
+integration), zero executed**; Delphi/VCL/FireDAC runtime, visual/DPI, LAN and
+physical TSC TTP-384MT/USB printing remain deferred; production disabled.
+Details: `P05F-R1-exit-review.md`, `P05F-R1-native-qualification.md`.

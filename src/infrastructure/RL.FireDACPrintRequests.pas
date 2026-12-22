@@ -131,7 +131,7 @@ begin
    var Q:TFDQuery; R:TIssuedLabelRow; Line,Box,Count:Integer;
    begin
     Line:=0; Box:=0;
-    Q:=Query(DB,'select * from RL_READ_ISSUED_CATALOG_V1(:P_UUID,:P_ITEM,:P_PRODUCT,:P_AFTER_LINE,:P_AFTER_BOX)');
+    Q:=Query(DB,'select * from RL_READ_ISSUED_CATALOG_V2(:P_UUID,:P_ITEM,:P_PRODUCT,:P_AFTER_LINE,:P_AFTER_BOX)');
     try
      repeat
       Q.Close; Q.ParamByName('P_UUID').AsString:=UUIDText(Dispatch);
@@ -153,6 +153,13 @@ begin
        R.DispatchNumber:=Q.FieldByName('DISPATCH_NUMBER').AsWideString; R.State:=Trim(Q.FieldByName('DISPATCH_STATE').AsString);
        R.PrintEligible:=Q.FieldByName('PRINT_ELIGIBLE').AsInteger=1;
        R.HasPrintHistory:=Q.FieldByName('HAS_PRINT_HISTORY').AsInteger=1;
+       if not Q.FieldByName('PRODUCT_CODE_SNAPSHOT').IsNull then
+        R.ProductCodeSnapshot:=Q.FieldByName('PRODUCT_CODE_SNAPSHOT').AsWideString;
+       if not Q.FieldByName('LABEL_NAME_SNAPSHOT').IsNull then
+        R.LabelNameSnapshot:=Q.FieldByName('LABEL_NAME_SNAPSHOT').AsWideString;
+       if not Q.FieldByName('UNIT_NAME_SNAPSHOT').IsNull then
+        R.UnitNameSnapshot:=Q.FieldByName('UNIT_NAME_SNAPSHOT').AsWideString;
+       R.HasHistoricalProduct:=Q.FieldByName('HISTORICAL_PRODUCT_CAPTURED').AsInteger=1;
        PrintRequire((R.LineNumber>Line) or ((R.LineNumber=Line) and (R.BoxNumber>Box)),poValidationFailed);
        Rows.Add(R); Line:=R.LineNumber; Box:=R.BoxNumber; Inc(Count); Q.Next;
       end;

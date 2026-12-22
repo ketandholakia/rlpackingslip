@@ -15,11 +15,20 @@ type
     function ReadJobDetail(JobID, AfterAttempt: Int64): TPrintCenterQueueDetail;
   end;
 
+  IPrintCenterQueueRepository = interface
+    ['{D4E7B89A-53A2-4A0F-9B1E-2F2C6D7E8A90}']
+    function ListJobs(const Filter: TPrintCenterQueueFilter): TPrintCenterQueuePage;
+    function ReadJobDetail(JobID, AfterAttempt, MaxRows: Integer):
+      TPrintCenterQueueDetail;
+  end;
+
   TPrintCenterProtectedQueueReader = class(TInterfacedObject, IPrintCenterQueueReader)
   private
-    FRequests: TPrintRequestService;
+    FRepository: IPrintCenterQueueRepository;
+    function ValidateFilter(const Filter: TPrintCenterQueueFilter):
+      TPrintCenterQueueOutcome;
   public
-    constructor Create(const Requests: TPrintRequestService);
+    constructor Create(const Repository: IPrintCenterQueueRepository);
     function ListJobs(const Filter: TPrintCenterQueueFilter): TPrintCenterQueuePage;
     function ReadJobDetail(JobID, AfterAttempt: Int64): TPrintCenterQueueDetail;
   end;
@@ -40,6 +49,7 @@ type
     constructor Create(const Requests: TPrintRequestService;
       const Reader: IPrintCenterQueueReader;
       const Auth: TPrintCenterAuthorization);
+    procedure ApplyAuthorization(const Auth: TPrintCenterAuthorization);
     function BeginRequest: Int64;
     procedure CancelRequests;
     function IsCurrentRequest(Token: Int64): Boolean;
@@ -70,14 +80,12 @@ uses
   RL.PrintQueue;
 
 const
-  QueueListGapDetail =
-    'Protected queue contract gap: RL_PRINT_STATUS requires a known job identity ' +
-    '(P_JOB) and returns attempt rows only; no operator/supervisor job-index ' +
-    'procedure exposes dispatch number, customer, requesting operator, request ' +
-    'timestamp or job aggregate counts. No direct table access or fabricated rows ' +
-    'are used.';
-  AttemptReasonGap =
-    'Unavailable: protected RL_PRINT_STATUS does not expose attempt error/reason text.';
+  QueueUnavailableDetail =
+    'Protected queue reader is unavailable; No direct table access or fabricated rows are used.';
+  AgentStatusGapDetail =
+    'Live agent status contract gap: protected operator/supervisor readers do not expose live ' +
+    'agent heartbeat, designated host, queue gate summary or live printer qualification status; ' +
+    'no online/Ready state is fabricated.';
 
 function ValidReasonText(const Value: string): Boolean;
 begin
@@ -85,134 +93,150 @@ begin
     (Pos(#9, Value) = 0) and (Pos(#10, Value) = 0) and (Pos(#13, Value) = 0);
 end;
 
-function ContainsLabel(const Labels: TArray<Int64>; LabelID: Int64): Boolean;
-var
-  I: Integer;
-begin
-  for I := 0 to High(Labels) do
-    if Labels[I] = LabelID then Exit(True);
-  Result := False;
-end;
-
 constructor TPrintCenterProtectedQueueReader.Create(
-  const Requests: TPrintRequestService);
+  const Repository: IPrintCenterQueueRepository);
 begin
   inherited Create;
-  FRequests := Requests;
+  FRepository := Repository;
+end;
+
+function TPrintCenterProtectedQueueReader.ValidateFilter(
+  const Filter: TPrintCenterQueueFilter): TPrintCenterQueueOutcome;
+begin
+  Result := pqoValidationFailed;
+  if (Filter.JobID < 0) or (Filter.AfterID < 0) then Exit;
+  if (Length(Filter.DispatchNumber) > 60) or (Length(Filter.RequestUUID) > 36) or
+     (Length(Filter.CustomerName) > 250) or (Length(Filter.Requester) > 80) or
+     (Length(Filter.Status) > 24) then Exit;
+  if (Filter.Status <> '') and (Filter.Status <> 'PREPARED') and
+     (Filter.Status <> 'PROCESSING') and (Filter.Status <> 'SUBMITTED') and
+     (Filter.Status <> 'FAILED_SAFE') and (Filter.Status <> 'UNKNOWN') and
+     (Filter.Status <> 'CANCELLED') and (Filter.Status <> 'PHYSICALLY_CONFIRMED') and
+     (Filter.Status <> 'RECOVERY_REQUIRED') then Exit;
+  if Filter.HasFromDate and Filter.HasToDate and (Filter.FromDate > Filter.ToDate) then Exit;
+  if (Filter.MaxRows <> 0) and ((Filter.MaxRows < 1) or
+     (Filter.MaxRows > PrintCenterMaxQueueRows)) then Exit;
+  if Filter.RequestUUID <> '' then
+  begin
+    if (Length(Filter.RequestUUID) <> 36) or (Filter.RequestUUID[9] <> '-') or
+       (Filter.RequestUUID[14] <> '-') or (Filter.RequestUUID[19] <> '-') or
+       (Filter.RequestUUID[24] <> '-') then Exit;
+  end;
+  Result := pqoSuccess;
 end;
 
 function TPrintCenterProtectedQueueReader.ListJobs(
   const Filter: TPrintCenterQueueFilter): TPrintCenterQueuePage;
+var
+  Effective: TPrintCenterQueueFilter;
+  Validation: TPrintCenterQueueOutcome;
+  I: Integer;
 begin
   Result := Default(TPrintCenterQueuePage);
-  Result.Outcome := pqoContractGap;
-  Result.Detail := QueueListGapDetail;
-  Result.ContractGapDetail := QueueListGapDetail;
-  SetLength(Result.Jobs, 0);
-  Result.HasMore := False;
-  Result.NextCursor := 0;
+  if FRepository = nil then
+  begin
+    Result.Outcome := pqoContractGap;
+    Result.Detail := QueueUnavailableDetail;
+    Result.ContractGapDetail := QueueUnavailableDetail;
+    Exit;
+  end;
+  Effective := Filter;
+  if Effective.MaxRows = 0 then Effective.MaxRows := PrintCenterMaxQueueRows;
+  Validation := ValidateFilter(Effective);
+  if Validation <> pqoSuccess then
+  begin
+    Result.Outcome := Validation;
+    Result.Detail := 'Queue filter is invalid or exceeds its bounded limits.';
+    Exit;
+  end;
+  Result := FRepository.ListJobs(Effective);
+  if Result.Outcome <> pqoSuccess then
+  begin
+    if Result.Detail = '' then
+      Result.Detail := 'Queue list returned ' + PrintCenterQueueOutcomeCode(Result.Outcome) + '.';
+    Exit;
+  end;
+  if Length(Result.Jobs) > Effective.MaxRows then
+  begin
+    Result.Outcome := pqoContractGap;
+    Result.Detail := 'Protected queue reader returned an oversized page.';
+    SetLength(Result.Jobs, 0);
+    Exit;
+  end;
+  for I := 0 to High(Result.Jobs) do
+    if (Result.Jobs[I].JobID <= 0) or
+       ((I > 0) and (Result.Jobs[I].JobID >= Result.Jobs[I - 1].JobID)) then
+    begin
+      Result.Outcome := pqoContractGap;
+      Result.Detail := 'Protected queue reader returned inconsistent identities or ordering.';
+      SetLength(Result.Jobs, 0);
+      Exit;
+    end;
+  if Length(Result.Jobs) > 0 then
+  begin
+    Result.NextCursor := Result.Jobs[High(Result.Jobs)].JobID;
+    if not Result.HasMore and (Length(Result.Jobs) >= Effective.MaxRows) then
+      Result.HasMore := True;
+  end
+  else
+  begin
+    Result.NextCursor := 0;
+    Result.HasMore := False;
+  end;
+  Result.Detail := Format('Loaded %d protected queue row(s); spool submission is not physical confirmation.',
+    [Length(Result.Jobs)]);
 end;
 
 function TPrintCenterProtectedQueueReader.ReadJobDetail(JobID,
   AfterAttempt: Int64): TPrintCenterQueueDetail;
 var
-  Rows: TArray<TPrintCopyStatus>;
-  Outcome: TPrintOutcome;
   I: Integer;
-  Row: TPrintCopyStatus;
-  Attempt: TPrintCenterQueueAttempt;
-  SeenLabels: TArray<Int64>;
 begin
   Result := Default(TPrintCenterQueueDetail);
-  if (FRequests = nil) or (JobID <= 0) or (AfterAttempt < 0) then
+  if FRepository = nil then
+  begin
+    Result.Outcome := pqoContractGap;
+    Result.Detail := QueueUnavailableDetail;
+    Result.ContractGapDetail := QueueUnavailableDetail;
+    Exit;
+  end;
+  if (JobID <= 0) or (AfterAttempt < 0) then
   begin
     Result.Outcome := pqoValidationFailed;
     Result.Detail := 'A positive job identity and nonnegative attempt cursor are required.';
-    Result.ContractGapDetail := QueueListGapDetail;
     Exit;
   end;
-  Outcome := FRequests.RequestStatus(JobID, AfterAttempt, Rows);
-  if Outcome <> poSuccess then
+  Result := FRepository.ReadJobDetail(JobID, AfterAttempt, PrintCenterMaxQueueRows);
+  if Result.Outcome <> pqoSuccess then
   begin
-    case Outcome of
-      poValidationFailed: Result.Outcome := pqoValidationFailed;
-      poPermissionDenied: Result.Outcome := pqoPermissionDenied;
-      poRecoveryRequired, poTransactionConflict: Result.Outcome := pqoRecoveryRequired;
-    else
-      Result.Outcome := pqoDatabaseUnavailable;
-    end;
-    Result.Detail := 'Known-job status reader returned ' + PrintCenterOutcomeCode(
-      PrintOutcomeToCenterOutcome(Outcome)) + '.';
-    Result.ContractGapDetail := QueueListGapDetail;
+    if Result.Detail = '' then
+      Result.Detail := 'Queue detail returned ' + PrintCenterQueueOutcomeCode(Result.Outcome) + '.';
     Exit;
   end;
-  Result.Job := Default(TPrintCenterQueueJob);
-  Result.Job.JobID := JobID;
-  Result.Job.Known := False;
-  Result.Job.MetadataUnavailable := True;
-  Result.Job.ContractGapDetail := QueueListGapDetail;
-  Result.ContractGapDetail := QueueListGapDetail;
-  Result.Detail := 'Known-job attempt rows read through protected RL_PRINT_STATUS; ' +
-    'job header metadata remains unavailable.';
-  SetLength(SeenLabels, 0);
-  for I := 0 to High(Rows) do
+  if Length(Result.Attempts) > PrintCenterMaxQueueRows then
   begin
-    Row := Rows[I];
-    Attempt := Default(TPrintCenterQueueAttempt);
-    Attempt.AttemptID := Row.AttemptID;
-    Attempt.JobID := Row.JobID;
-    Attempt.LabelID := Row.LabelID;
-    Attempt.PriorID := Row.PriorID;
-    Attempt.CopyNumber := Row.CopyNumber;
-    Attempt.Outcome := Row.Outcome;
-    Attempt.Disposition := Row.Disposition;
-    Attempt.OnHold := Row.OnHold;
-    Attempt.UpdatedUTC := Row.UpdatedUTC;
-    Attempt.Status := QueueStatusFromCopyStatus(Row);
-    Attempt.ErrorReasonKnown := False;
-    Attempt.ErrorReason := AttemptReasonGap;
-    if Length(Result.Attempts) = 0 then
-      Result.Job.OnHold := Row.OnHold;
-    SetLength(Result.Attempts, Length(Result.Attempts) + 1);
-    Result.Attempts[High(Result.Attempts)] := Attempt;
-    if Attempt.LabelID > 0 then
+    Result.Outcome := pqoContractGap;
+    Result.Detail := 'Protected job detail returned an oversized attempt page.';
+    SetLength(Result.Attempts, 0);
+    Exit;
+  end;
+  for I := 0 to High(Result.Attempts) do
+    if (Result.Attempts[I].AttemptID <= 0) or
+       ((I > 0) and (Result.Attempts[I].AttemptID <= Result.Attempts[I - 1].AttemptID)) then
     begin
-      if not ContainsLabel(SeenLabels, Attempt.LabelID) then
-      begin
-        SetLength(SeenLabels, Length(SeenLabels) + 1);
-        SeenLabels[High(SeenLabels)] := Attempt.LabelID;
-      end;
+      Result.Outcome := pqoContractGap;
+      Result.Detail := 'Protected job detail returned inconsistent attempt identities or ordering.';
+      SetLength(Result.Attempts, 0);
+      Exit;
     end;
-    Inc(Result.Job.CopyCount);
-    case Attempt.Status of
-      pcsSubmitted: Inc(Result.Job.SubmittedCount);
-      pcsPhysicallyConfirmed:
-        begin
-          Inc(Result.Job.SubmittedCount);
-          Inc(Result.Job.ConfirmedPhysicalCount);
-        end;
-      pcsFailedSafe: Inc(Result.Job.FailedSafeCount);
-      pcsCancelled: Inc(Result.Job.CancelledCount);
-      pcsUnknown: Inc(Result.Job.UnknownCount);
-      pcsRecoveryRequired:
-        begin
-          Inc(Result.Job.UnknownCount);
-          Result.Job.RecoveryRequired := True;
-        end;
-      pcsPrepared, pcsProcessing: Inc(Result.Job.PendingCount);
-    end;
+  if Result.Detail = '' then
+  begin
+    if Result.Job.Known then
+      Result.Detail := Format('Loaded job %d with %d attempt row(s).',
+        [Result.Job.JobID, Length(Result.Attempts)])
+    else
+      Result.Detail := 'Job not found or not visible to this account.';
   end;
-  Result.Job.LabelCount := Length(SeenLabels);
-  if Length(Result.Attempts) > 0 then
-    Result.Job.QueueName := Result.Attempts[0].QueueName;
-  if Result.Job.RecoveryRequired then Result.Job.CurrentStatus := QueueStatusLabel(pcsRecoveryRequired)
-  else if Result.Job.UnknownCount > 0 then Result.Job.CurrentStatus := QueueStatusLabel(pcsUnknown)
-  else if Result.Job.FailedSafeCount > 0 then Result.Job.CurrentStatus := QueueStatusLabel(pcsFailedSafe)
-  else if Result.Job.PendingCount > 0 then Result.Job.CurrentStatus := 'Pending'
-  else if Result.Job.SubmittedCount > 0 then Result.Job.CurrentStatus := QueueStatusLabel(pcsSubmitted)
-  else if Result.Job.CancelledCount > 0 then Result.Job.CurrentStatus := QueueStatusLabel(pcsCancelled)
-  else Result.Job.CurrentStatus := 'No attempts visible';
-  Result.Outcome := pqoSuccess;
 end;
 
 function TPrintCenterQueueController.MapOutcome(Outcome: TPrintOutcome):
@@ -243,6 +267,12 @@ begin
   FGeneration := 0;
   FRefreshing := False;
   FActing := False;
+end;
+
+procedure TPrintCenterQueueController.ApplyAuthorization(
+  const Auth: TPrintCenterAuthorization);
+begin
+  FAuth := Auth;
 end;
 
 function TPrintCenterQueueController.BeginRequest: Int64;
@@ -305,8 +335,8 @@ begin
   if FReader = nil then
   begin
     Result.Outcome := pqoContractGap;
-    Result.ContractGapDetail := QueueListGapDetail;
-    Result.Detail := QueueListGapDetail;
+    Result.ContractGapDetail := QueueUnavailableDetail;
+    Result.Detail := QueueUnavailableDetail;
     Exit;
   end;
   FRefreshing := True;
@@ -335,8 +365,8 @@ begin
   if FReader = nil then
   begin
     Result.Outcome := pqoContractGap;
-    Result.ContractGapDetail := QueueListGapDetail;
-    Result.Detail := QueueListGapDetail;
+    Result.ContractGapDetail := QueueUnavailableDetail;
+    Result.Detail := QueueUnavailableDetail;
     Exit;
   end;
   FRefreshing := True;
@@ -521,7 +551,7 @@ function TPrintCenterQueueController.BuildAgentStatus(
   RecoveryRequiredKnown, RecoveryRequired: Boolean): TPrintCenterAgentStatus;
 begin
   Result := BuildPrintCenterAgentStatus(Binding, Policy, QueueHoldKnown, QueueHeld,
-    RecoveryRequiredKnown, RecoveryRequired, QueueListGapDetail);
+    RecoveryRequiredKnown, RecoveryRequired, AgentStatusGapDetail);
 end;
 
 end.

@@ -898,13 +898,14 @@ begin
       try
         Query.Connection := Connection;
         Query.FetchOptions.Mode := fmOnDemand;
-        Query.SQL.Text := 'select * from RL_SEARCH_DISPATCHES(:P_FROM_DATE,:P_TO_DATE,:P_CUSTOMER,:P_PO,' +
-          ':P_PRODUCT,:P_STATE,:P_BEFORE_ID,:P_UUID)';
+        Query.SQL.Text := 'select * from RL_SEARCH_DISPATCHES_V2(:P_FROM_DATE,:P_TO_DATE,:P_CUSTOMER,:P_PO,' +
+          ':P_PRODUCT,:P_STATE,:P_BEFORE_ID,:P_UUID,:P_DISPATCH_NO)';
         BindDate(Query.ParamByName('P_FROM_DATE'), Prepared.HasFromDate, Prepared.FromDate);
         BindDate(Query.ParamByName('P_TO_DATE'), Prepared.HasToDate, Prepared.ToDate);
         Query.ParamByName('P_CUSTOMER').AsWideString := Prepared.Customer;
         Query.ParamByName('P_PO').AsWideString := Prepared.PONumber;
         Query.ParamByName('P_PRODUCT').AsWideString := Prepared.Product;
+        Query.ParamByName('P_DISPATCH_NO').AsWideString := Prepared.DispatchNumber;
         Query.ParamByName('P_STATE').AsString := DispatchStateCode(Prepared.State);
         Query.ParamByName('P_BEFORE_ID').AsLargeInt := Prepared.BeforeID;
         if IsEqualGUID(Prepared.ExactUUID, TGUID.Empty) then Query.ParamByName('P_UUID').AsString := ''

@@ -100,3 +100,19 @@ Capture toolchain version/path, Windows build, Firebird server/client and alias 
 | 14 | I01, I07 and L01 |
 | 15 | U03, I04, L02 and H01 |
 | 16 | U03, I01 and I07 |
+
+
+## P05-F-R1 protected readers test mapping (2026-12-22)
+
+P05-F-R1 adds **48 authored unit test methods** across queue reader/validation/
+controller (18), server dispatch search/historical product display (12) and
+approved binding discovery/revocation/role/revalidation (18), preserving prior
+684 -> **732 authored (675 unit/57 integration), zero Delphi executed**. Isolated
+native Firebird 5.0.4 qualification passed **97 new014 outcomes + 9 separately
+counted P05-B/P05-D regressions**, including fresh 001-014, genuine 013->014
+upgrade/rollback/failure, grants/denials, cross-user isolation, queue
+aggregates/observations/replacements/pagination, beyond-first-page dispatch
+search, master-rename historical snapshots, revoked/stale bindings and
+concurrent insertion visibility. Delphi/VCL/FireDAC and physical acceptance
+remain deferred. See [P05F-R1 test matrix](P05F-R1-test-matrix.md) and
+[P05F-R1 native qualification](P05F-R1-native-qualification.md).

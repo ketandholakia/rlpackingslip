@@ -22,7 +22,7 @@ uses
 
 type
   TPrintCenterAsyncKind = (pcakNone, pcakSearch, pcakDispatch, pcakPreview,
-    pcakQueue, pcakQueueDetail, pcakSubmit, pcakRecovery);
+    pcakQueue, pcakQueueDetail, pcakBindings, pcakSubmit, pcakRecovery);
 
   TPrintCenterConfirmForm = class(TForm)
   private
@@ -40,6 +40,7 @@ type
     FAuth: TPrintCenterAuthorization;
     FPolicy: TPrintCenterProductionPolicy;
     FBinding: TPrintCenterApprovedBinding;
+    FBindingHashes: TArray<string>;
     FWorker: TThread;
     FTimer: TTimer;
     FComplete: TProc;
@@ -81,11 +82,15 @@ type
     SummaryLabel, WarningsLabel, StatusLabel: TLabel;
     CopiesEdit: TEdit;
     SetCopiesButton, ConfirmCopiesButton, PrintSelectedButton: TButton;
+    BindingCombo: TComboBox;
+    BindingRefreshButton: TButton;
+    BindingInfoLabel: TLabel;
     QueueFilterPanel: TPanel;
-    QueueJobEdit, QueueDispatchEdit, QueueCustomerEdit: TEdit;
+    QueueJobEdit, QueueDispatchEdit, QueueRequestEdit, QueueCustomerEdit, QueueRequesterEdit: TEdit;
+    QueueFromEdit, QueueToEdit: TEdit;
     QueueStatusCombo: TComboBox;
-    QueueIncludeHistoryCheck: TCheckBox;
-    QueueRefreshButton, QueueLookupButton: TButton;
+    QueueIncludeHistoryCheck, QueueRecoveryCheck: TCheckBox;
+    QueueRefreshButton, QueueNextPageButton, QueueLookupButton: TButton;
     QueueGrid, AttemptGrid: TStringGrid;
     QueueGapLabel, QueueDetailLabel: TLabel;
     RecoveryPanel: TPanel;
@@ -116,6 +121,8 @@ type
     procedure UpdateSummary;
     procedure UpdateQueueGrid;
     procedure UpdateQueueDetail;
+    procedure UpdateBindingDisplay;
+    function ReadQueueFilter(out Filter: TPrintCenterQueueFilter): Boolean;
     procedure RefreshQueueFromControls;
     procedure ShowStatus(const Text: string);
     procedure SearchClick(Sender: TObject);
@@ -136,7 +143,10 @@ type
     procedure SetCopiesClick(Sender: TObject);
     procedure ConfirmCopiesClick(Sender: TObject);
     procedure PrintSelectedClick(Sender: TObject);
+    procedure BindingRefreshClick(Sender: TObject);
+    procedure BindingChanged(Sender: TObject);
     procedure QueueRefreshClick(Sender: TObject);
+    procedure QueueNextPageClick(Sender: TObject);
     procedure QueueLookupClick(Sender: TObject);
     procedure QueueActionClick(Sender: TObject);
     procedure PrepareReplacementClick(Sender: TObject);
@@ -160,22 +170,6 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   RL.DispatchWorkflow;
-
-function FilterDispatchRowsByNumber(const Rows: TArray<TDispatchListRow>;
-  const Number: string): TArray<TDispatchListRow>;
-var
-  I, Count: Integer;
-begin
-  SetLength(Result, Length(Rows));
-  Count := 0;
-  for I := 0 to High(Rows) do
-    if SameText(Trim(Rows[I].DispatchNumber), Number) then
-    begin
-      Result[Count] := Rows[I];
-      Inc(Count);
-    end;
-  SetLength(Result, Count);
-end;
 
 constructor TPrintCenterConfirmForm.CreateForConfirmation(AOwner: TComponent;
   const Confirmation: TPrintCenterConfirmation);
@@ -353,7 +347,7 @@ begin
   DispatchFilterPanel := TPanel.Create(PrintTab);
   DispatchFilterPanel.Parent := PrintTab;
   DispatchFilterPanel.Align := alTop;
-  DispatchFilterPanel.Height := DpiValue(146);
+  DispatchFilterPanel.Height := DpiValue(184);
   DispatchFilterPanel.BevelOuter := bvNone;
   FilterLabel := AddLabel(DispatchFilterPanel, 'Dispatch no.', 8, 4, 110, 18);
   DispatchNumberEdit := AddEdit(DispatchFilterPanel, 8, 22, 110);
@@ -393,9 +387,20 @@ begin
   SearchButton.Default := False;
   HistoryButton := AddButton(DispatchFilterPanel, '&Historical page', 580, 56, 126, HistoryClick);
   OpenDispatchButton := AddButton(DispatchFilterPanel, '&Load selected', 714, 56, 116, OpenDispatchClick);
+  FilterLabel := AddLabel(DispatchFilterPanel, 'Approved printer binding (explicit selection; protected discovery)', 8, 88, 500, 18);
+  BindingCombo := TComboBox.Create(Self);
+  BindingCombo.Parent := DispatchFilterPanel;
+  BindingCombo.Style := csDropDownList;
+  BindingCombo.Items.Add('Select approved binding (explicit)');
+  BindingCombo.ItemIndex := 0;
+  BindingCombo.SetBounds(DpiValue(8), DpiValue(106), DpiValue(520), DpiValue(26));
+  BindingCombo.OnChange := BindingChanged;
+  FilterLabel.FocusControl := BindingCombo;
+  BindingRefreshButton := AddButton(DispatchFilterPanel, '&Discover bindings', 536, 104, 142, BindingRefreshClick);
+  BindingInfoLabel := AddLabel(DispatchFilterPanel, 'No binding selected; production printing disabled.', 688, 106, 560, 20);
   DispatchList := TListView.Create(Self);
   DispatchList.Parent := DispatchFilterPanel;
-  DispatchList.SetBounds(DpiValue(8), DpiValue(86), DpiValue(1000), DpiValue(54));
+  DispatchList.SetBounds(DpiValue(8), DpiValue(136), DpiValue(1100), DpiValue(44));
   DispatchList.Align := alBottom;
   DispatchList.ViewStyle := vsReport;
   DispatchList.ReadOnly := True;
@@ -531,16 +536,26 @@ begin
   QueueFilterPanel := TPanel.Create(QueueTab);
   QueueFilterPanel.Parent := QueueTab;
   QueueFilterPanel.Align := alTop;
-  QueueFilterPanel.Height := DpiValue(110);
+  QueueFilterPanel.Height := DpiValue(154);
   QueueFilterPanel.BevelOuter := bvNone;
-  FilterLabel := AddLabel(QueueFilterPanel, 'Known job ID', 8, 4, 100, 18);
+  FilterLabel := AddLabel(QueueFilterPanel, 'Known job ID', 8, 4, 90, 18);
   QueueJobEdit := AddEdit(QueueFilterPanel, 8, 22, 90);
   FilterLabel.FocusControl := QueueJobEdit;
   FilterLabel := AddLabel(QueueFilterPanel, 'Dispatch no.', 106, 4, 120, 18);
   QueueDispatchEdit := AddEdit(QueueFilterPanel, 106, 22, 120);
-  FilterLabel := AddLabel(QueueFilterPanel, 'Customer', 234, 4, 140, 18);
-  QueueCustomerEdit := AddEdit(QueueFilterPanel, 234, 22, 140);
-  FilterLabel := AddLabel(QueueFilterPanel, 'Status', 382, 4, 130, 18);
+  FilterLabel.FocusControl := QueueDispatchEdit;
+  FilterLabel := AddLabel(QueueFilterPanel, 'Request UUID', 234, 4, 200, 18);
+  QueueRequestEdit := AddEdit(QueueFilterPanel, 234, 22, 220);
+  QueueRequestEdit.MaxLength := 36;
+  FilterLabel.FocusControl := QueueRequestEdit;
+  FilterLabel := AddLabel(QueueFilterPanel, 'Customer', 462, 4, 130, 18);
+  QueueCustomerEdit := AddEdit(QueueFilterPanel, 462, 22, 150);
+  FilterLabel.FocusControl := QueueCustomerEdit;
+  FilterLabel := AddLabel(QueueFilterPanel, 'Requester', 620, 4, 110, 18);
+  QueueRequesterEdit := AddEdit(QueueFilterPanel, 620, 22, 140);
+  QueueRequesterEdit.MaxLength := 80;
+  FilterLabel.FocusControl := QueueRequesterEdit;
+  FilterLabel := AddLabel(QueueFilterPanel, 'Queue state', 768, 4, 130, 18);
   QueueStatusCombo := TComboBox.Create(Self);
   QueueStatusCombo.Parent := QueueFilterPanel;
   QueueStatusCombo.Style := csDropDownList;
@@ -554,53 +569,80 @@ begin
   QueueStatusCombo.Items.Add('Physically confirmed');
   QueueStatusCombo.Items.Add('Recovery required');
   QueueStatusCombo.ItemIndex := 0;
-  QueueStatusCombo.SetBounds(DpiValue(382), DpiValue(22), DpiValue(150), DpiValue(26));
+  QueueStatusCombo.SetBounds(DpiValue(768), DpiValue(22), DpiValue(150), DpiValue(26));
+  QueueRefreshButton := AddButton(QueueFilterPanel, '&Refresh queue', 926, 20, 112, QueueRefreshClick);
+  QueueLookupButton := AddButton(QueueFilterPanel, '&Lookup job', 1046, 20, 112, QueueLookupClick);
+  FilterLabel := AddLabel(QueueFilterPanel, 'From date', 8, 56, 110, 18);
+  QueueFromEdit := AddEdit(QueueFilterPanel, 8, 74, 120);
+  FilterLabel.FocusControl := QueueFromEdit;
+  FilterLabel := AddLabel(QueueFilterPanel, 'To date', 136, 56, 110, 18);
+  QueueToEdit := AddEdit(QueueFilterPanel, 136, 74, 120);
+  FilterLabel.FocusControl := QueueToEdit;
+  QueueRecoveryCheck := TCheckBox.Create(Self);
+  QueueRecoveryCheck.Parent := QueueFilterPanel;
+  QueueRecoveryCheck.Caption := 'Recovery required only';
+  QueueRecoveryCheck.SetBounds(DpiValue(266), DpiValue(76), DpiValue(190), DpiValue(24));
   QueueIncludeHistoryCheck := TCheckBox.Create(Self);
   QueueIncludeHistoryCheck.Parent := QueueFilterPanel;
-  QueueIncludeHistoryCheck.Caption := 'Include historical / all visible jobs (bounded)';
-  QueueIncludeHistoryCheck.SetBounds(DpiValue(548), DpiValue(22), DpiValue(300), DpiValue(24));
-  QueueRefreshButton := AddButton(QueueFilterPanel, '&Refresh queue', 856, 20, 112, QueueRefreshClick);
-  QueueLookupButton := AddButton(QueueFilterPanel, '&Lookup known job', 976, 20, 124, QueueLookupClick);
+  QueueIncludeHistoryCheck.Caption := 'Bounded visible jobs; historical states are not hidden';
+  QueueIncludeHistoryCheck.Checked := True;
+  QueueIncludeHistoryCheck.Enabled := False;
+  QueueIncludeHistoryCheck.SetBounds(DpiValue(464), DpiValue(76), DpiValue(360), DpiValue(24));
+  QueueNextPageButton := AddButton(QueueFilterPanel, 'Next &page', 926, 72, 112, QueueNextPageClick);
   QueueGapLabel := AddLabel(QueueFilterPanel,
-    'Protected job-list contract gap: use a known job ID for attempt detail; no fabricated queue rows.',
-    8, 58, 1120, 42);
+    'Bounded protected queue page; spool submission is never physical confirmation.',
+    8, 106, 1100, 40);
 
   QueueGrid := TStringGrid.Create(Self);
   QueueGrid.Parent := QueueTab;
   QueueGrid.Align := alTop;
-  QueueGrid.Height := DpiValue(190);
+  QueueGrid.Height := DpiValue(200);
   QueueGrid.FixedRows := 1;
   QueueGrid.RowCount := 1;
-  QueueGrid.ColCount := 12;
+  QueueGrid.ColCount := 20;
+  QueueGrid.ScrollBars := ssBoth;
   QueueGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
   QueueGrid.Cells[0, 0] := 'Job';
-  QueueGrid.Cells[1, 0] := 'Dispatch';
-  QueueGrid.Cells[2, 0] := 'Customer';
-  QueueGrid.Cells[3, 0] := 'Operator';
-  QueueGrid.Cells[4, 0] := 'Requested UTC';
-  QueueGrid.Cells[5, 0] := 'Labels';
-  QueueGrid.Cells[6, 0] := 'Copies';
-  QueueGrid.Cells[7, 0] := 'Submitted';
-  QueueGrid.Cells[8, 0] := 'Pending';
-  QueueGrid.Cells[9, 0] := 'Unknown';
-  QueueGrid.Cells[10, 0] := 'Status';
-  QueueGrid.Cells[11, 0] := 'Recovery';
+  QueueGrid.Cells[1, 0] := 'Request UUID';
+  QueueGrid.Cells[2, 0] := 'Dispatch / rev';
+  QueueGrid.Cells[3, 0] := 'Customer';
+  QueueGrid.Cells[4, 0] := 'Requester';
+  QueueGrid.Cells[5, 0] := 'Requested UTC';
+  QueueGrid.Cells[6, 0] := 'Type / replacement';
+  QueueGrid.Cells[7, 0] := 'Labels';
+  QueueGrid.Cells[8, 0] := 'Copies';
+  QueueGrid.Cells[9, 0] := 'Prepared';
+  QueueGrid.Cells[10, 0] := 'Processing';
+  QueueGrid.Cells[11, 0] := 'Submitted';
+  QueueGrid.Cells[12, 0] := 'Failed safe';
+  QueueGrid.Cells[13, 0] := 'UNKNOWN';
+  QueueGrid.Cells[14, 0] := 'Cancelled';
+  QueueGrid.Cells[15, 0] := 'Physically confirmed';
+  QueueGrid.Cells[16, 0] := 'Queue state';
+  QueueGrid.Cells[17, 0] := 'Recovery required';
+  QueueGrid.Cells[18, 0] := 'Failure code / reason';
+  QueueGrid.Cells[19, 0] := 'Last activity UTC';
 
   AttemptGrid := TStringGrid.Create(Self);
   AttemptGrid.Parent := QueueTab;
   AttemptGrid.Align := alClient;
   AttemptGrid.FixedRows := 1;
   AttemptGrid.RowCount := 1;
-  AttemptGrid.ColCount := 8;
+  AttemptGrid.ColCount := 12;
+  AttemptGrid.ScrollBars := ssBoth;
   AttemptGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
   AttemptGrid.Cells[0, 0] := 'Attempt';
   AttemptGrid.Cells[1, 0] := 'Job';
-  AttemptGrid.Cells[2, 0] := 'Label';
-  AttemptGrid.Cells[3, 0] := 'Copy';
-  AttemptGrid.Cells[4, 0] := 'Outcome';
-  AttemptGrid.Cells[5, 0] := 'Disposition';
-  AttemptGrid.Cells[6, 0] := 'Status';
-  AttemptGrid.Cells[7, 0] := 'Reason / evidence availability';
+  AttemptGrid.Cells[2, 0] := 'Job item';
+  AttemptGrid.Cells[3, 0] := 'Label';
+  AttemptGrid.Cells[4, 0] := 'Copy';
+  AttemptGrid.Cells[5, 0] := 'Prior attempt';
+  AttemptGrid.Cells[6, 0] := 'State';
+  AttemptGrid.Cells[7, 0] := 'Disposition';
+  AttemptGrid.Cells[8, 0] := 'Decision reason';
+  AttemptGrid.Cells[9, 0] := 'Error / reason';
+  AttemptGrid.Cells[10, 0] := 'Physical / waste observation';
+  AttemptGrid.Cells[11, 0] := 'Recovery / last observation';
   QueueDetailLabel := AddLabel(QueueTab, 'Select a known job to inspect attempts.', 8, 8, 500, 20);
   QueueDetailLabel.Align := alTop;
   RecoveryPanel := TPanel.Create(QueueTab);
@@ -830,7 +872,13 @@ begin
   FitButton.Enabled := FWorker = nil;
   ZoomOutButton.Enabled := FWorker = nil;
   ZoomInButton.Enabled := FWorker = nil;
+  BindingCombo.Enabled := (FWorker = nil) and (FController <> nil) and
+    FController.BindingReaderAvailable;
+  BindingRefreshButton.Enabled := (FWorker = nil) and (FController <> nil) and
+    FController.BindingReaderAvailable;
   QueueRefreshButton.Enabled := (FWorker = nil) and (FQueueController <> nil);
+  QueueNextPageButton.Enabled := (FWorker = nil) and (FQueueController <> nil) and
+    FQueuePage.HasMore and (FQueuePage.NextCursor > 0);
   QueueLookupButton.Enabled := (FWorker = nil) and (FQueueController <> nil);
   CancelQueueButton.Enabled := CanRecover;
   ReconcileButton.Enabled := CanRecover;
@@ -851,10 +899,14 @@ begin
   Status := FController.BuildAgentStatus;
   if Status.AgentAvailabilityKnown then AgentLabel.Caption := 'Agent: ' + Status.AgentAvailability
   else AgentLabel.Caption := 'Agent: unavailable (no fabricated online status)';
-  if Status.ConfiguredQueueKnown then
-    PrinterLabel.Caption := 'Printer: ' + Status.ConfiguredQueue + ' | profile ' +
-      IntToStr(Status.ProfileID) + ' rev ' + IntToStr(Status.ProfileRevision)
-  else PrinterLabel.Caption := 'Printer qualification/binding unavailable (protected reader gap)';
+  if IsValidPrintCenterBinding(FController.Binding) then
+    PrinterLabel.Caption := 'Printer: ' + FController.Binding.QueueName + ' | profile ' +
+      IntToStr(FController.Binding.ProfileID) + ' rev ' + IntToStr(FController.Binding.ProfileRevision) +
+      ' | ' + FController.Binding.QualificationState
+  else if FController.Binding.BindingHash <> '' then
+    PrinterLabel.Caption := 'Printer binding blocked: ' +
+      FController.Binding.QualificationState + ' / ' + FController.Binding.ApprovalStatus
+  else PrinterLabel.Caption := 'Printer: no approved binding explicitly selected';
   if Status.QueueHoldKnown then
   begin
     if Status.QueueHeld then QueueStatusLabel.Caption := 'Queue: HELD | ' + Status.BackendState
@@ -863,6 +915,108 @@ begin
   else QueueStatusLabel.Caption := 'Queue: status unavailable | ' + Status.BackendState;
   if not Status.BackendAvailable then
     ShowStatus(Status.BackendState);
+  UpdateBindingDisplay;
+end;
+
+procedure TPrintCenterForm.UpdateBindingDisplay;
+begin
+  if BindingInfoLabel = nil then Exit;
+  if (FController <> nil) and IsValidPrintCenterBinding(FController.Binding) then
+    BindingInfoLabel.Caption := Format(
+      'Selected: %s | profile %d rev %d | hash %s... | %s',
+      [FController.Binding.QueueName, FController.Binding.ProfileID,
+       FController.Binding.ProfileRevision,
+       Copy(FController.Binding.BindingHash, 1, 12),
+       FController.Binding.QualificationState])
+  else if (FController <> nil) and (FController.Binding.BindingHash <> '') then
+    BindingInfoLabel.Caption := Format(
+      'Blocked binding: profile %d rev %d | %s / %s | explicit re-selection required',
+      [FController.Binding.ProfileID, FController.Binding.ProfileRevision,
+       FController.Binding.QualificationState, FController.Binding.ApprovalStatus])
+  else
+    BindingInfoLabel.Caption := 'No binding selected; production printing remains disabled.';
+end;
+
+procedure TPrintCenterForm.BindingRefreshClick(Sender: TObject);
+var
+  BindingOutcome: TPrintCenterBindingOutcome;
+  I: Integer;
+  Item: TPrintCenterBindingRecord;
+begin
+  if (FWorker <> nil) or (FController = nil) then Exit;
+  if not FController.BindingReaderAvailable then
+  begin
+    ShowStatus('Protected approved-binding discovery is not configured.');
+    Exit;
+  end;
+  RunAsync(pcakBindings, 0,
+    procedure
+    begin
+      BindingOutcome := FController.RefreshBindings(True, '', PrintCenterMaxQueueRows);
+    end,
+    procedure
+    begin
+      FUpdating := True;
+      BindingCombo.Items.Clear;
+      BindingCombo.Items.Add('Select approved binding (explicit)');
+      SetLength(FBindingHashes, 0);
+      if BindingOutcome = pboSuccess then
+      begin
+        for I := 0 to High(FController.Bindings) do
+        begin
+          Item := FController.Bindings[I];
+          if Item.Active then
+            BindingCombo.Items.Add(Format('%s | profile %s rev %d | %s | %s...',
+              [Item.QueueName, Item.ProfileName, Item.ProfileRevision,
+               Item.QualificationState, Copy(Item.BindingHash, 1, 12)]))
+          else
+            BindingCombo.Items.Add(Format('%s | profile %s rev %d | %s / %s (not selectable) | %s...',
+              [Item.QueueName, Item.ProfileName, Item.ProfileRevision,
+               Item.QualificationState, Item.ApprovalStatus, Copy(Item.BindingHash, 1, 12)]));
+          SetLength(FBindingHashes, Length(FBindingHashes) + 1);
+          FBindingHashes[High(FBindingHashes)] := Item.BindingHash;
+        end;
+        BindingCombo.ItemIndex := 0;
+        ShowStatus(Format('Loaded %d binding metadata row(s); select one explicitly.',
+          [Length(FController.Bindings)]));
+      end
+      else
+      begin
+        BindingCombo.ItemIndex := 0;
+        ShowStatus('Binding discovery outcome: ' + PrintCenterBindingOutcomeCode(BindingOutcome) +
+          ' - ' + FController.LastDetail);
+      end;
+      FUpdating := False;
+      UpdateBindingDisplay;
+      UpdateControls;
+    end);
+end;
+
+procedure TPrintCenterForm.BindingChanged(Sender: TObject);
+var
+  Hash: string;
+  Outcome: TPrintCenterOutcome;
+begin
+  if FUpdating or (FWorker <> nil) or (FController = nil) then Exit;
+  if BindingCombo.ItemIndex <= 0 then Exit;
+  if (BindingCombo.ItemIndex - 1) > High(FBindingHashes) then Exit;
+  Hash := FBindingHashes[BindingCombo.ItemIndex - 1];
+  RunAsync(pcakBindings, 0,
+    procedure
+    begin
+      Outcome := FController.SelectBinding(Hash);
+    end,
+    procedure
+    begin
+      if Outcome = pcoSuccess then
+        ShowStatus('Approved binding selected explicitly; submission still requires qualification confirmation.')
+      else
+        ShowStatus('Binding selection rejected: ' + PrintCenterOutcomeCode(Outcome) +
+          ' - ' + FController.LastDetail);
+      UpdateStatus;
+      UpdateSummary;
+      UpdateControls;
+    end);
 end;
 
 procedure TPrintCenterForm.UpdateDispatchGrid;
@@ -1085,6 +1239,7 @@ begin
   Criteria.Customer := CustomerEdit.Text;
   Criteria.PONumber := POEdit.Text;
   Criteria.Product := ProductEdit.Text;
+  Criteria.DispatchNumber := Trim(DispatchNumberEdit.Text);
   case StateCombo.ItemIndex of
     0: Criteria.State := dsIssued;
     1: Criteria.State := dsDraft;
@@ -1110,16 +1265,9 @@ begin
         ShowStatus(Failure);
         Exit;
       end;
-      // Dispatch number is not a protected search parameter: filter the bounded
-      // returned page only and label that limitation honestly.
       FDispatchRows := Copy(Rows);
-      if Trim(DispatchNumberEdit.Text) <> '' then
-      begin
-        FDispatchRows := FilterDispatchRowsByNumber(FDispatchRows, Trim(DispatchNumberEdit.Text));
-        ShowStatus('Dispatch-number filter applied only to the bounded protected search page.');
-      end;
       UpdateDispatchGrid;
-      ShowStatus(Format('Loaded %d dispatch row(s).', [Length(FDispatchRows)]));
+      ShowStatus(Format('Loaded %d dispatch row(s) from server-side protected search.', [Length(FDispatchRows)]));
     end);
 end;
 
@@ -1439,26 +1587,64 @@ begin
     end);
 end;
 
+function TPrintCenterForm.ReadQueueFilter(out Filter: TPrintCenterQueueFilter): Boolean;
+var
+  FromDate, ToDate: TDateTime;
+  HasFrom, HasTo: Boolean;
+  Status: TPrintCenterQueueStatus;
+begin
+  Result := False;
+  Filter := Default(TPrintCenterQueueFilter);
+  Filter.JobID := 0;
+  if Trim(QueueJobEdit.Text) <> '' then
+  begin
+    if not TryStrToInt64(Trim(QueueJobEdit.Text), Filter.JobID) or (Filter.JobID <= 0) then
+    begin
+      ShowStatus('Enter a positive known job ID or leave the field blank.');
+      Exit;
+    end;
+  end;
+  Filter.DispatchNumber := Trim(QueueDispatchEdit.Text);
+  Filter.RequestUUID := UpperCase(Trim(QueueRequestEdit.Text));
+  Filter.CustomerName := Trim(QueueCustomerEdit.Text);
+  Filter.Requester := Trim(QueueRequesterEdit.Text);
+  if QueueStatusCombo.ItemIndex > 0 then
+  begin
+    case QueueStatusCombo.ItemIndex of
+      1: Status := pcsPrepared;
+      2: Status := pcsProcessing;
+      3: Status := pcsSubmitted;
+      4: Status := pcsFailedSafe;
+      5: Status := pcsUnknown;
+      6: Status := pcsCancelled;
+      7: Status := pcsPhysicallyConfirmed;
+    else
+      Status := pcsRecoveryRequired;
+    end;
+    Filter.Status := QueueStatusSqlState(Status);
+  end;
+  if not TryParseDispatchDate(QueueFromEdit.Text, False, HasFrom, FromDate) or
+     not TryParseDispatchDate(QueueToEdit.Text, False, HasTo, ToDate) then
+  begin
+    ShowStatus('Enter queue date bounds in yyyy-mm-dd format or leave blank.');
+    Exit;
+  end;
+  Filter.HasFromDate := HasFrom;
+  Filter.FromDate := FromDate;
+  Filter.HasToDate := HasTo;
+  if HasTo then Filter.ToDate := ToDate + 0.9999999;
+  Filter.RecoveryRequiredOnly := QueueRecoveryCheck.Checked;
+  Filter.IncludeHistorical := True;
+  Filter.MaxRows := PrintCenterMaxQueueRows;
+  Filter.AfterID := 0;
+  Result := True;
+end;
+
 procedure TPrintCenterForm.RefreshQueueFromControls;
 var
   Filter: TPrintCenterQueueFilter;
 begin
-  Filter := Default(TPrintCenterQueueFilter);
-  if TryStrToInt64(Trim(QueueJobEdit.Text), Filter.JobID) then ;
-  Filter.DispatchNumber := Trim(QueueDispatchEdit.Text);
-  Filter.CustomerName := Trim(QueueCustomerEdit.Text);
-  case QueueStatusCombo.ItemIndex of
-    1: Filter.Status := 'Prepared';
-    2: Filter.Status := 'Processing';
-    3: Filter.Status := 'Submitted';
-    4: Filter.Status := 'Failed safely';
-    5: Filter.Status := 'Unknown';
-    6: Filter.Status := 'Cancelled';
-    7: Filter.Status := 'Physically confirmed';
-    8: Filter.Status := 'Recovery required';
-  end;
-  Filter.IncludeHistorical := QueueIncludeHistoryCheck.Checked;
-  Filter.MaxRows := PrintCenterMaxQueueRows;
+  if not ReadQueueFilter(Filter) then Exit;
   if FQueueController <> nil then
   begin
     FQueuePage := FQueueController.RefreshJobs(Filter);
@@ -1471,12 +1657,7 @@ var
   Filter: TPrintCenterQueueFilter;
 begin
   if (FWorker <> nil) or (FQueueController = nil) then Exit;
-  Filter := Default(TPrintCenterQueueFilter);
-  if not TryStrToInt64(Trim(QueueJobEdit.Text), Filter.JobID) then Filter.JobID := 0;
-  Filter.DispatchNumber := Trim(QueueDispatchEdit.Text);
-  Filter.CustomerName := Trim(QueueCustomerEdit.Text);
-  Filter.IncludeHistorical := QueueIncludeHistoryCheck.Checked;
-  Filter.MaxRows := PrintCenterMaxQueueRows;
+  if not ReadQueueFilter(Filter) then Exit;
   RunAsync(pcakQueue, FQueueController.BeginRequest,
     procedure
     begin
@@ -1486,6 +1667,27 @@ begin
     begin
       UpdateQueueGrid;
       ShowStatus('Queue refresh: ' + StringReplace(FQueuePage.Detail, sLineBreak, ' ', [rfReplaceAll]));
+      UpdateControls;
+    end);
+end;
+
+procedure TPrintCenterForm.QueueNextPageClick(Sender: TObject);
+var
+  Filter: TPrintCenterQueueFilter;
+begin
+  if (FWorker <> nil) or (FQueueController = nil) then Exit;
+  if (not FQueuePage.HasMore) or (FQueuePage.NextCursor <= 0) then Exit;
+  if not ReadQueueFilter(Filter) then Exit;
+  Filter.AfterID := FQueuePage.NextCursor;
+  RunAsync(pcakQueue, FQueueController.BeginRequest,
+    procedure
+    begin
+      FQueuePage := FQueueController.RefreshJobs(Filter);
+    end,
+    procedure
+    begin
+      UpdateQueueGrid;
+      ShowStatus('Queue next page: ' + StringReplace(FQueuePage.Detail, sLineBreak, ' ', [rfReplaceAll]));
       UpdateControls;
     end);
 end;
@@ -1519,71 +1721,125 @@ procedure TPrintCenterForm.UpdateQueueGrid;
 var
   I: Integer;
   Job: TPrintCenterQueueJob;
-  CustomerText, OperatorText, RequestedText, DispatchText: string;
+  RequestText, CustomerText, OperatorText, RequestedText, DispatchText: string;
+  TypeText, FailureText, LastActivityText: string;
 begin
   if FQueuePage.Outcome = pqoContractGap then
     QueueGapLabel.Caption := FQueuePage.ContractGapDetail
   else if FQueuePage.Outcome <> pqoSuccess then
-    QueueGapLabel.Caption := 'Queue refresh unavailable: ' + FQueuePage.Detail
+    QueueGapLabel.Caption := 'Queue refresh unavailable (' + PrintCenterQueueOutcomeCode(FQueuePage.Outcome) +
+      '): ' + FQueuePage.Detail
   else if Length(FQueuePage.Jobs) = 0 then
-    QueueGapLabel.Caption := 'No queue rows returned; absence is not physical output confirmation.'
+    QueueGapLabel.Caption := 'No queue rows match the current bounded filters; empty is not physical output confirmation.'
   else
-    QueueGapLabel.Caption := 'Bounded queue page; spool submission is never physical delivery.';
+    QueueGapLabel.Caption := Format('Loaded %d bounded queue row(s); spool submission is never physical confirmation.',
+      [Length(FQueuePage.Jobs)]);
   QueueGrid.RowCount := Max(2, Length(FQueuePage.Jobs) + 1);
   for I := 0 to High(FQueuePage.Jobs) do
   begin
     Job := FQueuePage.Jobs[I];
     QueueGrid.Cells[0, I + 1] := IntToStr(Job.JobID);
-    if Job.Known and (Job.DispatchNumber <> '') then DispatchText := Job.DispatchNumber
+    if Job.Known and (Job.RequestUUID <> '') then RequestText := Job.RequestUUID else RequestText := 'Unavailable';
+    if Job.Known and (Job.DispatchNumber <> '') then
+      DispatchText := Job.DispatchNumber + ' rev ' + IntToStr(Job.DispatchRevision)
     else DispatchText := 'Unavailable';
-    if Job.Known and (Job.CustomerName <> '') then CustomerText := Job.CustomerName
-    else CustomerText := 'Unavailable';
-    if Job.Known and (Job.RequestedBy <> '') then OperatorText := Job.RequestedBy
-    else OperatorText := 'Unavailable';
+    if Job.Known and (Job.CustomerName <> '') then CustomerText := Job.CustomerName else CustomerText := 'Unavailable';
+    if Job.Known and (Job.RequestedBy <> '') then OperatorText := Job.RequestedBy else OperatorText := 'Unavailable';
     if Job.Known and (Job.RequestedUTC > 0) then
       RequestedText := FormatDateTime('yyyy-mm-dd hh:nn:ss', Job.RequestedUTC)
     else RequestedText := 'Unavailable';
-    QueueGrid.Cells[1, I + 1] := DispatchText;
-    QueueGrid.Cells[2, I + 1] := CustomerText;
-    QueueGrid.Cells[3, I + 1] := OperatorText;
-    QueueGrid.Cells[4, I + 1] := RequestedText;
-    QueueGrid.Cells[5, I + 1] := IntToStr(Job.LabelCount);
-    QueueGrid.Cells[6, I + 1] := IntToStr(Job.CopyCount);
-    QueueGrid.Cells[7, I + 1] := IntToStr(Job.SubmittedCount);
-    QueueGrid.Cells[8, I + 1] := IntToStr(Job.PendingCount);
-    QueueGrid.Cells[9, I + 1] := IntToStr(Job.UnknownCount);
-    QueueGrid.Cells[10, I + 1] := Job.CurrentStatus;
-    if Job.RecoveryRequired then QueueGrid.Cells[11, I + 1] := 'Recovery required'
-    else QueueGrid.Cells[11, I + 1] := 'No';
+    TypeText := Job.RequestType;
+    if Job.IsReplacement then
+      TypeText := TypeText + ' / replacement x' + IntToStr(Job.ReplacementCount);
+    if Trim(Job.FailureCode) <> '' then
+      FailureText := Job.FailureCode + ': ' + Job.FailureReason
+    else if Job.FailureReasonKnown then
+      FailureText := Job.FailureReason
+    else FailureText := 'No failure code recorded';
+    if Job.LastActivityUTC > 0 then
+      LastActivityText := FormatDateTime('yyyy-mm-dd hh:nn:ss', Job.LastActivityUTC)
+    else LastActivityText := 'Unavailable';
+    QueueGrid.Cells[1, I + 1] := RequestText;
+    QueueGrid.Cells[2, I + 1] := DispatchText;
+    QueueGrid.Cells[3, I + 1] := CustomerText;
+    QueueGrid.Cells[4, I + 1] := OperatorText;
+    QueueGrid.Cells[5, I + 1] := RequestedText;
+    QueueGrid.Cells[6, I + 1] := TypeText;
+    QueueGrid.Cells[7, I + 1] := IntToStr(Job.LabelCount);
+    QueueGrid.Cells[8, I + 1] := IntToStr(Job.CopyCount);
+    QueueGrid.Cells[9, I + 1] := IntToStr(Job.PreparedCount);
+    QueueGrid.Cells[10, I + 1] := IntToStr(Job.ProcessingCount);
+    QueueGrid.Cells[11, I + 1] := IntToStr(Job.SubmittedCount);
+    QueueGrid.Cells[12, I + 1] := IntToStr(Job.FailedSafeCount);
+    QueueGrid.Cells[13, I + 1] := IntToStr(Job.UnknownCount);
+    QueueGrid.Cells[14, I + 1] := IntToStr(Job.CancelledCount);
+    QueueGrid.Cells[15, I + 1] := IntToStr(Job.ConfirmedPhysicalCount);
+    if Trim(Job.CurrentStatus) <> '' then QueueGrid.Cells[16, I + 1] := Job.CurrentStatus
+    else QueueGrid.Cells[16, I + 1] := 'Unavailable';
+    if Job.RecoveryRequired then QueueGrid.Cells[17, I + 1] := 'Recovery required'
+    else QueueGrid.Cells[17, I + 1] := 'No';
+    QueueGrid.Cells[18, I + 1] := FailureText;
+    QueueGrid.Cells[19, I + 1] := LastActivityText;
   end;
 end;
 
 procedure TPrintCenterForm.UpdateQueueDetail;
 var
   I: Integer;
+  Attempt: TPrintCenterQueueAttempt;
+  ObservationText: string;
+  RecoveryText: string;
 begin
   if FQueueDetail.Job.JobID > 0 then
   begin
     QueueJobEdit.Text := IntToStr(FQueueDetail.Job.JobID);
-    QueueDetailLabel.Caption := Format('Job %d | %s | gap: %s',
-      [FQueueDetail.Job.JobID, FQueueDetail.Detail, FQueueDetail.ContractGapDetail]);
+    if FQueueDetail.Job.Known then
+      QueueDetailLabel.Caption := Format(
+        'Job %d | request %s | dispatch %s rev %d | customer %s | requester %s | state %s | %s',
+        [FQueueDetail.Job.JobID, FQueueDetail.Job.RequestUUID, FQueueDetail.Job.DispatchNumber,
+         FQueueDetail.Job.DispatchRevision, FQueueDetail.Job.CustomerName,
+         FQueueDetail.Job.RequestedBy, FQueueDetail.Job.CurrentStatus, FQueueDetail.Detail])
+    else
+      QueueDetailLabel.Caption := FQueueDetail.Detail;
   end
-  else if FQueueDetail.ContractGapDetail <> '' then
-    QueueDetailLabel.Caption := FQueueDetail.ContractGapDetail;
+  else if FQueueDetail.Detail <> '' then
+    QueueDetailLabel.Caption := FQueueDetail.Detail
+  else
+    QueueDetailLabel.Caption := 'Select a known visible job to inspect protected attempt history.';
   AttemptGrid.RowCount := Max(2, Length(FQueueDetail.Attempts) + 1);
   for I := 0 to High(FQueueDetail.Attempts) do
   begin
-    AttemptGrid.Cells[0, I + 1] := IntToStr(FQueueDetail.Attempts[I].AttemptID);
-    AttemptGrid.Cells[1, I + 1] := IntToStr(FQueueDetail.Attempts[I].JobID);
-    AttemptGrid.Cells[2, I + 1] := IntToStr(FQueueDetail.Attempts[I].LabelID);
-    AttemptGrid.Cells[3, I + 1] := IntToStr(FQueueDetail.Attempts[I].CopyNumber);
-    AttemptGrid.Cells[4, I + 1] := FQueueDetail.Attempts[I].Outcome;
-    AttemptGrid.Cells[5, I + 1] := FQueueDetail.Attempts[I].Disposition;
-    AttemptGrid.Cells[6, I + 1] := QueueStatusLabel(FQueueDetail.Attempts[I].Status);
-    if FQueueDetail.Attempts[I].ErrorReasonKnown then
-      AttemptGrid.Cells[7, I + 1] := FQueueDetail.Attempts[I].ErrorReason
-    else
-      AttemptGrid.Cells[7, I + 1] := FQueueDetail.Attempts[I].ErrorReason;
+    Attempt := FQueueDetail.Attempts[I];
+    AttemptGrid.Cells[0, I + 1] := IntToStr(Attempt.AttemptID);
+    AttemptGrid.Cells[1, I + 1] := IntToStr(Attempt.JobID);
+    AttemptGrid.Cells[2, I + 1] := IntToStr(Attempt.JobItemID);
+    AttemptGrid.Cells[3, I + 1] := IntToStr(Attempt.LabelID);
+    AttemptGrid.Cells[4, I + 1] := IntToStr(Attempt.CopyNumber);
+    if Attempt.PriorID > 0 then AttemptGrid.Cells[5, I + 1] := IntToStr(Attempt.PriorID)
+    else AttemptGrid.Cells[5, I + 1] := '';
+    AttemptGrid.Cells[6, I + 1] := Attempt.Outcome;
+    AttemptGrid.Cells[7, I + 1] := Attempt.Disposition;
+    AttemptGrid.Cells[8, I + 1] := Attempt.DecisionReason;
+    if Attempt.ErrorReasonKnown then AttemptGrid.Cells[9, I + 1] := Attempt.ErrorReason
+    else AttemptGrid.Cells[9, I + 1] := 'Reason unavailable';
+    ObservationText := '';
+    if Attempt.ConfirmedPhysical then ObservationText := 'CONFIRMED_PHYSICAL';
+    if Attempt.VoidWaste then
+    begin
+      if ObservationText <> '' then ObservationText := ObservationText + ' / ';
+      ObservationText := ObservationText + 'VOID_WASTE';
+    end;
+    if Attempt.ObservationCount > 0 then
+      ObservationText := ObservationText + ' (' + IntToStr(Attempt.ObservationCount) + ' observation(s))';
+    if Trim(Attempt.LastObservationEvent) <> '' then
+      ObservationText := ObservationText + ' last=' + Attempt.LastObservationEvent + ': ' + Attempt.LastObservationReason;
+    if ObservationText = '' then ObservationText := 'No physical observation';
+    AttemptGrid.Cells[10, I + 1] := ObservationText;
+    RecoveryText := QueueStatusLabel(Attempt.Status);
+    if Attempt.RecoveryRequired then RecoveryText := RecoveryText + ' / RECOVERY REQUIRED';
+    if Attempt.HasLastObservationUTC then
+      RecoveryText := RecoveryText + ' / obs ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Attempt.LastObservationUTC);
+    AttemptGrid.Cells[11, I + 1] := RecoveryText;
   end;
 end;
 

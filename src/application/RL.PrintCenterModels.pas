@@ -105,6 +105,8 @@ type
 
   TPrintCenterApprovedBinding = record
     BindingHash: string;
+    ProfileHash: string;
+    ProfileName: string;
     QueueName: string;
     HostName: string;
     Model: string;
@@ -112,13 +114,69 @@ type
     Media: string;
     ThermalMode: string;
     QualificationStatus: string;
+    QualificationState: string;
+    ApprovalStatus: string;
+    ContextID: Int64;
+    StockIdentity: Int64;
+    StockRevision: Integer;
+    ApprovedUTC: TDateTime;
     ProfileID: Int64;
     ProfileRevision: Integer;
     WidthUm: Integer;
     HeightUm: Integer;
+    Active: Boolean;
+    Revoked: Boolean;
     StockQualified: Boolean;
     ProfileApproved: Boolean;
     Available: Boolean;
+  end;
+
+  TPrintCenterBindingOutcome = (
+    pboSuccess,
+    pboValidationFailed,
+    pboDatabaseUnavailable,
+    pboPermissionDenied,
+    pboContractGap,
+    pboUnavailable
+  );
+
+  TPrintCenterBindingRecord = record
+    BindingHash: string;
+    ContextID: Int64;
+    ProfileID: Int64;
+    ProfileRevision: Integer;
+    ProfileHash: string;
+    ProfileName: string;
+    QueueName: string;
+    StockIdentity: Int64;
+    StockRevision: Integer;
+    Active: Boolean;
+    Revoked: Boolean;
+    QualificationState: string;
+    ApprovalStatus: string;
+    ApprovedUTC: TDateTime;
+  end;
+
+  TPrintCenterBindingPage = record
+    Outcome: TPrintCenterBindingOutcome;
+    Items: TArray<TPrintCenterBindingRecord>;
+    Detail: string;
+    HasMore: Boolean;
+    NextHash: string;
+  end;
+
+  TPrintCenterBindingRead = record
+    Outcome: TPrintCenterBindingOutcome;
+    Found: Boolean;
+    Binding: TPrintCenterBindingRecord;
+    Detail: string;
+  end;
+
+  IPrintCenterBindingReader = interface
+    ['{6D8C8FC7-C2D6-4D5B-8C5D-3C6B4F7E9A14}']
+    function ListBindings(IncludeInactive: Boolean; const AfterHash: string;
+      MaxRows: Integer): TPrintCenterBindingPage;
+    function ReadBinding(const BindingHash: string): TPrintCenterBindingRead;
   end;
 
   TPrintCenterDispatchHeader = record
@@ -266,32 +324,59 @@ type
   TPrintCenterQueueAttempt = record
     AttemptID: Int64;
     JobID: Int64;
+    JobItemID: Int64;
     LabelID: Int64;
     PriorID: Int64;
     CopyNumber: Integer;
+    AttemptNumber: Integer;
     Outcome: string;
     Disposition: string;
+    DecisionReason: string;
     DocumentTag: string;
     QueueName: string;
     SpoolID: Int64;
+    ByteCount: Int64;
     OnHold: Boolean;
     UpdatedUTC: TDateTime;
     Status: TPrintCenterQueueStatus;
     ErrorReason: string;
     ErrorReasonKnown: Boolean;
+    IsReplacement: Boolean;
+    ConfirmedPhysical: Boolean;
+    VoidWaste: Boolean;
+    ObservationCount: Integer;
+    LastObservationEvent: string;
+    LastObservationReason: string;
+    HasLastObservationUTC: Boolean;
+    LastObservationUTC: TDateTime;
+    RecoveryRequired: Boolean;
   end;
 
   TPrintCenterQueueJob = record
     Known: Boolean;
     JobID: Int64;
+    RequestUUID: string;
+    DispatchID: Int64;
     DispatchNumber: string;
+    DispatchRevision: Integer;
+    CustomerID: Int64;
+    CustomerCode: string;
     CustomerName: string;
     RequestedBy: string;
+    RequesterID: Int64;
+    RequestType: string;
+    IsReplacement: Boolean;
+    ReplacementCount: Integer;
+    FirstPriorAttemptID: Int64;
     QueueName: string;
     CurrentStatus: string;
+    QueueState: string;
     RequestedUTC: TDateTime;
+    LastActivityUTC: TDateTime;
     LabelCount: Integer;
     CopyCount: Integer;
+    PreparedCount: Integer;
+    ProcessingCount: Integer;
     SubmittedCount: Integer;
     PendingCount: Integer;
     UnknownCount: Integer;
@@ -300,6 +385,9 @@ type
     ConfirmedPhysicalCount: Integer;
     RecoveryRequired: Boolean;
     OnHold: Boolean;
+    FailureCode: string;
+    FailureReason: string;
+    FailureReasonKnown: Boolean;
     MetadataUnavailable: Boolean;
     ContractGapDetail: string;
   end;
@@ -307,8 +395,15 @@ type
   TPrintCenterQueueFilter = record
     JobID: Int64;
     DispatchNumber: string;
+    RequestUUID: string;
     CustomerName: string;
+    Requester: string;
     Status: string;
+    RecoveryRequiredOnly: Boolean;
+    HasFromDate: Boolean;
+    HasToDate: Boolean;
+    FromDate: TDateTime;
+    ToDate: TDateTime;
     IncludeHistorical: Boolean;
     AfterID: Int64;
     MaxRows: Integer;
@@ -333,6 +428,11 @@ type
 
 function PrintCenterOutcomeCode(Outcome: TPrintCenterOutcome): string;
 function PrintCenterQueueOutcomeCode(Outcome: TPrintCenterQueueOutcome): string;
+function PrintCenterBindingOutcomeCode(Outcome: TPrintCenterBindingOutcome): string;
+function QueueStatusSqlState(Status: TPrintCenterQueueStatus): string;
+function PrintCenterApprovedBindingFromRecord(
+  const Rec: TPrintCenterBindingRecord): TPrintCenterApprovedBinding;
+function EmptyPrintCenterBindingRecord: TPrintCenterBindingRecord;
 function PrintCenterAuthorizationForRole(const RoleName: string):
   TPrintCenterAuthorization;
 function DefaultPrintCenterProductionPolicy: TPrintCenterProductionPolicy;
@@ -379,6 +479,71 @@ begin
   Result := Codes[Outcome];
 end;
 
+function PrintCenterBindingOutcomeCode(Outcome: TPrintCenterBindingOutcome): string;
+const
+  Codes: array[TPrintCenterBindingOutcome] of string = (
+    'SUCCESS', 'VALIDATION_FAILED', 'DATABASE_UNAVAILABLE',
+    'PERMISSION_DENIED', 'CONTRACT_GAP', 'UNAVAILABLE'
+  );
+begin
+  Result := Codes[Outcome];
+end;
+
+function QueueStatusSqlState(Status: TPrintCenterQueueStatus): string;
+begin
+  case Status of
+    pcsPrepared: Result := 'PREPARED';
+    pcsProcessing: Result := 'PROCESSING';
+    pcsSubmitted: Result := 'SUBMITTED';
+    pcsFailedSafe: Result := 'FAILED_SAFE';
+    pcsUnknown: Result := 'UNKNOWN';
+    pcsCancelled: Result := 'CANCELLED';
+    pcsPhysicallyConfirmed: Result := 'PHYSICALLY_CONFIRMED';
+    pcsRecoveryRequired: Result := 'RECOVERY_REQUIRED';
+  else
+    Result := '';
+  end;
+end;
+
+function EmptyPrintCenterBindingRecord: TPrintCenterBindingRecord;
+begin
+  Result := Default(TPrintCenterBindingRecord);
+end;
+
+function PrintCenterApprovedBindingFromRecord(
+  const Rec: TPrintCenterBindingRecord): TPrintCenterApprovedBinding;
+begin
+  Result := Default(TPrintCenterApprovedBinding);
+  Result.BindingHash := Rec.BindingHash;
+  Result.ProfileHash := Rec.ProfileHash;
+  Result.ProfileName := Rec.ProfileName;
+  Result.QueueName := Rec.QueueName;
+  Result.QualificationState := Rec.QualificationState;
+  Result.ApprovalStatus := Rec.ApprovalStatus;
+  Result.QualificationStatus := Rec.QualificationState + ' / ' + Rec.ApprovalStatus;
+  Result.ContextID := Rec.ContextID;
+  Result.StockIdentity := Rec.StockIdentity;
+  Result.StockRevision := Rec.StockRevision;
+  Result.ProfileID := Rec.ProfileID;
+  Result.ProfileRevision := Rec.ProfileRevision;
+  Result.ApprovedUTC := Rec.ApprovedUTC;
+  Result.Active := Rec.Active;
+  Result.Revoked := Rec.Revoked;
+  Result.ProfileApproved := Rec.Active and (not Rec.Revoked) and
+    (Rec.ApprovalStatus = 'APPROVED') and (Rec.QualificationState = 'APPROVED_ACTIVE');
+  Result.StockQualified := Result.ProfileApproved and (Rec.StockIdentity > 0) and
+    (Rec.StockRevision > 0);
+  Result.Available := Result.ProfileApproved and (Length(Rec.BindingHash) = 64) and
+    (Trim(Rec.QueueName) <> '');
+  Result.HostName := '';
+  Result.Model := '';
+  Result.Backend := '';
+  Result.Media := '';
+  Result.ThermalMode := '';
+  Result.WidthUm := 0;
+  Result.HeightUm := 0;
+end;
+
 function PrintCenterAuthorizationForRole(const RoleName: string):
   TPrintCenterAuthorization;
 begin
@@ -407,10 +572,18 @@ end;
 function IsValidPrintCenterBinding(const Binding: TPrintCenterApprovedBinding): Boolean;
 begin
   Result := Binding.Available and
+    (not Binding.Revoked) and
+    (Binding.ApprovalStatus <> 'REVOKED') and
+    (Binding.ApprovalStatus <> 'STALE') and
+    (Binding.QualificationState <> 'REVOKED') and
+    (Binding.QualificationState <> 'CONTEXT_INACTIVE') and
+    (Binding.QualificationState <> 'CONTEXT_MISSING') and
+    (Binding.QualificationState <> 'PROFILE_MISSING') and
+    (Binding.QualificationState <> 'PROFILE_REVISION_MISMATCH') and
+    (Binding.QualificationState <> 'PROFILE_HASH_MISMATCH') and
     (Length(Binding.BindingHash) = 64) and
     (Trim(Binding.QueueName) <> '') and
-    (Binding.ProfileID > 0) and (Binding.ProfileRevision > 0) and
-    (Binding.WidthUm > 0) and (Binding.HeightUm > 0);
+    (Binding.ProfileID > 0) and (Binding.ProfileRevision > 0);
 end;
 
 function EvaluatePrintCenterProductionGate(
@@ -493,7 +666,19 @@ begin
   Result.HeightUm := Profile.HeightUm;
   Result.StockQualified := Profile.Qualified;
   Result.ProfileApproved := Profile.Qualified;
-  Result.Available := Profile.Qualified and (Length(BindingHash) = 64);
+  Result.Active := Profile.Qualified and (Length(BindingHash) = 64);
+  Result.Revoked := False;
+  if Result.Active then
+  begin
+    Result.QualificationState := 'APPROVED_ACTIVE';
+    Result.ApprovalStatus := 'APPROVED';
+  end
+  else
+  begin
+    Result.QualificationState := 'UNQUALIFIED';
+    Result.ApprovalStatus := 'STALE';
+  end;
+  Result.Available := Result.Active and (Length(BindingHash) = 64);
 end;
 
 function EmptyPrintCenterAgentStatus: TPrintCenterAgentStatus;

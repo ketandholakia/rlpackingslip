@@ -16,7 +16,10 @@ for n,row in enumerate(r2['migrations'],1):
     p=row['active_file']
     assert Path(p).name.startswith(f'{n:03}_')
     assert digest(p)==row['active_sha256'],p
-assert sorted(p.name for p in (root/'database').glob('0[0-9][0-9]_*.sql') if not p.name.startswith('000_'))==[Path(r['active_file']).name for r in r1['migrations']]
+r14=json.loads(read('database/baseline-p05f-r1.json'))
+assert len(r14['migrations'])==14 and r14['migrations'][:13]==r1['migrations']
+files=sorted(p.name for p in (root/'database').glob('0[0-9][0-9]_*.sql') if not p.name.startswith('000_'))
+assert files[:13]==[Path(r['active_file']).name for r in r1['migrations']] and files[13]=='014_protected_print_center_readers.sql'
 
 # Application contract units are hardware/FireDAC/VCL independent.
 backend=read('src/application/RL.PrintBackend.pas')
@@ -119,7 +122,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(627,57,684),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(675,57,732),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',
@@ -127,7 +130,7 @@ for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRec
     assert unit_ref in dpr,unit_ref
 for fixture in ('TPrintBackendTests','TPrintRecoveryTests','TPrintBatchTests'):
     assert f'RegisterTestFixture({fixture})' in dpr,fixture
-assert 'Results.PassCount <> 627' in dpr
+assert 'Results.PassCount <> 675' in dpr
 for file in list((root/'tests').rglob('*.dpr')):
     text=read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'",text,re.I):

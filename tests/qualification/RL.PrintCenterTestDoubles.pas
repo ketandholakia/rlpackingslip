@@ -50,6 +50,37 @@ type
     function ReadJobDetail(JobID, AfterAttempt: Int64): TPrintCenterQueueDetail;
   end;
 
+  TPrintCenterTestQueueRepository = class(TInterfacedObject, IPrintCenterQueueRepository)
+  public
+    Page: TPrintCenterQueuePage;
+    Detail: TPrintCenterQueueDetail;
+    ListCalls, DetailCalls: Integer;
+    LastFilter: TPrintCenterQueueFilter;
+    LastJobID, LastAfterAttempt: Int64;
+    LastMaxRows: Integer;
+    FailList, FailDetail: Boolean;
+    OnList, OnDetail: TProc;
+    constructor Create;
+    function ListJobs(const Filter: TPrintCenterQueueFilter): TPrintCenterQueuePage;
+    function ReadJobDetail(JobID, AfterAttempt, MaxRows: Integer):
+      TPrintCenterQueueDetail;
+  end;
+
+  TPrintCenterTestBindingReader = class(TInterfacedObject, IPrintCenterBindingReader)
+  public
+    Bindings: TArray<TPrintCenterBindingRecord>;
+    ReadResult: TPrintCenterBindingRead;
+    ListCalls, ReadCalls: Integer;
+    LastIncludeInactive: Boolean;
+    LastAfterHash, LastReadHash: string;
+    LastMaxRows: Integer;
+    FailList, FailRead: Boolean;
+    constructor Create;
+    function ListBindings(IncludeInactive: Boolean; const AfterHash: string;
+      MaxRows: Integer): TPrintCenterBindingPage;
+    function ReadBinding(const BindingHash: string): TPrintCenterBindingRead;
+  end;
+
   TPrintCenterTestRepository = class(TInterfacedObject, IPrintRequestRepository,
     IPrintRequestJournal)
   public
@@ -104,6 +135,9 @@ function MakeCenterRow(DispatchUUID: TGUID; DispatchID, ItemID, ProductID, BoxID
 function MakeCenterStatusRow(JobID, LabelID, CopyNumber, AttemptID: Int64;
   const Outcome, Disposition: string; OnHold: Boolean = False; PriorID: Int64 = 0): TPrintCopyStatus;
 function MakeQueueJob(JobID: Int64; const DispatchNumber, CustomerName: string): TPrintCenterQueueJob;
+function MakeCenterBindingRecord(const Hash: string = ''): TPrintCenterBindingRecord;
+function MakeQueueAttempt(JobID, AttemptID, LabelID: Int64;
+  const State: string = 'SUBMITTED'): TPrintCenterQueueAttempt;
 
 implementation
 
@@ -136,7 +170,53 @@ begin
   Result.HeightUm := 100000;
   Result.StockQualified := True;
   Result.ProfileApproved := True;
+  Result.Active := True;
+  Result.Revoked := False;
+  Result.QualificationState := 'APPROVED_ACTIVE';
+  Result.ApprovalStatus := 'APPROVED';
+  Result.ProfileHash := StringOfChar('b', 64);
+  Result.ProfileName := 'Synthetic TTP profile';
+  Result.ContextID := 1;
+  Result.StockIdentity := 1;
+  Result.StockRevision := 1;
   Result.Available := True;
+end;
+
+function MakeCenterBindingRecord(const Hash: string): TPrintCenterBindingRecord;
+begin
+  Result := EmptyPrintCenterBindingRecord;
+  if Hash <> '' then Result.BindingHash := Hash
+  else Result.BindingHash := StringOfChar('a', 64);
+  Result.ContextID := 1;
+  Result.ProfileID := 1;
+  Result.ProfileRevision := 1;
+  Result.ProfileHash := StringOfChar('b', 64);
+  Result.ProfileName := 'Synthetic TTP profile';
+  Result.QueueName := 'TSC-TTP-384MT';
+  Result.StockIdentity := 1;
+  Result.StockRevision := 1;
+  Result.Active := True;
+  Result.Revoked := False;
+  Result.QualificationState := 'APPROVED_ACTIVE';
+  Result.ApprovalStatus := 'APPROVED';
+  Result.ApprovedUTC := EncodeDate(2026, 12, 22);
+end;
+
+function MakeQueueAttempt(JobID, AttemptID, LabelID: Int64;
+  const State: string): TPrintCenterQueueAttempt;
+begin
+  Result := Default(TPrintCenterQueueAttempt);
+  Result.JobID := JobID;
+  Result.JobItemID := AttemptID;
+  Result.AttemptID := AttemptID;
+  Result.LabelID := LabelID;
+  Result.AttemptNumber := 1;
+  Result.CopyNumber := 1;
+  Result.Outcome := State;
+  Result.ErrorReasonKnown := True;
+  Result.UpdatedUTC := EncodeDate(2026, 12, 22) + 0.5;
+  Result.Status := QueueStatusFromCopyStatus(MakeCenterStatusRow(
+    JobID, LabelID, 1, AttemptID, State, ''));
 end;
 
 function MakeQualifiedPolicy: TPrintCenterProductionPolicy;
@@ -426,6 +506,129 @@ begin
   end;
   Result := Detail;
   if Result.Job.JobID = 0 then Result.Job.JobID := JobID;
+end;
+
+constructor TPrintCenterTestQueueRepository.Create;
+begin
+  inherited Create;
+  Page := Default(TPrintCenterQueuePage);
+  Page.Outcome := pqoSuccess;
+  Detail := Default(TPrintCenterQueueDetail);
+  Detail.Outcome := pqoSuccess;
+end;
+
+function TPrintCenterTestQueueRepository.ListJobs(
+  const Filter: TPrintCenterQueueFilter): TPrintCenterQueuePage;
+begin
+  Inc(ListCalls);
+  LastFilter := Filter;
+  if Assigned(OnList) then OnList();
+  if FailList then
+  begin
+    Result := Default(TPrintCenterQueuePage);
+    Result.Outcome := pqoDatabaseUnavailable;
+    Result.Detail := 'Synthetic protected queue list failure.';
+    Exit;
+  end;
+  Result := Page;
+end;
+
+function TPrintCenterTestQueueRepository.ReadJobDetail(JobID, AfterAttempt,
+  MaxRows: Integer): TPrintCenterQueueDetail;
+begin
+  Inc(DetailCalls);
+  LastJobID := JobID;
+  LastAfterAttempt := AfterAttempt;
+  LastMaxRows := MaxRows;
+  if Assigned(OnDetail) then OnDetail();
+  if FailDetail then
+  begin
+    Result := Default(TPrintCenterQueueDetail);
+    Result.Outcome := pqoDatabaseUnavailable;
+    Result.Detail := 'Synthetic protected job detail failure.';
+    Exit;
+  end;
+  Result := Detail;
+  if Result.Job.JobID = 0 then Result.Job.JobID := JobID;
+end;
+
+constructor TPrintCenterTestBindingReader.Create;
+begin
+  inherited Create;
+  ReadResult := Default(TPrintCenterBindingRead);
+  ReadResult.Outcome := pboSuccess;
+end;
+
+function TPrintCenterTestBindingReader.ListBindings(IncludeInactive: Boolean;
+  const AfterHash: string; MaxRows: Integer): TPrintCenterBindingPage;
+var
+  I: Integer;
+begin
+  Inc(ListCalls);
+  LastIncludeInactive := IncludeInactive;
+  LastAfterHash := AfterHash;
+  LastMaxRows := MaxRows;
+  Result := Default(TPrintCenterBindingPage);
+  if FailList then
+  begin
+    Result.Outcome := pboDatabaseUnavailable;
+    Result.Detail := 'Synthetic binding discovery failure.';
+    Exit;
+  end;
+  Result.Outcome := pboSuccess;
+  for I := 0 to High(Bindings) do
+  begin
+    if (not IncludeInactive) and (not Bindings[I].Active) then Continue;
+    if (AfterHash <> '') and (Bindings[I].BindingHash <= AfterHash) then Continue;
+    SetLength(Result.Items, Length(Result.Items) + 1);
+    Result.Items[High(Result.Items)] := Bindings[I];
+    if Length(Result.Items) >= MaxRows then
+    begin
+      Result.HasMore := True;
+      Break;
+    end;
+  end;
+  if Length(Result.Items) > 0 then
+    Result.NextHash := Result.Items[High(Result.Items)].BindingHash;
+end;
+
+function TPrintCenterTestBindingReader.ReadBinding(
+  const BindingHash: string): TPrintCenterBindingRead;
+var
+  I: Integer;
+  Hash: string;
+begin
+  Inc(ReadCalls);
+  Hash := LowerCase(Trim(BindingHash));
+  LastReadHash := Hash;
+  Result := Default(TPrintCenterBindingRead);
+  if FailRead then
+  begin
+    Result.Outcome := pboDatabaseUnavailable;
+    Result.Detail := 'Synthetic binding read failure.';
+    Exit;
+  end;
+  if (ReadResult.Outcome = pboSuccess) and ReadResult.Found and
+     (LowerCase(Trim(ReadResult.Binding.BindingHash)) = Hash) then
+  begin
+    Result := ReadResult;
+    Exit;
+  end;
+  if (Length(Hash) = 64) and (ReadResult.Found or (Length(Bindings) > 0)) then
+  begin
+    for I := 0 to High(Bindings) do
+      if LowerCase(Bindings[I].BindingHash) = Hash then
+      begin
+        Result.Outcome := pboSuccess;
+        Result.Found := True;
+        Result.Binding := Bindings[I];
+        Result.Detail := 'Synthetic protected binding read.';
+        Exit;
+      end;
+  end;
+  Result.Outcome := pboSuccess;
+  Result.Found := False;
+  Result.Detail := 'Synthetic binding not found.';
 end;
 
 function TPrintCenterTestRepository.Scope: string;

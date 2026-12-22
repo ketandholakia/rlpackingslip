@@ -41,7 +41,8 @@ assert 'FIRST 100' in catalog and 'ORDER BY I.LINE_NO,B.BOX_NO' in catalog
 assert 'RL_ISSUED_ITEM_FIXED' in sql and 'RL_ISSUED_BOX_FIXED' in sql
 assert 'PRINT_ELIGIBLE' in catalog and 'SUPERSEDES_ID' in catalog
 adapter=read('src/infrastructure/RL.FireDACPrintRequests.pas')
-for name in [*expected,'RL_PRINT_ENQUEUE','RL_PRINT_STATUS','RL_PRINT_CANCEL','RL_PRINT_RECONCILE']:
+for name in [*[k for k in expected if k != 'RL_READ_ISSUED_CATALOG_V1'],
+             'RL_READ_ISSUED_CATALOG_V2','RL_PRINT_ENQUEUE','RL_PRINT_STATUS','RL_PRINT_CANCEL','RL_PRINT_RECONCILE']:
  assert name in adapter,name
 assert 'insert into RL_PRINT_SELECTION' in adapter
 assert not re.search(r'(?i)(insert into|update|delete from) (PRINT_JOB|PRINT_ATTEMPT|ISSUED_LABEL|RL_PRINT_APPROVAL)',adapter)
@@ -75,7 +76,7 @@ for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),
  dpr=read('tests/unit/RadheFoundationTests.dpr')
  assert 'RegisterTestFixture('+fixture+')' in dpr and 'RL.'+test+'Tests in ' in dpr
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I)) for p in (root/'tests').rglob('*.pas'))
-assert unit_count==684
+assert unit_count==732
 service=read('src/application/RL.PrintRequests.pas')
 assert service.count('CreateGUID(')==1
 assert 'if Pending.Submitting then Exit(Resolve(Pending))' in service

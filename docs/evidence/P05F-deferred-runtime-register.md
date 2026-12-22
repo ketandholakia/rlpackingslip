@@ -16,3 +16,19 @@ activation occurred.
 | Production submission/printing | **DISABLED / NOT AUTHORIZED**: production DPR uses `DefaultPrintCenterProductionPolicy` (all false) and default unavailable binding; Confirm/Submit disabled with explicit production/qualification reason; no UI/config bypass or mock success path. |
 | Real printer/agent/physical acceptance | **DEFERRED**: TSC TTP-384MT model/300 DPI/stock/driver/USB, real Windows backend, spool observation, cancellation, physical fiducials/3 labels, LAN/restore, P05-G hardware execution and P06 import remain out of scope. |
 | Visual runtime test execution | **NOT CLAIMED**: static validators verify source registration/layout/event/async/security structure only; no visual or runtime PASS is claimed. |
+
+
+## P05-F-R1 update (2026-12-22)
+
+- Queue reader contract gap / dispatch-number product-code binding discovery
+  gaps: **source remediated in migration 014 and Delphi/VCL integration**;
+  isolated native SQL/lifecycle/permission/upgrade qualification PASS (97
+  new014 + 9 regressions). Live agent heartbeat/host status remains explicit
+  unavailable contract gap.
+- Delphi authored inventory is now **732 methods (675 unit + 57 integration),
+  zero executed**; all prior 684 preserved plus 48 new deterministic methods.
+- **Still deferred:** Delphi 12 Win64 Debug/Release compile, DUnitX execution,
+  FireDAC parameter/null/UTF8/runtime adapters, VCL visual/DPI/keyboard/
+  accessibility, worker/timer runtime, real LAN/restore, TSC TTP-384MT Windows
+  backend/spooler/USB/physical output, P05-G and P06. Production printing
+  remains disabled; no runtime or hardware PASS is claimed.

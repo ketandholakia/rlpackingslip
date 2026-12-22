@@ -36,7 +36,7 @@ type
   TDispatchSearchCriteria = record
     HasFromDate, HasToDate: Boolean;
     FromDate, ToDate: TDateTime;
-    Customer, PONumber, Product: string;
+    Customer, PONumber, Product, DispatchNumber: string;
     State: TDispatchState;
     BeforeID: Int64;
     ExactUUID: TGUID;
@@ -222,9 +222,11 @@ begin
   Criteria.Customer := Trim(Criteria.Customer);
   Criteria.PONumber := Trim(Criteria.PONumber);
   Criteria.Product := Trim(Criteria.Product);
+  Criteria.DispatchNumber := Trim(Criteria.DispatchNumber);
   ValidateWorkflowText(Criteria.Customer, 'Customer filter', 250, False);
   ValidateWorkflowText(Criteria.PONumber, 'PO filter', 100, False);
   ValidateWorkflowText(Criteria.Product, 'Product filter', 250, False);
+  ValidateWorkflowText(Criteria.DispatchNumber, 'Dispatch number filter', 60, False);
   Result := FStore.Search(Criteria);
   if Length(Result) > DispatchPageSize then raise EDispatchDraftError.Create('The dispatch page exceeds its limit.');
   PreviousID := Criteria.BeforeID;

@@ -12,6 +12,8 @@ type
     TemplateVersionID, ProfileID: Int64;
     Revision, LineNumber, BoxNumber, BoxTotal, ProfileRevision: Integer;
     DispatchNumber, State: string;
+    ProductCodeSnapshot, LabelNameSnapshot, UnitNameSnapshot: string;
+    HasHistoricalProduct: Boolean;
     PrintEligible, HasPrintHistory: Boolean;
   end;
 
