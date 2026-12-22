@@ -43,3 +43,33 @@ in their registers; this register focuses on Print Center UI/controller risks.
   agent-only procedure exposure; native fresh/upgrade/rollback/checksum/
   grant/denial checks passed.
 - Runtime/visual/FireDAC/hardware risks remain deferred as documented.
+
+## P05-F-R2 operational-status remediation update (2026-12-22)
+
+- **F-RISK-10 further mitigated (status inference):** operational status is
+  split into database, agent heartbeat/authorization, queue/recovery/restore,
+  binding/profile, process-only stock/backend/printer and production policy
+  dimensions. Heartbeat current cannot satisfy printer readiness; OPEN queue
+  cannot satisfy binding approval; spool state cannot satisfy physical
+  confirmation. Native checks prove heartbeat current leaves printer UNKNOWN.
+- **New F-RISK-15 live agent/status contract gap resolved:** migration 015 adds
+  read-only invoker `RL_PRINT_OPERATIONAL_STATUS_V1` with least privilege,
+  DB-server UTC freshness, heartbeat stale/future/clock/unauthorized states,
+  queue hold/recovery/restore and binding/profile approval; old fallback remains
+  explicit unavailable when reader is not configured.
+- **New F-RISK-16 status freshness/stale-result/session risk:** controller uses
+  DB server observation time, generation tokens, session/auth/binding
+  invalidation, failure-after-success stale retention and bounded retry
+  backoff; reader exceptions are sanitized; incomplete observation fails closed.
+- **New F-RISK-17 sensitive exposure/privilege drift:** output excludes fence
+  tokens, credentials, raw sessions, profile/security config, epoch values and
+  principal IDs; no direct table grants or agent/admin/PUBLIC execute; native
+  fresh/upgrade/rollback/checksum/grant/denial/secret checks passed.
+- **New F-RISK-18 UI concurrency/layout risk:** status refresh uses existing
+  single background worker/timer, independent reader connection, stale-token
+  checks, no selection mutation, text-readable labels, DPI scaling and safe
+  close/cancel shutdown. Actual compiled VCL visual/DPI/theme/worker runtime
+  remains deferred and is not claimed as PASS.
+- Backend, measured stock and physical printer qualification remain
+  process-only/unpersisted and are reported unavailable/unknown; production
+  printing remains disabled until separately approved qualification.

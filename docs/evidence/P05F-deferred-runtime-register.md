@@ -32,3 +32,18 @@ activation occurred.
   accessibility, worker/timer runtime, real LAN/restore, TSC TTP-384MT Windows
   backend/spooler/USB/physical output, P05-G and P06. Production printing
   remains disabled; no runtime or hardware PASS is claimed.
+
+## P05-F-R2 update (2026-12-22)
+
+- Operational status source is now authored: migration 015 protected read-only
+  status reader, typed snapshot/readiness controller and FireDAC adapter,
+  compact Print Center status panel with manual/auto refresh diagnostics.
+- Delphi authored inventory is **780 methods (723 unit + 57 integration), zero
+  executed**; all prior 732 preserved plus 48 new deterministic methods.
+  Isolated native SQL qualification passed 45 new015 + 9 separate regressions.
+- **Still deferred:** Delphi 12 Win64 Debug/Release compile, DUnitX execution,
+  FireDAC parameter/null/UTF8/timestamp/error runtime, actual VCL thread/timer/
+  visual/DPI/theme/keyboard accessibility, real LAN/restore, TSC TTP-384MT
+  Windows backend/spooler/USB/physical output, P05-G and P06. Process-only
+  stock/backend/printer qualification remains unavailable/unknown and
+  production policy remains disabled; no runtime or hardware PASS is claimed.

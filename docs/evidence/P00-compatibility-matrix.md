@@ -203,3 +203,24 @@ PASS; cleanup verified. Delphi inventory **732 authored (675 unit/57
 integration), zero executed**; Delphi/VCL/FireDAC runtime, visual/DPI, LAN and
 physical TSC TTP-384MT/USB printing remain deferred; production disabled.
 Details: `P05F-R1-exit-review.md`, `P05F-R1-native-qualification.md`.
+
+## P05-F-R2 protected operational status and readiness (2026-12-22)
+
+Forward migration **015** (`database/015_protected_print_operational_status.sql`,
+SHA-256 `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`)
+adds read-only invoker `RL_PRINT_OPERATIONAL_STATUS_V1` with procedure-scoped
+grants and operator/supervisor execute only; migrations 001-014 remain
+byte-identical through `database/baseline-p05f-r2.json`. It exposes DB-server
+observation time, queue gate/recovery/restore, agent authorization/heartbeat,
+binding/profile approval and explicit unavailable/unknown process-only
+stock/backend/printer state; no sensitive tokens/credentials/session/config/
+epoch values are returned. Delphi source adds typed snapshot/readiness/
+controller/FireDAC reader and compact Print Center status UI with manual and
+backed-off auto refresh, stale-result rejection, safe diagnostics and safe
+shutdown. Isolated Firebird 5.0.4 qualification: **45 new015 outcomes + 9
+separately counted P05-B/P05-D regressions PASS**, fresh 001-015 and genuine
+014-to-015 upgrade/rollback/injected-failure verified. Delphi authored
+inventory **780 methods (723 unit/57 integration), zero executed**; Delphi/VCL/
+FireDAC runtime, visual/DPI/theme, LAN and physical printer qualification
+remain deferred; production remains disabled. Details:
+`P05F-R2-exit-review.md`, `P05F-R2-native-qualification.md`.

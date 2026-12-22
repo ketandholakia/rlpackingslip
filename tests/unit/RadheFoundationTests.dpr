@@ -72,6 +72,9 @@ uses
   RL.PrintCenterModels in '..\..\src\application\RL.PrintCenterModels.pas',
   RL.PrintCenterQueue in '..\..\src\application\RL.PrintCenterQueue.pas',
   RL.PrintCenterController in '..\..\src\application\RL.PrintCenterController.pas',
+  RL.PrintOperationalStatus in '..\..\src\application\RL.PrintOperationalStatus.pas',
+  RL.PrintReadiness in '..\..\src\application\RL.PrintReadiness.pas',
+  RL.PrintStatusController in '..\..\src\application\RL.PrintStatusController.pas',
   RL.PrintCenterTestDoubles in '..\qualification\RL.PrintCenterTestDoubles.pas',
   RL.PrintCenterSelectionTests in 'RL.PrintCenterSelectionTests.pas',
   RL.PrintCenterPreviewTests in 'RL.PrintCenterPreviewTests.pas',
@@ -79,6 +82,8 @@ uses
   RL.PrintCenterQueueReaderTests in 'RL.PrintCenterQueueReaderTests.pas',
   RL.PrintCenterSearchProductTests in 'RL.PrintCenterSearchProductTests.pas',
   RL.PrintCenterBindingTests in 'RL.PrintCenterBindingTests.pas',
+  RL.PrintOperationalStatusTests in 'RL.PrintOperationalStatusTests.pas',
+  RL.PrintStatusControllerTests in 'RL.PrintStatusControllerTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -156,13 +161,15 @@ begin
     TDUnitX.RegisterTestFixture(TPrintCenterQueueReaderTests);
     TDUnitX.RegisterTestFixture(TPrintCenterSearchProductTests);
     TDUnitX.RegisterTestFixture(TPrintCenterBindingTests);
+    TDUnitX.RegisterTestFixture(TPrintOperationalStatusTests);
+    TDUnitX.RegisterTestFixture(TPrintStatusControllerTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 675) then
+    if not Results.AllPassed or (Results.PassCount <> 723) then
       ExitCode := 1;
   except
     on E: Exception do

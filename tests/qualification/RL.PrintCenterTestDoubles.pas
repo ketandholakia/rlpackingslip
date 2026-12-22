@@ -12,7 +12,8 @@ uses
   RL.PrintProofValidation,
   RL.PrintRequests,
   RL.PrintCenterModels,
-  RL.PrintCenterQueue;
+  RL.PrintCenterQueue,
+  RL.PrintOperationalStatus;
 
 type
   TPrintCenterTestCatalog = class(TInterfacedObject, IIssuedLabelCatalog)
@@ -79,6 +80,18 @@ type
     function ListBindings(IncludeInactive: Boolean; const AfterHash: string;
       MaxRows: Integer): TPrintCenterBindingPage;
     function ReadBinding(const BindingHash: string): TPrintCenterBindingRead;
+  end;
+
+  TPrintCenterTestStatusReader = class(TInterfacedObject, IPrintOperationalStatusReader)
+  public
+    Snapshot: TPrintOperationalSnapshot;
+    ReadCalls: Integer;
+    LastBindingHash, LastExpectedEpoch: string;
+    FailWithException: Boolean;
+    OnRead: TProc;
+    constructor Create;
+    function ReadStatus(const BindingHash, ExpectedEpoch: string):
+      TPrintOperationalSnapshot;
   end;
 
   TPrintCenterTestRepository = class(TInterfacedObject, IPrintRequestRepository,
@@ -289,6 +302,50 @@ begin
   Result.LabelCount := 2;
   Result.CopyCount := 2;
   Result.SubmittedCount := 2;
+end;
+
+constructor TPrintCenterTestStatusReader.Create;
+begin
+  inherited Create;
+  Snapshot := EmptyOperationalSnapshot;
+  Snapshot.Outcome := posoSuccess;
+  Snapshot.DatabaseServerObserved := True;
+  Snapshot.ObservedUTC := EncodeDate(2026, 12, 22) + EncodeTime(12, 0, 0, 0);
+  Snapshot.QueueGateAvailable := True;
+  Snapshot.QueueState := pqosOpen;
+  Snapshot.QueueHoldCategory := 'NONE';
+  Snapshot.RestoreEpochPresent := True;
+  Snapshot.RestoreEpochValid := True;
+  Snapshot.RestoreEpochMatch := True;
+  Snapshot.AgentConfigured := True;
+  Snapshot.AgentActive := True;
+  Snapshot.AgentPrincipalActive := True;
+  Snapshot.AgentRoleValid := True;
+  Snapshot.AgentGenerationValid := True;
+  Snapshot.AgentAuthorizationValid := True;
+  Snapshot.AgentHostDisplay := 'TEST-HOST';
+  Snapshot.AgentState := paosHeartbeatCurrent;
+  Snapshot.HeartbeatTimeoutSeconds := OperationalStatusHeartbeatTimeoutSeconds;
+  Snapshot.BindingState := pbosApproved;
+  Snapshot.ProfileApproved := True;
+  Snapshot.ProfileApprovalState := ppasApproved;
+  Snapshot.StockQualificationState := psosUnavailable;
+  Snapshot.BackendState := pbkosUnavailable;
+  Snapshot.PrinterState := pposUnknown;
+  Snapshot.SafeReasonCode := 'STATUS_OBSERVED';
+  Snapshot.SafeDetail := 'Synthetic operational status.';
+end;
+
+function TPrintCenterTestStatusReader.ReadStatus(const BindingHash,
+  ExpectedEpoch: string): TPrintOperationalSnapshot;
+begin
+  Inc(ReadCalls);
+  LastBindingHash := BindingHash;
+  LastExpectedEpoch := ExpectedEpoch;
+  if Assigned(OnRead) then OnRead();
+  if FailWithException then
+    raise Exception.Create('Synthetic status reader failure.');
+  Result := Snapshot;
 end;
 
 constructor TPrintCenterTestCatalog.Create;

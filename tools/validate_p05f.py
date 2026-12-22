@@ -174,7 +174,7 @@ for name in ('RL.PrintCenterModels in', 'RL.PrintCenterQueue in',
              'RunPrintCenter', 'DefaultPrintCenterProductionPolicy',
              'Default(TPrintCenterApprovedBinding)',
              '--print-center', 'SetPrintCenterHandler', 'TPrintCenterForm',
-             'Configure(Controller, QueueController)',
+             'Configure(Controller, QueueController, StatusController)',
              'RequestDispatch', 'CreateFireDACPrintRequestRepositories',
              'TPrintRequestService.Create', 'TPrintCenterProtectedQueueReader.Create'):
     assert name in dpr, name
@@ -225,14 +225,14 @@ for file, (fixture, _) in expected_new.items():
 for unit_ref in ('RL.PrintCenterModels in', 'RL.PrintCenterQueue in',
                  'RL.PrintCenterController in', 'RL.PrintCenterTestDoubles in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 675' in foundation
+assert 'Results.PassCount <> 723' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (675, 57, 732), (unit, integration, total)
+assert (unit, integration, total) == (723, 57, 780), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestCatalog', 'TPrintCenterTestRepository',
              'TPrintCenterTestWorkflowStore', 'TPrintCenterTestQueueReader',

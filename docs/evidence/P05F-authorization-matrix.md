@@ -46,3 +46,17 @@ Native authenticated qualification verified operator/supervisor allowed,
 agent/admin/ordinary no permission, disabled actor `RL_ACCESS_DENIED`,
 cross-requester hidden rows empty, requester filters not expanding visibility,
 and revoked binding rejected by both discovery and existing enqueue validation.
+
+## P05-F-R2 operational-status authorization update (2026-12-22)
+
+| Capability | Operator | Supervisor | Admin/Agent/other | Enforcement |
+|---|---|---|---|---|
+| View protected operational status (DB observation, queue/recovery/restore, agent heartbeat/auth, binding/profile flags) | Yes | Yes | No | Migration 015 `RL_PRINT_OPERATIONAL_STATUS_V1` calls `RL_REQUIRE_DISPATCH_ACTOR`; procedure execute only operator/supervisor; active `APP_USER` required; disabled actor `RL_ACCESS_DENIED` |
+| Direct base-table access for status | No | No | No | Procedure-scoped `SELECT` only; no role/user/PUBLIC table grants; native direct SELECT/DELETE denied |
+| View sensitive fields (fence/credentials/session/security config/profile JSON/epoch value) | No | No | No | Not selected/returned; safe reason/details bounded and allowlisted |
+| Configure status reader/session in production | Deployment profile only | Deployment profile only | No | `CreateFireDACPrintOperationalStatusReader` rejects non-operator/supervisor profile; read-only worker connection; UI cannot supply approval flags |
+| Enable production printing via status/UI | No | No | No | Status is informational preflight only; production policy remains disabled, default binding unavailable, confirmation/submission gates unchanged |
+
+Native authenticated qualification verified operator/supervisor allowed,
+agent/admin/ordinary no permission, disabled actor denied, invalid input
+rejected, direct table access denied and no secret/epoch/binding-hash exposure.

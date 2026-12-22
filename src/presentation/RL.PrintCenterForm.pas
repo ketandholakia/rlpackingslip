@@ -18,11 +18,14 @@ uses
   RL.PrintRequestTypes,
   RL.PrintCenterModels,
   RL.PrintCenterController,
-  RL.PrintCenterQueue;
+  RL.PrintCenterQueue,
+  RL.PrintOperationalStatus,
+  RL.PrintReadiness,
+  RL.PrintStatusController;
 
 type
   TPrintCenterAsyncKind = (pcakNone, pcakSearch, pcakDispatch, pcakPreview,
-    pcakQueue, pcakQueueDetail, pcakBindings, pcakSubmit, pcakRecovery);
+    pcakQueue, pcakQueueDetail, pcakBindings, pcakStatus, pcakSubmit, pcakRecovery);
 
   TPrintCenterConfirmForm = class(TForm)
   private
@@ -37,6 +40,9 @@ type
   private
     FController: TPrintCenterController;
     FQueueController: TPrintCenterQueueController;
+    FStatusController: TPrintStatusController;
+    FStatusTimer: TTimer;
+    FStatusDetailsVisible: Boolean;
     FAuth: TPrintCenterAuthorization;
     FPolicy: TPrintCenterProductionPolicy;
     FBinding: TPrintCenterApprovedBinding;
@@ -61,6 +67,12 @@ type
     Pages: TPageControl;
     PrintTab, QueueTab: TTabSheet;
     TitleLabel, AgentLabel, PrinterLabel, QueueStatusLabel: TLabel;
+    StatusPanel: TPanel;
+    StatusHeaderLabel, StatusDatabaseLabel, StatusAgentLabel, StatusHeartbeatLabel: TLabel;
+    StatusQueueLabel, StatusBindingLabel, StatusProfileStockLabel, StatusBackendPrinterLabel: TLabel;
+    StatusOverallLabel, StatusBlockingLabel, StatusLastRefreshLabel, StatusStaleLabel: TLabel;
+    StatusDetailsMemo: TMemo;
+    StatusRefreshButton, StatusDetailsButton: TButton;
     RefreshButton: TButton;
     FilterPanel, MainPanel, SummaryPanel, PreviewPanel, PreviewToolbar: TPanel;
     DispatchFilterPanel: TPanel;
@@ -111,6 +123,12 @@ type
     procedure CancelWorkerForClose;
     procedure UpdateControls;
     procedure UpdateStatus;
+    procedure UpdateOperationalStatus;
+    procedure RequestStatusRefresh(Manual: Boolean);
+    procedure ScheduleStatusPoll;
+    procedure StatusTimerTick(Sender: TObject);
+    procedure StatusRefreshClick(Sender: TObject);
+    procedure StatusDetailsClick(Sender: TObject);
     procedure UpdateDispatchGrid;
     procedure UpdateDispatchHeader;
     procedure UpdateProductGrid;
@@ -158,7 +176,10 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Configure(const Controller: TPrintCenterController;
-      const QueueController: TPrintCenterQueueController);
+      const QueueController: TPrintCenterQueueController); overload;
+    procedure Configure(const Controller: TPrintCenterController;
+      const QueueController: TPrintCenterQueueController;
+      const StatusController: TPrintStatusController); overload;
     procedure RequestDispatch(const DispatchUUID: TGUID);
   end;
 
@@ -251,6 +272,7 @@ end;
 destructor TPrintCenterForm.Destroy;
 begin
   if FTimer <> nil then FTimer.Enabled := False;
+  if FStatusTimer <> nil then FStatusTimer.Enabled := False;
   CancelWorkerForClose;
   if FWorker <> nil then
   begin
@@ -258,6 +280,11 @@ begin
     FreeAndNil(FWorker);
   end;
   FComplete := nil;
+  if FStatusController <> nil then
+  begin
+    FStatusController.Free;
+    FStatusController := nil;
+  end;
   if FController <> nil then
   begin
     FController.ReleasePreviewResources;
@@ -415,6 +442,37 @@ begin
   with DispatchList.Columns.Add do begin Caption := 'Date'; Width := DpiValue(96); end;
   with DispatchList.Columns.Add do begin Caption := 'State'; Width := DpiValue(90); end;
   with DispatchList.Columns.Add do begin Caption := 'Revision'; Width := DpiValue(70); end;
+
+  StatusPanel := TPanel.Create(Self);
+  StatusPanel.Parent := PrintTab;
+  StatusPanel.Align := alTop;
+  StatusPanel.Height := DpiValue(112);
+  StatusPanel.BevelOuter := bvNone;
+  StatusHeaderLabel := AddLabel(StatusPanel,
+    'Operational status (informational preflight only; database submission checks remain authoritative)',
+    8, 4, 660, 18);
+  StatusHeaderLabel.Font.Style := [fsBold];
+  StatusRefreshButton := AddButton(StatusPanel, '&Refresh status', 710, 2, 116, StatusRefreshClick);
+  StatusDetailsButton := AddButton(StatusPanel, 'Show &diagnostics', 832, 2, 132, StatusDetailsClick);
+  StatusStaleLabel := AddLabel(StatusPanel, 'Status: not refreshed', 976, 6, 220, 20);
+  StatusDatabaseLabel := AddLabel(StatusPanel, 'Database: unknown', 8, 24, 260, 20);
+  StatusAgentLabel := AddLabel(StatusPanel, 'Agent: unknown', 274, 24, 260, 20);
+  StatusHeartbeatLabel := AddLabel(StatusPanel, 'Heartbeat: unknown', 540, 24, 300, 20);
+  StatusQueueLabel := AddLabel(StatusPanel, 'Queue: unknown', 846, 24, 330, 20);
+  StatusBindingLabel := AddLabel(StatusPanel, 'Binding: not selected', 8, 44, 340, 20);
+  StatusProfileStockLabel := AddLabel(StatusPanel, 'Profile/Stock: unknown', 354, 44, 390, 20);
+  StatusBackendPrinterLabel := AddLabel(StatusPanel, 'Backend/Printer: unknown', 750, 44, 430, 20);
+  StatusOverallLabel := AddLabel(StatusPanel, 'Preflight: unavailable', 8, 64, 560, 20);
+  StatusBlockingLabel := AddLabel(StatusPanel, 'Primary blocker: unavailable', 574, 64, 600, 20);
+  StatusLastRefreshLabel := AddLabel(StatusPanel, 'Last refresh: never', 8, 84, 1000, 20);
+  StatusDetailsMemo := TMemo.Create(Self);
+  StatusDetailsMemo.Parent := StatusPanel;
+  StatusDetailsMemo.ReadOnly := True;
+  StatusDetailsMemo.ScrollBars := ssVertical;
+  StatusDetailsMemo.WordWrap := True;
+  StatusDetailsMemo.Visible := False;
+  StatusDetailsMemo.Anchors := [akLeft, akTop, akRight];
+  StatusDetailsMemo.SetBounds(DpiValue(8), DpiValue(106), DpiValue(1120), DpiValue(86));
 
   SummaryPanel := TPanel.Create(PrintTab);
   SummaryPanel.Parent := PrintTab;
@@ -710,22 +768,48 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := 80;
   FTimer.OnTimer := CheckWorker;
+  FStatusTimer := TTimer.Create(Self);
+  FStatusTimer.Enabled := False;
+  FStatusTimer.Interval := OperationalStatusBasePollIntervalMs;
+  FStatusTimer.OnTimer := StatusTimerTick;
   Pages.ActivePage := PrintTab;
 end;
 
 procedure TPrintCenterForm.Configure(const Controller: TPrintCenterController;
   const QueueController: TPrintCenterQueueController);
 begin
+  Configure(Controller, QueueController, nil);
+end;
+
+procedure TPrintCenterForm.Configure(const Controller: TPrintCenterController;
+  const QueueController: TPrintCenterQueueController;
+  const StatusController: TPrintStatusController);
+begin
   FController := Controller;
   FQueueController := QueueController;
+  FStatusController := StatusController;
   if FController <> nil then
   begin
     FAuth := FController.Authorization;
     FPolicy := FController.Policy;
     FBinding := FController.Binding;
   end;
+  if FStatusController <> nil then
+  begin
+    FStatusController.ApplyAuthorization(FAuth);
+    if FStatusTimer <> nil then
+    begin
+      FStatusTimer.Interval := 250;
+      FStatusTimer.Enabled := not FClosing;
+    end;
+  end
+  else if FStatusTimer <> nil then
+  begin
+    FStatusTimer.Enabled := False;
+  end;
   UpdateControls;
   UpdateStatus;
+  UpdateOperationalStatus;
 end;
 
 procedure TPrintCenterForm.ShowStatus(const Text: string);
@@ -751,12 +835,14 @@ end;
 
 procedure TPrintCenterForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
+  if FStatusTimer <> nil then FStatusTimer.Enabled := False;
   if FWorker <> nil then
   begin
     FCancelRequested := True;
     FClosing := True;
     if FController <> nil then FController.CancelRequests;
     if FQueueController <> nil then FQueueController.CancelRequests;
+    if FStatusController <> nil then FStatusController.CancelRequests;
     ShowStatus('Cancelling active Print Center operation; the form will close when it settles safely.');
     CanClose := False;
     Exit;
@@ -772,6 +858,8 @@ begin
     begin
       FCancelRequested := True;
       if FController <> nil then FController.CancelRequests;
+      if FQueueController <> nil then FQueueController.CancelRequests;
+      if FStatusController <> nil then FStatusController.CancelRequests;
       ShowStatus('Cancellation requested for the active operation.');
     end;
   end;
@@ -783,6 +871,7 @@ var
   FailureText: string;
 begin
   if FWorker <> nil then Exit;
+  if (Kind = pcakStatus) and (FStatusTimer <> nil) then FStatusTimer.Enabled := False;
   FWorkerKind := Kind;
   FWorkerToken := Token;
   FailureText := '';
@@ -822,7 +911,9 @@ end;
 procedure TPrintCenterForm.FinishWorker;
 var
   Complete: TProc;
+  FinishedKind: TPrintCenterAsyncKind;
 begin
+  FinishedKind := FWorkerKind;
   Complete := FComplete;
   FComplete := nil;
   if Assigned(Complete) then Complete();
@@ -833,13 +924,16 @@ begin
     Exit;
   end;
   UpdateControls;
+  if FinishedKind = pcakStatus then ScheduleStatusPoll;
 end;
 
 procedure TPrintCenterForm.CancelWorkerForClose;
 begin
   FCancelRequested := True;
+  if FStatusTimer <> nil then FStatusTimer.Enabled := False;
   if FController <> nil then FController.CancelRequests;
   if FQueueController <> nil then FQueueController.CancelRequests;
+  if FStatusController <> nil then FStatusController.CancelRequests;
 end;
 
 procedure TPrintCenterForm.UpdateControls;
@@ -876,6 +970,10 @@ begin
     FController.BindingReaderAvailable;
   BindingRefreshButton.Enabled := (FWorker = nil) and (FController <> nil) and
     FController.BindingReaderAvailable;
+  if StatusRefreshButton <> nil then
+    StatusRefreshButton.Enabled := (FWorker = nil) and (FStatusController <> nil);
+  if StatusDetailsButton <> nil then
+    StatusDetailsButton.Enabled := FStatusController <> nil;
   QueueRefreshButton.Enabled := (FWorker = nil) and (FQueueController <> nil);
   QueueNextPageButton.Enabled := (FWorker = nil) and (FQueueController <> nil) and
     FQueuePage.HasMore and (FQueuePage.NextCursor > 0);
@@ -896,6 +994,7 @@ var
   Status: TPrintCenterAgentStatus;
 begin
   if FController = nil then Exit;
+  FBinding := FController.Binding;
   Status := FController.BuildAgentStatus;
   if Status.AgentAvailabilityKnown then AgentLabel.Caption := 'Agent: ' + Status.AgentAvailability
   else AgentLabel.Caption := 'Agent: unavailable (no fabricated online status)';
@@ -916,6 +1015,282 @@ begin
   if not Status.BackendAvailable then
     ShowStatus(Status.BackendState);
   UpdateBindingDisplay;
+  if FStatusController <> nil then UpdateOperationalStatus;
+end;
+
+procedure TPrintCenterForm.UpdateOperationalStatus;
+var
+  Snapshot: TPrintOperationalSnapshot;
+  Readiness: TPrintReadiness;
+  Stale: Boolean;
+  OutcomeText, DatabaseText, AgentText, HeartbeatText, QueueText,
+  BindingText, ProfileStockText, BackendPrinterText, OverallText,
+  BlockingText, LastRefreshText, StaleText: string;
+  Lines: TStringBuilder;
+  I: Integer;
+
+  procedure AddDiag(const Text: string);
+  begin
+    Lines.AppendLine(Text);
+  end;
+
+begin
+  if (StatusPanel = nil) or (StatusHeaderLabel = nil) then Exit;
+  if FStatusController = nil then
+  begin
+    StatusStaleLabel.Caption := 'Status: unavailable (reader not configured)';
+    StatusDatabaseLabel.Caption := 'Database: unavailable';
+    StatusAgentLabel.Caption := 'Agent: unavailable';
+    StatusHeartbeatLabel.Caption := 'Heartbeat: unavailable';
+    StatusQueueLabel.Caption := 'Queue: unavailable';
+    StatusBindingLabel.Caption := 'Binding: unavailable';
+    StatusProfileStockLabel.Caption := 'Profile/Stock: unavailable';
+    StatusBackendPrinterLabel.Caption := 'Backend/Printer: unavailable';
+    StatusOverallLabel.Caption := 'Preflight: unavailable';
+    StatusBlockingLabel.Caption := 'Primary blocker: OPERATIONAL_STATUS_UNAVAILABLE';
+    StatusLastRefreshLabel.Caption := 'Last refresh: never (protected status reader not configured)';
+    StatusDetailsMemo.Text := 'Operational status reader is not configured.';
+    StatusDetailsButton.Caption := 'Show &diagnostics';
+    Exit;
+  end;
+  Snapshot := FStatusController.LastSnapshot;
+  Readiness := FStatusController.LastReadiness;
+  Stale := FStatusController.IsSnapshotStale;
+  OutcomeText := PrintOperationalReadOutcomeCode(FStatusController.LastOutcome);
+  if Snapshot.DatabaseServerObserved and (Snapshot.ObservedUTC > 0) then
+    DatabaseText := 'Database: ' + DatabaseOperationalStateCode(Readiness.DatabaseState) +
+      ' | server UTC ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Snapshot.ObservedUTC)
+  else
+    DatabaseText := 'Database: ' + DatabaseOperationalStateCode(Readiness.DatabaseState);
+  AgentText := 'Agent: ' + AgentOperationalStateCode(Readiness.AgentState);
+  if Snapshot.AgentConfigured then
+    AgentText := AgentText + ' | auth ' + BoolToStr(Snapshot.AgentAuthorizationValid, True)
+  else
+    AgentText := AgentText + ' | not configured';
+  if Readiness.HeartbeatAgeKnown then
+    HeartbeatText := Format('Heartbeat: %s | age %d s / timeout %d s',
+      [AgentOperationalStateCode(Readiness.AgentState), Readiness.HeartbeatAgeSeconds,
+       Snapshot.HeartbeatTimeoutSeconds])
+  else
+    HeartbeatText := 'Heartbeat: ' + AgentOperationalStateCode(Readiness.AgentState) +
+      ' | age unavailable';
+  QueueText := 'Queue: ' + QueueOperationalStateCode(Readiness.QueueState) +
+    ' | hold ' + SafeOperationalText(Snapshot.QueueHoldCategory, 24) +
+    ' | recovery ' + BoolToStr(Snapshot.RecoveryRequired, True);
+  BindingText := 'Binding: ' + BindingOperationalStateCode(Readiness.BindingState);
+  if Snapshot.BindingQueueName <> '' then
+    BindingText := BindingText + ' | queue ' + Snapshot.BindingQueueName;
+  if Snapshot.BindingProfileID > 0 then
+    BindingText := BindingText + Format(' | profile %d rev %d',
+      [Snapshot.BindingProfileID, Snapshot.BindingProfileRevision]);
+  ProfileStockText := 'Profile: ' + ProfileApprovalStateCode(Readiness.ProfileApprovalState) +
+    ' | Stock: ' + StockOperationalStateCode(Readiness.StockState) +
+    ' (process-only if unavailable)';
+  BackendPrinterText := 'Backend: ' + BackendOperationalStateCode(Readiness.BackendState) +
+    ' | Printer: ' + PrinterOperationalStateCode(Readiness.PrinterState) +
+    ' (heartbeat is not printer readiness)';
+  if Readiness.SubmissionPreflightAvailable then
+    OverallText := 'Preflight: checks satisfied; submission remains subject to database checks'
+  else
+    OverallText := 'Preflight: blocked - ' +
+      SafeOperationalText(Readiness.PrimaryBlockingMessage, 160);
+  if Readiness.PrimaryBlockingCode = 'PREFLIGHT_CHECKS_SATISFIED' then
+    BlockingText := 'Primary blocker: none'
+  else
+    BlockingText := 'Primary blocker: ' +
+      SafeOperationalText(Readiness.PrimaryBlockingCode, 64);
+  if FStatusController.HasLastSuccessfulRefresh then
+    LastRefreshText := Format(
+      'Last DB-server observation: %s UTC | outcome: %s | failures: %d | detail: %s',
+      [FormatDateTime('yyyy-mm-dd hh:nn:ss', FStatusController.LastSuccessfulRefreshUTC),
+       OutcomeText, FStatusController.ConsecutiveFailures,
+       SafeOperationalText(FStatusController.LastDetail, 140)])
+  else
+    LastRefreshText := 'No successful status refresh | outcome: ' + OutcomeText +
+      ' | detail: ' + SafeOperationalText(FStatusController.LastDetail, 140);
+  if Stale then StaleText := 'Status: STALE - refresh required'
+  else StaleText := 'Status: fresh as of last DB-server observation';
+
+  StatusStaleLabel.Caption := StaleText;
+  StatusDatabaseLabel.Caption := DatabaseText;
+  StatusAgentLabel.Caption := AgentText;
+  StatusHeartbeatLabel.Caption := HeartbeatText;
+  StatusQueueLabel.Caption := QueueText;
+  StatusBindingLabel.Caption := BindingText;
+  StatusProfileStockLabel.Caption := ProfileStockText;
+  StatusBackendPrinterLabel.Caption := BackendPrinterText;
+  StatusOverallLabel.Caption := OverallText;
+  StatusBlockingLabel.Caption := BlockingText;
+  StatusLastRefreshLabel.Caption := LastRefreshText;
+  if AgentLabel <> nil then
+    AgentLabel.Caption := 'Agent: ' + AgentOperationalStateCode(Readiness.AgentState);
+  if QueueStatusLabel <> nil then
+    QueueStatusLabel.Caption := 'Queue: ' + QueueOperationalStateCode(Readiness.QueueState);
+  if PrinterLabel <> nil then
+    PrinterLabel.Caption := 'Printer: ' + BindingOperationalStateCode(Readiness.BindingState) +
+      ' / ' + PrinterOperationalStateCode(Readiness.PrinterState);
+  if FStatusDetailsVisible then
+    StatusDetailsButton.Caption := 'Hide &diagnostics'
+  else
+    StatusDetailsButton.Caption := 'Show &diagnostics';
+
+  Lines := TStringBuilder.Create;
+  try
+    AddDiag('Operational status diagnostics (informational preflight only)');
+    AddDiag('Outcome: ' + OutcomeText + ' | stale: ' + BoolToStr(Stale, True));
+    AddDiag('Detail: ' + SafeOperationalText(FStatusController.LastDetail, 256));
+    AddDiag('Server reason code: ' + SafeOperationalText(Snapshot.SafeReasonCode, 64));
+    AddDiag('Server safe detail: ' + SafeOperationalText(Snapshot.SafeDetail, 256));
+    AddDiag('Database state: ' + DatabaseOperationalStateCode(Readiness.DatabaseState) +
+      ' | server observed: ' + BoolToStr(Snapshot.DatabaseServerObserved, True));
+    if Snapshot.ObservedUTC > 0 then
+      AddDiag('Server observed UTC: ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Snapshot.ObservedUTC));
+    AddDiag('Agent state: ' + AgentOperationalStateCode(Readiness.AgentState));
+    if Trim(Snapshot.AgentHostDisplay) <> '' then
+      AddDiag('Designated host display: ' + SafeOperationalText(Snapshot.AgentHostDisplay, 128))
+    else
+      AddDiag('Designated host display: unavailable');
+    AddDiag('Agent flags: configured=' + BoolToStr(Snapshot.AgentConfigured, True) +
+      ' active=' + BoolToStr(Snapshot.AgentActive, True) +
+      ' principalActive=' + BoolToStr(Snapshot.AgentPrincipalActive, True) +
+      ' roleValid=' + BoolToStr(Snapshot.AgentRoleValid, True) +
+      ' generationValid=' + BoolToStr(Snapshot.AgentGenerationValid, True) +
+      ' authorizationValid=' + BoolToStr(Snapshot.AgentAuthorizationValid, True));
+    if Snapshot.HasHeartbeat then
+      AddDiag('Heartbeat UTC: ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Snapshot.AgentHeartbeatUTC))
+    else
+      AddDiag('Heartbeat UTC: never observed');
+    if Snapshot.HasHeartbeatAge then
+      AddDiag(Format('Heartbeat server age seconds: %d | timeout seconds: %d',
+        [Snapshot.HeartbeatAgeSeconds, Snapshot.HeartbeatTimeoutSeconds]))
+    else
+      AddDiag(Format('Heartbeat server age: unavailable | timeout seconds: %d',
+        [Snapshot.HeartbeatTimeoutSeconds]));
+    if Readiness.HeartbeatAgeKnown then
+      AddDiag(Format('Heartbeat computed age seconds: %d',
+        [Readiness.HeartbeatAgeSeconds]));
+    AddDiag('Queue: ' + QueueOperationalStateCode(Readiness.QueueState) +
+      ' | gate available=' + BoolToStr(Snapshot.QueueGateAvailable, True) +
+      ' | on hold=' + BoolToStr(Snapshot.QueueOnHold, True) +
+      ' | hold category=' + SafeOperationalText(Snapshot.QueueHoldCategory, 32) +
+      ' | recovery required=' + BoolToStr(Snapshot.RecoveryRequired, True));
+    AddDiag('Restore epoch: present=' + BoolToStr(Snapshot.RestoreEpochPresent, True) +
+      ' valid=' + BoolToStr(Snapshot.RestoreEpochValid, True) +
+      ' matchKnown=' + BoolToStr(Snapshot.RestoreEpochMatchKnown, True) +
+      ' match=' + BoolToStr(Snapshot.RestoreEpochMatch, True));
+    AddDiag('Approved binding count: ' + IntToStr(Snapshot.ApprovedBindingCount) +
+      ' | selected=' + BoolToStr(Snapshot.BindingSelected, True) +
+      ' | state=' + BindingOperationalStateCode(Readiness.BindingState));
+    AddDiag('Binding profile: ' + IntToStr(Snapshot.BindingProfileID) +
+      ' rev ' + IntToStr(Snapshot.BindingProfileRevision) +
+      ' | queue=' + SafeOperationalText(Snapshot.BindingQueueName, 128));
+    AddDiag('Profile: ' + ProfileApprovalStateCode(Readiness.ProfileApprovalState) +
+      ' | approved flag=' + BoolToStr(Snapshot.ProfileApproved, True));
+    AddDiag('Stock: ' + StockOperationalStateCode(Readiness.StockState) +
+      ' | qualification available=' + BoolToStr(Snapshot.StockQualificationAvailable, True));
+    AddDiag('Backend: ' + BackendOperationalStateCode(Readiness.BackendState) +
+      ' | qualification available=' + BoolToStr(Snapshot.BackendQualificationAvailable, True));
+    AddDiag('Printer: ' + PrinterOperationalStateCode(Readiness.PrinterState) +
+      ' | availability known=' + BoolToStr(Snapshot.PrinterAvailabilityKnown, True));
+    AddDiag('Production policy: ' + ProductionPolicyStateCode(Readiness.ProductionPolicyState));
+    if Length(Readiness.BlockingCodes) = 0 then
+      AddDiag('Blocking codes: none')
+    else
+      for I := 0 to High(Readiness.BlockingCodes) do
+        AddDiag('Blocking: ' + Readiness.BlockingCodes[I] + ' - ' +
+          Readiness.BlockingMessages[I]);
+    StatusDetailsMemo.Text := Lines.ToString;
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TPrintCenterForm.ScheduleStatusPoll;
+begin
+  if FStatusTimer = nil then Exit;
+  if FClosing or (FStatusController = nil) then
+  begin
+    FStatusTimer.Enabled := False;
+    Exit;
+  end;
+  FStatusTimer.Interval := FStatusController.SuggestedPollIntervalMs;
+  FStatusTimer.Enabled := True;
+end;
+
+procedure TPrintCenterForm.RequestStatusRefresh(Manual: Boolean);
+var
+  Hash: string;
+  Token: Int64;
+  LocalBinding: TPrintCenterApprovedBinding;
+  RefreshOutcome: TPrintOperationalReadOutcome;
+  RefreshReadiness: TPrintReadiness;
+begin
+  if FStatusController = nil then
+  begin
+    if Manual then ShowStatus('Operational status reader is not configured.');
+    Exit;
+  end;
+  if (FWorker <> nil) or FClosing then
+  begin
+    if Manual then
+      ShowStatus('Operational status refresh skipped while another operation is active.');
+    Exit;
+  end;
+  LocalBinding := FBinding;
+  Hash := NormalizeBindingHash(LocalBinding.BindingHash);
+  Token := FStatusController.BeginRequest(Hash);
+  if FStatusTimer <> nil then FStatusTimer.Enabled := False;
+  if Manual then ShowStatus('Refreshing operational status...');
+  RunAsync(pcakStatus, Token,
+    procedure
+    begin
+      RefreshOutcome := FStatusController.RefreshStatus(Token, Hash,
+        LocalBinding, RefreshReadiness);
+    end,
+    procedure
+    begin
+      if (FStatusController = nil) or
+         (not FStatusController.IsCurrentRequest(Token)) then Exit;
+      UpdateOperationalStatus;
+      ShowStatus('Operational status: ' +
+        PrintOperationalReadOutcomeCode(RefreshOutcome) + ' - ' +
+        FStatusController.LastDetail);
+      UpdateControls;
+    end);
+end;
+
+procedure TPrintCenterForm.StatusTimerTick(Sender: TObject);
+begin
+  if FClosing or (FStatusController = nil) then
+  begin
+    if FStatusTimer <> nil then FStatusTimer.Enabled := False;
+    Exit;
+  end;
+  if (FWorker <> nil) or FStatusController.Refreshing then
+  begin
+    if FStatusTimer <> nil then FStatusTimer.Interval := 1000;
+    Exit;
+  end;
+  RequestStatusRefresh(False);
+end;
+
+procedure TPrintCenterForm.StatusRefreshClick(Sender: TObject);
+begin
+  RequestStatusRefresh(True);
+end;
+
+procedure TPrintCenterForm.StatusDetailsClick(Sender: TObject);
+begin
+  FStatusDetailsVisible := not FStatusDetailsVisible;
+  if StatusDetailsMemo <> nil then StatusDetailsMemo.Visible := FStatusDetailsVisible;
+  if StatusPanel <> nil then
+  begin
+    if FStatusDetailsVisible then
+      StatusPanel.Height := DpiValue(198)
+    else
+      StatusPanel.Height := DpiValue(112);
+  end;
+  UpdateOperationalStatus;
 end;
 
 procedure TPrintCenterForm.UpdateBindingDisplay;
@@ -1009,7 +1384,12 @@ begin
     procedure
     begin
       if Outcome = pcoSuccess then
-        ShowStatus('Approved binding selected explicitly; submission still requires qualification confirmation.')
+      begin
+        FBinding := FController.Binding;
+        if FStatusController <> nil then
+          FStatusController.ApplyLocalBindingChange(FBinding);
+        ShowStatus('Approved binding selected explicitly; operational status refresh required; submission still requires qualification confirmation.');
+      end
       else
         ShowStatus('Binding selection rejected: ' + PrintCenterOutcomeCode(Outcome) +
           ' - ' + FController.LastDetail);

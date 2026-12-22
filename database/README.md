@@ -160,3 +160,24 @@ outcomes (+9 separate P05-B/P05-D regressions) passed isolated Firebird 5.0.4
 qualification. Delphi/FireDAC/VCL runtime and physical printer qualification
 remain deferred; production printing is disabled. See
 `docs/evidence/P05F-R1-migration-014.md` and `P05F-R1-native-qualification.md`.
+
+## P05F-R2 current extension through 015
+
+The current package catalog is `database/baseline-p05f-r2.json`, extending the
+preserved fourteen-entry `baseline-p05f-r1.json` prefix. `015_protected_print_operational_status.sql`
+(SHA-256 `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`)
+adds read-only invoker `RL_PRINT_OPERATIONAL_STATUS_V1` with procedure-scoped
+grants and operator/supervisor execute only; migrations 001-014 remain
+byte-identical and no direct role table DML/SELECT is granted. It reports DB
+server observation time, queue gate/recovery/restore, agent authorization and
+heartbeat freshness, binding/profile approval and explicit unavailable/unknown
+process-only stock/backend/printer qualification. `CurrentMigrationManifest`
+and `PackagedMigrationSource` require/map version 15. Apply 015 with its bound
+ledger row in one ordinary transaction after verified backup and copy
+rehearsal; rollback/failure leaves ledger 14 and prior procedures. Fresh
+001-015, genuine 014-to-015 upgrade/rollback/injected-failure and **45 new015
+outcomes (+9 separate P05-B/P05-D regressions)** passed isolated Firebird
+5.0.4 qualification. Delphi/FireDAC/VCL runtime and physical printer
+qualification remain deferred; production printing is disabled. See
+`docs/evidence/P05F-R2-migration-015.md` and
+`P05F-R2-native-qualification.md`.

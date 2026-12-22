@@ -10,8 +10,12 @@ uses
   RL.PrintCenterModels in '..\application\RL.PrintCenterModels.pas',
   RL.PrintCenterQueue in '..\application\RL.PrintCenterQueue.pas',
   RL.PrintCenterController in '..\application\RL.PrintCenterController.pas',
+  RL.PrintOperationalStatus in '..\application\RL.PrintOperationalStatus.pas',
+  RL.PrintReadiness in '..\application\RL.PrintReadiness.pas',
+  RL.PrintStatusController in '..\application\RL.PrintStatusController.pas',
   RL.FireDACPrintRequests in '..\infrastructure\RL.FireDACPrintRequests.pas',
   RL.FireDACPrintCenterReaders in '..\infrastructure\RL.FireDACPrintCenterReaders.pas',
+  RL.FireDACPrintOperationalStatus in '..\infrastructure\RL.FireDACPrintOperationalStatus.pas',
   RL.PrintRequestJournalFile in '..\infrastructure\RL.PrintRequestJournalFile.pas',
   System.Classes,
   System.SysUtils,
@@ -94,6 +98,8 @@ var
   QueueReader: IPrintCenterQueueReader;
   BindingReader: IPrintCenterBindingReader;
   QueueController: TPrintCenterQueueController;
+  StatusReader: IPrintOperationalStatusReader;
+  StatusController: TPrintStatusController;
   PrintCenterForm: TPrintCenterForm;
   OwnedByForm: Boolean;
 begin
@@ -107,6 +113,8 @@ begin
   QueueReader := nil;
   BindingReader := nil;
   QueueController := nil;
+  StatusReader := nil;
+  StatusController := nil;
   PrintCenterForm := nil;
   OwnedByForm := False;
   try
@@ -129,8 +137,12 @@ begin
     QueueReader := TPrintCenterProtectedQueueReader.Create(
       CreateFireDACPrintCenterQueueRepository(Profile, TWindowsCredentialProvider.Create));
     QueueController := TPrintCenterQueueController.Create(Service, QueueReader, Auth);
+    StatusReader := CreateFireDACPrintOperationalStatusReader(Profile,
+      TWindowsCredentialProvider.Create);
+    StatusController := TPrintStatusController.Create(StatusReader, Auth, Policy,
+      Profile.RestoreEpoch);
     PrintCenterForm := TPrintCenterForm.Create(Application);
-    PrintCenterForm.Configure(Controller, QueueController);
+    PrintCenterForm.Configure(Controller, QueueController, StatusController);
     OwnedByForm := True;
     if not IsEqualGUID(InitialDispatch, TGUID.Empty) then
       PrintCenterForm.RequestDispatch(InitialDispatch);
@@ -148,6 +160,7 @@ begin
   end;
   if not OwnedByForm then
   begin
+    StatusController.Free;
     QueueController.Free;
     Controller.Free;
   end;

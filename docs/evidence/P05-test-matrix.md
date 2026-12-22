@@ -116,3 +116,22 @@ search, master-rename historical snapshots, revoked/stale bindings and
 concurrent insertion visibility. Delphi/VCL/FireDAC and physical acceptance
 remain deferred. See [P05F-R1 test matrix](P05F-R1-test-matrix.md) and
 [P05F-R1 native qualification](P05F-R1-native-qualification.md).
+
+## P05-F-R2 operational status and readiness test mapping (2026-12-22)
+
+P05-F-R2 adds **48 authored unit test methods**: `TPrintOperationalStatusTests`
+(33) covers heartbeat boundary/missing/future/clock/conflict/timeout, queue
+open/held/recovery/restore/gate, restore epoch, agent authorization, binding/
+profile approval/revocation/staleness/mismatch/change, process-only stock/
+backend/printer and production policy; `TPrintStatusControllerTests` (15)
+covers permission denied, DB unavailable, sanitized exceptions, cancelled/
+changed token stale rejection, failure-after-success stale retention, missing
+observed time, authorization/binding invalidation, backoff/reset and busy
+rejection. Preserves prior 732 -> **780 authored (723 unit/57 integration),
+zero Delphi executed**. Isolated native Firebird 5.0.4 qualification passed
+**45 new015 outcomes + 9 separately counted affected regressions**, including
+fresh 001-015, genuine 014-to-015 upgrade/rollback/failure, grants/denials,
+heartbeat states, queue/restore/recovery transitions, binding states and
+read-only/no-secret checks. Delphi/VCL/FireDAC and physical acceptance remain
+deferred. See [P05F-R2 test matrix](P05F-R2-test-matrix.md) and
+[P05F-R2 native qualification](P05F-R2-native-qualification.md).

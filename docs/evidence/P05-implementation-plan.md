@@ -77,3 +77,21 @@ preserving 684 prior methods. Isolated Firebird 5.0.4 qualification passed 97
 new014 + 9 separately counted affected regressions. Production policy remains
 disabled; Delphi/VCL/FireDAC runtime, LAN, physical printing, P05-G and P06
 remain deferred. See [P05F-R1 exit review](P05F-R1-exit-review.md).
+
+## P05-F-R2 operational status mapping (2026-12-22)
+
+P05-F-R2 adds forward migration 015 `RL_PRINT_OPERATIONAL_STATUS_V1` preserving
+001-014: server-time observation, queue hold/recovery/restore, agent
+principal/role/active/generation/heartbeat state, binding/profile approval and
+explicit process-only stock/backend/printer unavailable/unknown. Delphi
+`RL.PrintOperationalStatus`, `RL.PrintReadiness`, `RL.PrintStatusController`
+and `RL.FireDACPrintOperationalStatus` integrate through the existing worker/
+timer pattern into `RL.PrintCenterForm` with compact text status, manual
+refresh, bounded backoff auto-refresh, expandable safe diagnostics, stale/
+recovery indicators, keyboard/DPI/theme preservation and no VCL-thread DB work.
+**48 new authored unit methods** raise inventory to **780 authored (723 unit/57
+integration), zero executed**, preserving 732 prior methods. Isolated Firebird
+5.0.4 qualification passed 45 new015 + 9 separately counted regressions.
+Production policy remains disabled; authoritative submission procedures are
+unchanged; Delphi/VCL/FireDAC runtime, LAN, physical printing, P05-G and P06
+remain deferred. See [P05F-R2 exit review](P05F-R2-exit-review.md).
