@@ -187,14 +187,14 @@ for unit_ref in ('RL.PrinterProfile in', 'RL.PrinterPlatform in', 'RL.PrinterFai
                  'RL.WindowsPrintBackend in', 'RL.WindowsPrintApi in',
                  'RL.FakeWindowsPrintApi in', 'RL.WindowsPrinterTestFixtures in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 532' in foundation
+assert 'Results.PassCount <> 627' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (532, 57, 589), (unit, integration, total)
+assert (unit, integration, total) == (627, 57, 684), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

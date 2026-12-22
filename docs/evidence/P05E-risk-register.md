@@ -3,6 +3,13 @@
 Date: 2026-12-22. Source-only status. P05-D risk items remain preserved in
 `P05D-risk-register.md`.
 
+## P05-F update (2026-12-22)
+
+Print Center production composition still uses `DefaultPrintCenterProductionPolicy`
+and no approved binding; no backend activation/printer call/mock fallback was
+added. Queue/agent status gaps and UI/runtime qualification are tracked in
+`P05F-risk-register.md`; P05-E backend hardware/runtime risks remain open.
+
 | ID | Risk / evidence | Required handling / status |
 |---|---|---|
 | E-RISK-01 | **Production activation risk**: constructing/invoking real Windows APIs during normal agent startup could print unexpectedly. | `TWindowsPrintBackend` defaults `HardwareApisEnabled=False`; `DecidePrinterQualification` returns `BACKEND_UNAVAILABLE`/`QUALIFICATION_REQUIRED`; production DPR still passes nil backend and has no backend/fake references. Source guarded; runtime remains unexecuted. |

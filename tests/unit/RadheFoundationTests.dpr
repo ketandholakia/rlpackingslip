@@ -69,6 +69,13 @@ uses
   RL.DispatchEditor in '..\..\src\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\..\src\application\RL.DispatchIssue.pas',
   RL.DispatchWorkflow in '..\..\src\application\RL.DispatchWorkflow.pas',
+  RL.PrintCenterModels in '..\..\src\application\RL.PrintCenterModels.pas',
+  RL.PrintCenterQueue in '..\..\src\application\RL.PrintCenterQueue.pas',
+  RL.PrintCenterController in '..\..\src\application\RL.PrintCenterController.pas',
+  RL.PrintCenterTestDoubles in '..\qualification\RL.PrintCenterTestDoubles.pas',
+  RL.PrintCenterSelectionTests in 'RL.PrintCenterSelectionTests.pas',
+  RL.PrintCenterPreviewTests in 'RL.PrintCenterPreviewTests.pas',
+  RL.PrintCenterQueueRecoveryTests in 'RL.PrintCenterQueueRecoveryTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -140,13 +147,16 @@ begin
     TDUnitX.RegisterTestFixture(TPrinterGeometryTests);
     TDUnitX.RegisterTestFixture(TPrinterSpoolTests);
     TDUnitX.RegisterTestFixture(TWindowsPrintBackendTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterSelectionTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterPreviewTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterQueueRecoveryTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 532) then
+    if not Results.AllPassed or (Results.PassCount <> 627) then
       ExitCode := 1;
   except
     on E: Exception do

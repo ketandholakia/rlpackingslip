@@ -71,6 +71,15 @@ Additional risks: filesystem journal durability/ACL/concurrent-process qualifica
 
 # P05-B risk register
 
+## P05-F update (2026-12-22)
+
+P05-F reuses P05-B selection/fingerprint/journal/recovery services through UI-
+independent Print Center controllers; adapter adds only existing protected
+`RL_PRINT_OBSERVE` mapping and recovery-journal resolution wrapper. Current
+authored inventory is 684 methods (627 unit/57 integration), zero executed.
+Production printing stays disabled; protected queue-list/dispatch-number/
+product-code/binding/status gaps are documented in `P05F-risk-register.md`.
+
 ## P05-E update (2026-12-22)
 
 P05-E source implements the Windows driver/GDI backend behind injectable Windows

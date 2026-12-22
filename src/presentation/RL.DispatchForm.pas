@@ -29,7 +29,8 @@ type
     FSelection: TGUID;
     FDisplayCustomerID, FDisplayAddressID: Int64;
     FDisplayCustomerName, FDisplayAddressText: string;
-    FSave, FReload, FReconcile, FPreview: TButton;
+    FSave, FReload, FReconcile, FPreview, FPrintCenter: TButton;
+    FOpenPrintCenter: TProc<TGUID>;
     FCanTransition, FHasPendingTransition: Boolean;
     FPendingTransition: TDispatchTransitionRequest;
     function Px(Value: Integer): Integer;
@@ -73,6 +74,7 @@ type
     procedure GenerateClick(Sender: TObject);
     procedure ManualClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
+    procedure PrintCenterClick(Sender: TObject);
     procedure PreviewIssued(const DispatchID: TGUID);
     procedure ShowSlip(Session: TSlipPreviewSession; InitialBox: Integer);
     procedure SelectLineClick(Sender: TObject);
@@ -82,6 +84,7 @@ type
     procedure Configure(const Factory: TFunc<TDispatchDraftService>;
       const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
       const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
+    procedure SetPrintCenterHandler(const Handler: TProc<TGUID>);
   end;
 
 implementation
@@ -224,6 +227,7 @@ begin
   AddButton('Correct issued', 632, 27, 116, CorrectClick);
   AddButton('Dispatch &list', 756, 27, 110, BrowseClick);
   FReconcile := AddButton('Resolve action', 874, 27, 114, ReconcileClick);
+  FPrintCenter := AddButton('Print Center', 994, 27, 84, PrintCenterClick);
   FNumber := AddLabel('Dispatch number assigned on save', 12, 68);
   AddButton('Find customer', 12, 100, 126, CustomerClick, True);
   FCustomer := AddLabel('No customer selected', 150, 106);
@@ -276,6 +280,11 @@ begin
   FreeAndNil(FService);
   FreeAndNil(FWorkflow);
   inherited;
+end;
+
+procedure TDispatchForm.SetPrintCenterHandler(const Handler: TProc<TGUID>);
+begin
+  FOpenPrintCenter := Handler;
 end;
 
 procedure TDispatchForm.Configure(const Factory: TFunc<TDispatchDraftService>;
@@ -367,6 +376,7 @@ begin
   FReload.Enabled := FBody.Enabled and (FEditor.State <> deNoDraft) and not PendingAffectsEditor;
   FReconcile.Enabled := FBody.Enabled and FHasPendingTransition;
   FPreview.Enabled := Editing and (FProofFactory <> nil) and (FLines.ItemIndex >= 0);
+  FPrintCenter.Enabled := FWorker = nil;
 end;
 
 procedure TDispatchForm.RefreshView;
@@ -703,6 +713,7 @@ var
 begin
   if (FWorker <> nil) or (FWorkflow = nil) then Exit;
   Dialog := TDispatchListForm.CreateForWorkflow(FWorkflow, FCanTransition and not FHasPendingTransition);
+  Dialog.OnPrintCenter := FOpenPrintCenter;
   try
     if Dialog.ShowModal <> mrOk then Exit;
     Row := Dialog.Selected;
@@ -716,6 +727,9 @@ begin
     dlaCancel: TransitionRow(Row, dtCancel);
     dlaClose: TransitionRow(Row, dtClose);
     dlaPreview: PreviewIssued(Row.DraftID);
+    dlaPrintCenter:
+      if Assigned(FOpenPrintCenter) then FOpenPrintCenter(Row.DraftID)
+      else FStatus.Caption := 'Print Center is not configured.';
   end;
 end;
 
@@ -733,6 +747,16 @@ begin
   finally
     Session.Free;
   end;
+end;
+
+procedure TDispatchForm.PrintCenterClick(Sender: TObject);
+begin
+  if (FEditor = nil) or not Assigned(FOpenPrintCenter) then
+  begin
+    FStatus.Caption := 'Print Center is not configured.';
+    Exit;
+  end;
+  FOpenPrintCenter(FEditor.Draft.DraftID);
 end;
 
 procedure TDispatchForm.PreviewClick(Sender: TObject);

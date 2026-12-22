@@ -1,5 +1,15 @@
 # P05-D risk register
 
+## P05-F update (2026-12-22)
+
+P05-F adds the Print Center VCL UI and UI-independent controller/queue/recovery
+layers reusing P05-B services and existing protected reads/observation. Current
+authored inventory is **684 methods (627 unit/57 integration), zero executed**.
+Production composition uses default disabled policy and unavailable binding;
+queue job-index/dispatch-number/product-code/binding/heartbeat graceful gaps are
+documented honestly; no migration, table grant, mock production path or
+printing activation. See `P05F-risk-register.md` and `P05F-exit-review.md`.
+
 ## P05-E update (2026-12-22)
 
 P05-E adds the source-only Windows driver/GDI backend behind injectable

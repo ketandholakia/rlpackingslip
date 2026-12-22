@@ -35,6 +35,7 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
  end;
 function UUIDText(const UUID:TGUID):string;
 begin Result:=UpperCase(Copy(GUIDToString(UUID),2,36)); end;
@@ -273,6 +274,16 @@ begin
  begin P:=PrepareStoredProc(DB,'RL_PRINT_RECONCILE');
   try P.ParamByName('P_ATTEMPT').AsLargeInt:=AttemptID; P.ParamByName('P_EPOCH').AsString:=FProfile.RestoreEpoch;
    P.ParamByName('P_DECISION').AsString:=Decision; P.ParamByName('P_REASON').AsWideString:=Reason;
+   P.ExecProc; finally P.Free; end;
+ end,True);
+end;
+procedure TRequestRepository.RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
+begin
+ PrintRequire(AttemptID>0,poValidationFailed);
+ Run(procedure(DB:TFDConnection) var P:TFDStoredProc;
+ begin P:=PrepareStoredProc(DB,'RL_PRINT_OBSERVE');
+  try P.ParamByName('P_ATTEMPT').AsLargeInt:=AttemptID;
+   P.ParamByName('P_EVENT').AsString:=EventCode; P.ParamByName('P_REASON').AsWideString:=Reason;
    P.ExecProc; finally P.Free; end;
  end,True);
 end;

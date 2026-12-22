@@ -19,6 +19,8 @@ type
   function RequestStatus(JobID,AfterAttempt:Int64; out Rows:TArray<TPrintCopyStatus>):TPrintOutcome;
   function Cancel(JobID:Int64; const Reason:string):TPrintOutcome;
   function Reconcile(AttemptID:Int64; const Decision,Reason:string):TPrintOutcome;
+  function Observe(AttemptID:Int64; const EventCode,Reason:string):TPrintOutcome;
+  function ResolvePendingRecovery(Action:TSupervisorRecoveryAction; const Evidence:string):TPrintResult;
  end;
 implementation
 uses RL.PrintSelection, RL.PrintRequestFingerprint, RL.FixedSlipModel, RL.DispatchWorkflow;
@@ -344,5 +346,34 @@ begin
   FRepository.Reconcile(AttemptID,Decision,SQLSpaceTrim(Reason)); Result:=poSuccess;
  except on E:EPrintRequest do begin Result:=E.Outcome; if Result=poCommitOutcomeUnknown then Result:=poRecoveryRequired; end;
   on E:Exception do Result:=poRecoveryRequired; end;
+end;
+function TPrintRequestService.Observe(AttemptID:Int64; const EventCode,Reason:string):TPrintOutcome;
+begin
+ try PrintRequire((AttemptID>0) and ValidReason(Reason) and
+   ((EventCode='CONFIRMED_PHYSICAL') or (EventCode='VOID_WASTE')),poValidationFailed);
+  FRepository.RecordObservation(AttemptID,EventCode,SQLSpaceTrim(Reason)); Result:=poSuccess;
+ except on E:EPrintRequest do begin Result:=E.Outcome; if Result=poCommitOutcomeUnknown then Result:=poRecoveryRequired; end;
+  on E:Exception do Result:=poRecoveryRequired; end;
+end;
+function TPrintRequestService.ResolvePendingRecovery(Action:TSupervisorRecoveryAction;
+ const Evidence:string):TPrintResult;
+var P:TPendingPrintRequest;
+begin
+ Result:=Default(TPrintResult);
+ try
+  PrintRequire(FJournal.TryLoad(P),poValidationFailed);
+  Result:=SupervisorResolveUnresolved(P.Command.UUID,P.Command.Fingerprint,Evidence,Action);
+ except
+  on E:EPrintRequest do begin
+   Result.Outcome:=E.Outcome;
+   if (E.Outcome=poRecoveryRequired) or (E.Outcome=poDatabaseUnavailable) then
+    Result.Recovery:=proExistenceUnknown else Result.Recovery:=proNone;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
+  on E:Exception do begin
+   Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+   Result.RecoveryRequiresSupervisor:=True;
+  end;
+ end;
 end;
 end.

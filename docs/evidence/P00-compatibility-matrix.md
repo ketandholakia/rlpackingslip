@@ -117,6 +117,24 @@ native contract verification executed 28 outcomes PASS on disposable 001-012
 (no migration changes). Real Windows driver/USB/spooler/LAN/physical and Delphi
 runtime qualification remain deferred. Details: P05C-exit-review.md.
 
+## P05-F Print Center UI source
+
+P05-F adds the source-only VCL Print Center (`RL.PrintCenterForm`) with
+application controllers/models (`RL.PrintCenterModels`, `RL.PrintCenterQueue`,
+`RL.PrintCenterController`) reusing protected dispatch search, issued catalog/
+proof validation, `ResolvePrintSelection`, print-request journal/recovery/
+fingerprint services and existing `RL_PRINT_STATUS`/`RL_PRINT_OBSERVE`.
+Selection by stable identities, copy/confirmation summary, immutable preview
+error states, bounded async refresh, queue status mapping, supervisor
+recovery/reprint workflow and authorization matrix are authored. 95 new unit
+methods = **684 total authored (627 unit/57 integration), zero executed**.
+Production composition uses default disabled policy and unavailable binding:
+Confirm/Submit disabled with explicit production/qualification reason; no
+mock/fake path, direct table access, printer hardware query or production
+printing activation. Protected job-list/dispatch-number/product-code/binding/
+agent-heartbeat contract gaps are documented honestly. Visual/DPI/runtime/DB
+and hardware acceptance remain deferred. Details: `P05F-exit-review.md`.
+
 ## P05-E Windows printer backend source
 
 P05-E adds source-only Windows driver/GDI backend units

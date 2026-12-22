@@ -7,7 +7,8 @@ type
   poPermissionDenied,poMissingImmutableProof,poInvalidBitmap,poUnqualifiedPrinterProfile,
   poIncompatibleStock,poDispatchCancelled,poQueueHeld,poDatabaseUnavailable,
   poTransactionConflict,poCommitOutcomeUnknown,poSupervisorApprovalRequired,poRecoveryRequired,
-  poDispatchSuperseded);
+  poDispatchSuperseded,poProductionPrintingDisabled,poBackendUnavailable,poQualificationRequired,
+  poBindingUnavailable,poOperationInProgress);
  TPrintRecoveryOutcome = (proNone,proFoundMatch,proFoundMismatch,proNotVisible,
   proDatabaseUnavailable,proExistenceUnknown,proSupervisorReconciliationRequired,
   proCompletedWithEvidence);
@@ -74,6 +75,7 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
  end;
  IPrintProofValidator = interface
   ['{754191E6-7358-4FD4-94B1-FE6FE0A45CEF}']

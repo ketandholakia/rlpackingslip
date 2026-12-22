@@ -1,5 +1,15 @@
 # P05-D deferred runtime qualification register
 
+## P05-F update (2026-12-22)
+
+P05-F Print Center source (VCL form + controllers/preview/queue/recovery) is
+complete but unexecuted. Current inventory is **684 authored Delphi methods
+(627 unit/57 integration), zero executed**, preserving prior 589. Production
+Print Center uses disabled default policy and no approved binding; visual/DPI,
+real FireDAC/protected-reader behavior, queue-list contract gap, runtime
+threading and hardware/LAN/physical qualification remain deferred. See
+`P05F-deferred-runtime-register.md` and `P05F-ui-test-matrix.md`.
+
 ## P05-E update (2026-12-22)
 
 P05-E Windows printer backend source is complete but unqualified. Production

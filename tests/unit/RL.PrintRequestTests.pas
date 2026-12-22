@@ -18,6 +18,7 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
   function AcquireOperation:IInterface;
   function TryLoad(out Value:TPendingPrintRequest):Boolean;
   procedure Remember(const Value:TPendingPrintRequest);
@@ -127,6 +128,9 @@ procedure TPrintRequestMock.Cancel(JobID:Int64; const Reason:string);
 begin PrintRequire(Supervisor,poPermissionDenied); Inc(Decisions); end;
 procedure TPrintRequestMock.Reconcile(AttemptID:Int64; const Decision,Reason:string);
 begin PrintRequire(Supervisor,poPermissionDenied); Inc(Decisions); end;
+procedure TPrintRequestMock.RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
+begin
+end;
 function TPrintRequestMock.AcquireOperation:IInterface;
 begin Result:=TInterfacedObject.Create; end;
 function TPrintRequestMock.TryLoad(out Value:TPendingPrintRequest):Boolean;

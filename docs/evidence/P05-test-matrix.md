@@ -2,6 +2,18 @@
 
 All cases are planned and unexecuted. Use synthetic issue snapshots and isolated resources until separately approved. Keep actual LAN, Windows driver and physical outcomes as separate evidence.
 
+## P05-F Print Center UI mapping (2026-12-22)
+
+P05-F adds **95 authored unit test methods** across selection/workflow (41),
+immutable preview/error/cache/stale handling (19) and queue/recovery/authorization
+(35), preserving prior 589 -> **684 authored (627 unit/57 integration), zero
+executed**. Presenters/controllers are UI-independent; VCL form is code-created
+with DPI/layout/keyboard/async/resource safeguards; production policy/binding
+are disabled/unavailable without qualification. Queue-dispatcher/product-code/
+binding/heartbeat contract gaps are documented honestly. Visual/DPI/runtime/DB
+and hardware qualification remain unexecuted. See [P05F UI test matrix](P05F-ui-test-matrix.md)
+and [P05F exit review](P05F-exit-review.md).
+
 ## P05-E Windows backend mapping (2026-12-22)
 
 P05-E adds **109 authored unit test methods** across profile (20), platform/

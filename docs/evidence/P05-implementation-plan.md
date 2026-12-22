@@ -12,6 +12,18 @@ All work below is proposed. The implementation gate requires separate operator a
 
 Use Delphi 12 Athens Win64, VCL, FireDAC, the already accepted isolated official x64 client, Windows GDI/spool APIs, native Windows task/credential facilities and DUnitX. No new third-party dependency or service is proposed for the primary path.
 
+**P05-F source status (2026-12-22):** Print Center VCL UI, application
+controllers/models, selection/copy/confirmation workflow, immutable preview
+integration, queue monitor contract-gap presentation, supervisor recovery/
+reprint UI, authorization-dependent controls and production-disabled gates are
+authored. Existing P05-B services are reused, with only existing protected
+`RL_PRINT_OBSERVE` observation and recovery-journal resolution mapped.
+95 new authored tests bring inventory to **684 (627 unit/57 integration), zero
+executed**; production composition uses default disabled policy and no
+approved binding, so confirmation/submission remains disabled with explicit
+reason. Visual/DPI/runtime/DB and hardware qualification remain deferred. See
+`P05F-exit-review.md`.
+
 **P05-E source status (2026-12-22):** Windows driver/GDI printer backend source
 is authored behind injectable Windows API ports: profile/qualification model,
 queue/port/driver/capability discovery, private per-job DEVMODE validation,

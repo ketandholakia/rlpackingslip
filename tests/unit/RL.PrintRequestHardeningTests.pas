@@ -19,6 +19,7 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
   function AcquireOperation:IInterface;
   function TryLoad(out Value:TPendingPrintRequest):Boolean;
   procedure Remember(const Value:TPendingPrintRequest);
@@ -101,6 +102,9 @@ procedure THardeningMock.Cancel(JobID:Int64; const Reason:string);
 begin end;
 procedure THardeningMock.Reconcile(AttemptID:Int64; const Decision,Reason:string);
 begin end;
+procedure THardeningMock.RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
+begin
+end;
 function THardeningMock.AcquireOperation:IInterface;
 begin Result:=TInterfacedObject.Create; end;
 function THardeningMock.TryLoad(out Value:TPendingPrintRequest):Boolean;
