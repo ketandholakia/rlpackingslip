@@ -1,0 +1,1068 @@
+{
+  "baseline_total_failures": 77,
+  "groups": [
+    {
+      "id": "F-01",
+      "fixture": "TPrintAgentRuntimeTests",
+      "methods": [
+        "StartupQueueHeldPausesAgent"
+      ],
+      "class": "A - Production source defect",
+      "expected": "RunSingleIteration returns aioQueueHeld (3) while paused for startup queue hold",
+      "actual": "aioDisconnected (7)",
+      "exception": "Assert failure: Expected [3] but got [7]",
+      "location": "src/application/RL.PrintAgentRuntime.pas (RunSingleIteration)",
+      "root_cause": "Resource-nil check executed before the paused/queue-held state check; startup queue hold releases the connection and processor while retaining paused state.",
+      "correction": "Check FLifecycle.State = alsPaused and return aioQueueHeld before requiring connection/backend/processor.",
+      "regression": "TPrintAgentRuntimeTests.StartupQueueHeldPausesAgent",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-02",
+      "fixture": "TPrintAgentStartupV2Tests",
+      "methods": [
+        "StartupHoldPausesWithoutClaim"
+      ],
+      "class": "A - Production source defect",
+      "expected": "RunSingleIteration returns aioQueueHeld (3) while paused for startup queue hold",
+      "actual": "aioDisconnected (7)",
+      "exception": "Assert failure: Expected [3] but got [7]",
+      "location": "src/application/RL.PrintAgentRuntime.pas (RunSingleIteration)",
+      "root_cause": "Same paused-state/resource ordering defect as F-01.",
+      "correction": "Same production correction as F-01.",
+      "regression": "TPrintAgentStartupV2Tests.StartupHoldPausesWithoutClaim",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-03",
+      "fixture": "TPrintAgentV2ContractTests",
+      "methods": [
+        "ManifestRequiresMigrationThirteen"
+      ],
+      "class": "B - Incorrect or obsolete test expectation",
+      "expected": "Manifest length 13 (historical migration-013-only baseline)",
+      "actual": "Manifest length 15 (approved active baseline 001-015)",
+      "exception": "Assert failure: Expected [13] but got [15]",
+      "location": "tests/unit/RL.PrintAgentV2ContractTests.pas (ManifestRequiresMigrationThirteen)",
+      "root_cause": "Test retained an obsolete exact length 13 assumption while the active manifest now includes migrations 014 and 015; original invariant was migration 013 availability/integrity/order.",
+      "correction": "Assert active manifest length 15; preserve versions 1..13 order, migration 013 checksum/file identity at index 12, and explicit forward migration 014/015 versions/checksums; predecessor checks stay in ManifestPreservesPriorChecksums.",
+      "regression": "TPrintAgentV2ContractTests.ManifestRequiresMigrationThirteen and ManifestPreservesPriorChecksums plus static migration validators",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-04",
+      "fixture": "TPrintBackendTests",
+      "methods": [
+        "BarrierBlocksUntilExplicitRelease"
+      ],
+      "class": "E - Timing or concurrency defect (qualification mock); complementary H fixture lifetime defect found during remediation",
+      "expected": "Worker reaches deterministic barrier, blocks until explicit release, then runs and is freed exactly once",
+      "actual": "WaitUntilArrived raced before entry creation; after barrier fix, manual Worker.Free double-freed anonymous thread (FreeOnTerminate=True)",
+      "exception": "Assert condition failure; follow-up Invalid pointer operation",
+      "location": "tests/qualification/RL.MockPrinterBackend.pas (WaitUntilArrived); tests/unit/RL.PrintBackendTests.pas (BarrierBlocksUntilExplicitRelease)",
+      "root_cause": "WaitUntilArrived returned immediately if worker had not yet inserted the barrier entry; test manually freed a TThread.CreateAnonymousThread whose FreeOnTerminate defaulted True.",
+      "correction": "Pre-create/retrieve barrier entry under lock before waiting on Arrived event; set Worker.FreeOnTerminate := False before Start so finally frees it once after WaitFor.",
+      "regression": "TPrintBackendTests.BarrierBlocksUntilExplicitRelease",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-05",
+      "fixture": "TPrintCenterBindingTests",
+      "methods": [
+        "BindingSelectionRejectsRevoked",
+        "BindingSelectionRejectsStaleApproval",
+        "BindingRevocationAfterSelectionBlocksSubmit"
+      ],
+      "class": "A - Production source defect",
+      "expected": "No active BindingHash remains after revoked/stale binding selection/revalidation",
+      "actual": "FBinding.BindingHash retained selected 64-char hash",
+      "exception": "Assert failure: Expected [] but got [aaaaaaaa...]",
+      "location": "src/application/RL.PrintCenterController.pas (SelectBinding revoked/stale branch)",
+      "root_cause": "FBindingHash cleared but FBinding record copied from revoked record still carried BindingHash.",
+      "correction": "Clear Candidate.BindingHash before assigning the invalid candidate to FBinding.",
+      "regression": "TPrintCenterBindingTests.BindingSelectionRejectsRevoked, BindingSelectionRejectsStaleApproval, BindingRevocationAfterSelectionBlocksSubmit, BindingRevalidateDetects*",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-06",
+      "fixture": "TPrintCenterPreviewTests",
+      "methods": [
+        "PreviewMissingStockDimensionsError"
+      ],
+      "class": "A - Production source defect",
+      "expected": "PREVIEW_MISSING_STOCK_DIMENSIONS",
+      "actual": "PREVIEW_UNSUPPORTED_PROFILE",
+      "exception": "Assert failure: Expected [PREVIEW_MISSING_STOCK_DIMENSIONS] but got [PREVIEW_UNSUPPORTED_PROFILE]",
+      "location": "src/application/RL.PrintCenterController.pas (BuildPreview stock read exception)",
+      "root_cause": "ReadSlipStock bounds errors for widthUm/heightUm contain field names but not DIMENSION, so catch path classified them as unsupported profile.",
+      "correction": "Classify exception messages containing widthUm/heightUm (as well as DIMENSION) as PREVIEW_MISSING_STOCK_DIMENSIONS.",
+      "regression": "TPrintCenterPreviewTests.PreviewMissingStockDimensionsError and related preview validation tests",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-07",
+      "fixture": "TPrintCenterQueueReaderTests",
+      "methods": [
+        "ReaderListReturnsRepositoryPageAndFilter",
+        "ReaderListDefaultsZeroMaxRowsToBoundedPage",
+        "ReaderListRejectsNegativeJobAndCursor",
+        "ReaderListRejectsMalformedRequestUUID",
+        "ReaderListRejectsInvalidQueueState",
+        "ReaderListRejectsOversizedRepositoryPage",
+        "ReaderListRejectsInconsistentOrdering",
+        "ReaderListMapsDatabaseFailure",
+        "ReaderDetailPassesCursorsAndReturnsAttempts",
+        "ReaderDetailRejectsInvalidIdentityOrCursor",
+        "ReaderDetailRejectsOversizedOrUnorderedAttempts",
+        "ReaderDetailMapsMissingJobWithoutLeakingExistence",
+        "ReaderDetailMapsDatabaseFailure",
+        "QueueControllerRefreshReentrancyRejected",
+        "QueueControllerCursorFilterForwarded",
+        "QueueControllerPermissionChangeDeniesSupervisorAction",
+        "QueueControllerDisconnectAndReconnectStates",
+        "QueueListPreservesCompleteHeaderAndSeparatePhysicalCount"
+      ],
+      "class": "H - Resource lifetime defect (test fixture)",
+      "expected": "Each queue reader test completes and tears down once",
+      "actual": "TearDown double-freed reader after QueueController interface release",
+      "exception": "Invalid pointer operation",
+      "location": "tests/unit/RL.PrintCenterQueueReaderTests.pas (FReader field/TearDown)",
+      "root_cause": "FQueueController held an interface reference to FReader; freeing controller auto-freed raw FReader, then TearDown called FReader.Free again.",
+      "correction": "Store FReader as IPrintCenterQueueReader interface field and release it after FQueueController.Free with FReader := nil; remove manual Free.",
+      "regression": "All 18 TPrintCenterQueueReaderTests methods",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-08",
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "methods": [
+        "ProtectedQueueDetailUsesExistingProtectedStatus"
+      ],
+      "class": "C - Test fixture initialization defect",
+      "expected": "Synthetic detail header SubmittedCount equals the single submitted attempt (1)",
+      "actual": "SubmittedCount inherited helper default 2",
+      "exception": "Assert failure: Expected [1] but got [2]",
+      "location": "tests/unit/RL.PrintCenterQueueRecoveryTests.pas (ProtectedQueueDetailUsesExistingProtectedStatus)",
+      "root_cause": "Test adjusted UnknownCount/PendingCount/RecoveryRequired but not SubmittedCount on the helper-created job header.",
+      "correction": "Set Repo.Detail.Job.SubmittedCount := 1 so synthetic protected header is internally consistent with fixture attempts.",
+      "regression": "TPrintCenterQueueRecoveryTests.ProtectedQueueDetailUsesExistingProtectedStatus",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-09",
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "methods": [
+        "QueueControllerResolveJournalRequiresEvidence"
+      ],
+      "class": "A - Production source defect",
+      "expected": "poValidationFailed with pending journal preserved when recovery evidence is blank/unsupported",
+      "actual": "poSuccess (0) returned while detail set validation message",
+      "exception": "Assert failure: Expected [1] but got [0]",
+      "location": "src/application/RL.PrintCenterQueue.pas (ResolveRecoveryJournal validation branch)",
+      "root_cause": "Default result outcome (poSuccess) was not changed before early Exit on invalid evidence/action.",
+      "correction": "Set Result.Outcome := poValidationFailed in the invalid-evidence/action branch before Exit.",
+      "regression": "TPrintCenterQueueRecoveryTests.QueueControllerResolveJournalRequiresEvidence, Supervisor/Resolve success tests",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-10",
+      "fixture": "TPrintCenterSelectionTests",
+      "methods": [
+        "SetItemSelectedSelectsAllBoxes",
+        "SetItemSelectedFalseClearsItem"
+      ],
+      "class": "A - Production source defect",
+      "expected": "Item selection selects/clears all boxes of that item while preserving only selections of other items",
+      "actual": "Unrelated items were also added to candidate selection",
+      "exception": "Assert failures: Expected [2] got [5]; Expected [1] got [5]",
+      "location": "src/application/RL.PrintCenterController.pas (SetItemSelected)",
+      "root_cause": "Candidate loop added all rows outside target item instead of only previously selected rows outside target item.",
+      "correction": "Add only rows whose ItemID differs and whose label is currently selected; then append all target-item rows when Selected=True.",
+      "regression": "SetItemSelectedSelectsAllBoxes, SetItemSelectedFalseClearsItem, SetBoxSelectedTogglesStableIdentity, SelectBoxRange and related selection tests",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-11",
+      "fixture": "TPrintCenterSelectionTests",
+      "methods": [
+        "ProductAllSelectionIndicator"
+      ],
+      "class": "B - Incorrect or obsolete test expectation",
+      "expected": "All three item rows pcssAll after selecting ProductID 100",
+      "actual": "Third item (ProductID 200) remained pcssNone; ProductID 100 rows were pcssAll",
+      "exception": "Assert failure: Expected [2] but got [0]",
+      "location": "tests/unit/RL.PrintCenterSelectionTests.pas (ProductAllSelectionIndicator)",
+      "root_cause": "Default fixture has ProductID 100 on items 20 and 21 and ProductID 200 on item 22; selecting ProductID 100 cannot select ProductID 200. Expectation was stale.",
+      "correction": "Assert ProductID 100 rows all with SelectedBoxCount 2, explicitly assert ProductID 200 row is pcssNone with SelectedBoxCount 0.",
+      "regression": "TPrintCenterSelectionTests.ProductAllSelectionIndicator plus ProductPartialSelectionIndicator and SetProductSelectedRepeatedItems",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-12",
+      "fixture": "TPrintRequestHardeningTests",
+      "methods": [
+        "JournalRoundTripAndEvidence",
+        "JournalRejectsCorruptTruncated",
+        "JournalRejectsUnsupportedVersionAndUuid",
+        "JournalFingerprintMismatchPreserved",
+        "JournalScopesIsolated",
+        "JournalRememberRejectsDowngrade",
+        "JournalClearWrongUuidPreserved"
+      ],
+      "class": "C - Test fixture initialization defect",
+      "expected": "Journal files were written/read in synthetic scope DB|... and tests exercise corrupt/version/fingerprint behaviors",
+      "actual": "EPrintRequest The print request could not be completed.",
+      "exception": "EPrintRequest (poPermissionDenied from journal scope check)",
+      "location": "tests/unit/RL.PrintRequestHardeningTests.pas (MakePending)",
+      "root_cause": "Parameter named Scope shadowed TPrintCommand.Scope in with block, so Scope := Scope assigned empty string to command scope.",
+      "correction": "Rename parameter to ScopeName and assign Scope := ScopeName.",
+      "regression": "All 7 journal hardening tests plus JournalMissingDirectoryAndScopeRejected",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-13",
+      "fixture": "TPrintRequestHardeningTests",
+      "methods": [
+        "InvalidEpochRejected"
+      ],
+      "class": "C - Test fixture initialization defect",
+      "expected": "Lower-case canonical epoch rejected by PrintRequestFingerprint",
+      "actual": "Epoch contained only decimal digits, so LowerCase was a no-op and fingerprint succeeded",
+      "exception": "Assert failure: Expected [1] but got [0]",
+      "location": "tests/unit/RL.PrintRequestHardeningTests.pas (InvalidEpochRejected)",
+      "root_cause": "Fixture replaced Epoch with LowerCase of an all-numeric GUID that had no hex letter.",
+      "correction": "Set C.Epoch to lowercase canonical-invalid GUID containing hex letter (00000000-0000-4000-8000-00000000000A lowercased).",
+      "regression": "TPrintRequestHardeningTests.InvalidEpochRejected and constructor canonical epoch checks",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-14",
+      "fixture": "TWindowsPrintBackendTests",
+      "methods": [
+        "UnqualifiedProductionGateMakesNoApiCalls",
+        "NilApiReportsBackendUnavailable",
+        "CapabilitiesAvailableMatchesProfile",
+        "CapabilitiesSpoolerUnavailable",
+        "CapabilitiesEnumerationFailure",
+        "CapabilitiesQueueNotFound",
+        "CapabilitiesQueuePausedMapped",
+        "CapabilitiesResolutionMismatchUnsupported",
+        "CapabilitiesDevModeFailure",
+        "CapabilitiesDevModeScalingMismatch",
+        "ChecksumMismatchRejectedBeforeApi",
+        "InvalidBitmapRejectedBeforeApi",
+        "PreflightProfileMismatchRejectedSafe",
+        "InkOutsidePrintableRejectedBeforeOpenJob",
+        "SuccessfulSubmitUsesOneIsolatedJob",
+        "SuccessfulSubmitWithMarginsDrawsClippedSource",
+        "SequentialSubmissionsUseDistinctSessions",
+        "StartDocFailureIsUnknown",
+        "StartPageFailureRetainsJobID",
+        "DrawFailureIsUnknownWithoutEndPage",
+        "EndPageFailureIsUnknownWithoutEndDoc",
+        "EndDocFailureIsUnknown",
+        "SessionExceptionAfterBoundaryIsUnknownAndCleaned",
+        "OpenJobExceptionIsSafeFailureAndReleased",
+        "ZeroJobIDAfterBoundaryIsUnknown",
+        "ObserveAfterSubmitIsReadOnlyPresent",
+        "ObservePrintedSpoolFlagIsNotPhysical",
+        "ObserveQueryFailureIsError",
+        "ObserveQueryExceptionIsError",
+        "ObserveInvalidIdentitySkipsApi",
+        "CancelTargetMismatchDoesNotCallCancelJob",
+        "CancelVerifiedJobRequestsBestEffortCancellation",
+        "CancelPrintedJobRejectedWithoutApiCall",
+        "CancelApiExceptionIsBestEffortNotAccepted",
+        "CancelNativeFailureNotAccepted"
+      ],
+      "class": "H - Resource lifetime defect (test fixture)",
+      "expected": "All fake-backend test bodies pass and teardown releases dependencies once",
+      "actual": "Every test errored in TearDown",
+      "exception": "Invalid pointer operation",
+      "location": "tests/unit/RL.WindowsPrintBackendTests.pas (TearDown)",
+      "root_cause": "FBackend interface held FApi reference to TFakeWindowsPrintApi; setting FBackend := nil auto-freed fake, then FFake.Free freed it again.",
+      "correction": "Remove manual FFake.Free; release FBackend and FClock only.",
+      "regression": "All 35 TWindowsPrintBackendTests methods",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-15",
+      "fixture": "TPrinterSpoolTests",
+      "methods": [
+        "StateMachineAcceptedSequence"
+      ],
+      "class": "A - Production source defect",
+      "expected": "Document state machine reaches wdsAccepted and Terminal=True after valid sequence",
+      "actual": "Stage accepted but Terminal remained False",
+      "exception": "Assert condition failure (Terminal expected true)",
+      "location": "src/application/RL.PrinterSubmission.pas (TWindowsDocumentStateMachine.Advance)",
+      "root_cause": "Advance marked spool boundary on StartDocRequested but never set terminal flag on wdsAccepted.",
+      "correction": "Set FTerminal := True when FStage becomes wdsAccepted.",
+      "regression": "TPrinterSpoolTests.StateMachineAcceptedSequence, StateMachineRejectsOutOfOrderTransition, StateMachineTerminalIsFinal",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-16",
+      "fixture": "TPrinterSpoolTests",
+      "methods": [
+        "ObservationMultipleMatchesIsUnknown"
+      ],
+      "class": "A - Production source defect",
+      "expected": "Multiple same-tag/same-queue spool jobs when JobID unknown return pokUnknown with Multiple spool jobs detail",
+      "actual": "Returned mismatch/unknown detail by treating tag match as mismatch when JobID<=0",
+      "exception": "Assert condition failure (detail predicate)",
+      "location": "src/application/RL.PrinterSpool.pas (ObserveSpoolState matching loop)",
+      "root_cause": "Match predicate required JobID>0 even when caller supplies JobID=0 for tag-only observation.",
+      "correction": "When JobID<=0 count DocumentName=CorrelationTag candidates as matches in the same queue; retain mismatch detection for known JobID conflicts.",
+      "regression": "ObservationMultipleMatchesIsUnknown, ObservationMismatchedIdentityIsUnknown, ObservationBoundedSearchIsUnknown, ObservationPresentSpoolJob and related observation tests",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-17",
+      "fixture": "TStagedMigrationTests",
+      "methods": [
+        "UncertainCommitNeverRetries"
+      ],
+      "class": "B - Incorrect test exception expectation",
+      "expected": "Base EStageMigration from Assert.WillRaise in generic scenario helper",
+      "actual": "Specific EStageCommitUncertain subclass raised by CommitBoundary",
+      "exception": "Method raised [EStageCommitUncertain] was expecting [EStageMigration]",
+      "location": "tests/unit/RL.StagedMigrationTests.pas (Scenario)",
+      "root_cause": "DUnitX Assert.WillRaise checks exact exception class, while production intentionally raises EStageCommitUncertain (derived from EStageMigration) for uncertain commit.",
+      "correction": "Expect EStageCommitUncertain specifically for Failure=commit; retain EStageMigration for other failure scenarios.",
+      "regression": "TStagedMigrationTests.UncertainCommitNeverRetries and all staged migration scenarios",
+      "final_result": "PASS"
+    },
+    {
+      "id": "F-18",
+      "fixture": "TDispatchWorkflowTests",
+      "methods": [
+        "LocalJournalRoundTripAndExactClear"
+      ],
+      "class": "F - Environment dependency (qualification harness temp path length)",
+      "observed_in": "Release stability runs 01-03 using long qualification root path (report/log retained)",
+      "expected": "Journal temp file creation succeeds in isolated temp directory",
+      "actual": "EInOutError/Cannot create file ... .json.<guid>.tmp: system cannot find path specified",
+      "exception": "Exception from TFileStream.Create (path exceeded Windows MAX_PATH threshold in that qualification root)",
+      "location": "Qualification isolated TEMP path; production tests/unit/RL.DispatchWorkflowTests.pas LocalJournalRoundTripAndExactClear and src/infrastructure/RL.DispatchTransitionJournalFile.pas journal temp naming",
+      "root_cause": "Qualification run root name made hashed journal temp path length reach 260 characters; Windows legacy path limit rejected TFileStream.Create. Debug/other shorter roots passed; shorter temp root passes deterministically.",
+      "correction": "Retained failed runs; reran 3 consecutive Release stability runs with dedicated short isolated temp root RL2T_RS*/temp; all passed 733/733. No production code suppression/retry logic added.",
+      "regression": "TDispatchWorkflowTests.LocalJournalRoundTripAndExactClear in all passing Debug/Release runs; Release shorttemp stability 3/3",
+      "final_result": "PASS in corrected short isolated temp environment; original three failures retained"
+    }
+  ],
+  "records": [
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StartupQueueHeldPausesAgent",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [3] but got [7]",
+      "group_id": "F-01",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "StartupHoldPausesWithoutClaim",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [3] but got [7]",
+      "group_id": "F-02",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ManifestRequiresMigrationThirteen",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [13] but got [15]",
+      "group_id": "F-03",
+      "classification": "B - Incorrect or obsolete test expectation",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "BarrierBlocksUntilExplicitRelease",
+      "baseline_result": "Failure",
+      "baseline_message": "Condition is False when True expected. []",
+      "group_id": "F-04",
+      "classification": "E - Timing or concurrency defect (qualification mock); complementary H fixture lifetime defect found during remediation",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsRevoked",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [] but got [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "group_id": "F-05",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsStaleApproval",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [] but got [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "group_id": "F-05",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRevocationAfterSelectionBlocksSubmit",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [] but got [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+      "group_id": "F-05",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewMissingStockDimensionsError",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [PREVIEW_MISSING_STOCK_DIMENSIONS] but got [PREVIEW_UNSUPPORTED_PROFILE]",
+      "group_id": "F-06",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListReturnsRepositoryPageAndFilter",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListDefaultsZeroMaxRowsToBoundedPage",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsNegativeJobAndCursor",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsMalformedRequestUUID",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsInvalidQueueState",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsOversizedRepositoryPage",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsInconsistentOrdering",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListMapsDatabaseFailure",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailPassesCursorsAndReturnsAttempts",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailRejectsInvalidIdentityOrCursor",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailRejectsOversizedOrUnorderedAttempts",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailMapsMissingJobWithoutLeakingExistence",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailMapsDatabaseFailure",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerRefreshReentrancyRejected",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerCursorFilterForwarded",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerPermissionChangeDeniesSupervisorAction",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerDisconnectAndReconnectStates",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueListPreservesCompleteHeaderAndSeparatePhysicalCount",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-07",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ProtectedQueueDetailUsesExistingProtectedStatus",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [1] but got [2]",
+      "group_id": "F-08",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerResolveJournalRequiresEvidence",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [1] but got [0]",
+      "group_id": "F-09",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetItemSelectedSelectsAllBoxes",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [2] but got [5]",
+      "group_id": "F-10",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetItemSelectedFalseClearsItem",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [1] but got [5]",
+      "group_id": "F-10",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ProductAllSelectionIndicator",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [2] but got [0]",
+      "group_id": "F-11",
+      "classification": "B - Incorrect or obsolete test expectation",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "InvalidEpochRejected",
+      "baseline_result": "Failure",
+      "baseline_message": "Expected [1] but got [0]",
+      "group_id": "F-13",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRoundTripAndEvidence",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRejectsCorruptTruncated",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRejectsUnsupportedVersionAndUuid",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalFingerprintMismatchPreserved",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalScopesIsolated",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRememberRejectsDowngrade",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalClearWrongUuidPreserved",
+      "baseline_result": "Error",
+      "baseline_message": "The print request could not be completed.",
+      "group_id": "F-12",
+      "classification": "C - Test fixture initialization defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "StateMachineAcceptedSequence",
+      "baseline_result": "Failure",
+      "baseline_message": "Condition is False when True expected. []",
+      "group_id": "F-15",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationMultipleMatchesIsUnknown",
+      "baseline_result": "Failure",
+      "baseline_message": "Condition is False when True expected. []",
+      "group_id": "F-16",
+      "classification": "A - Production source defect",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "UncertainCommitNeverRetries",
+      "baseline_result": "Failure",
+      "baseline_message": "Method raised [EStageCommitUncertain] was expecting [EStageMigration]. Migration commit is uncertain. Reconnect under maintenance and inspect the ledger and stage.",
+      "group_id": "F-17",
+      "classification": "B - Incorrect test exception expectation",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "UnqualifiedProductionGateMakesNoApiCalls",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "NilApiReportsBackendUnavailable",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesAvailableMatchesProfile",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesSpoolerUnavailable",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesEnumerationFailure",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesQueueNotFound",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesQueuePausedMapped",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesResolutionMismatchUnsupported",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesDevModeFailure",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesDevModeScalingMismatch",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ChecksumMismatchRejectedBeforeApi",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "InvalidBitmapRejectedBeforeApi",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "PreflightProfileMismatchRejectedSafe",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "InkOutsidePrintableRejectedBeforeOpenJob",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SuccessfulSubmitUsesOneIsolatedJob",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SuccessfulSubmitWithMarginsDrawsClippedSource",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SequentialSubmissionsUseDistinctSessions",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "StartDocFailureIsUnknown",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "StartPageFailureRetainsJobID",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "DrawFailureIsUnknownWithoutEndPage",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "EndPageFailureIsUnknownWithoutEndDoc",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "EndDocFailureIsUnknown",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SessionExceptionAfterBoundaryIsUnknownAndCleaned",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "OpenJobExceptionIsSafeFailureAndReleased",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ZeroJobIDAfterBoundaryIsUnknown",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveAfterSubmitIsReadOnlyPresent",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObservePrintedSpoolFlagIsNotPhysical",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveQueryFailureIsError",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveQueryExceptionIsError",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveInvalidIdentitySkipsApi",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelTargetMismatchDoesNotCallCancelJob",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelVerifiedJobRequestsBestEffortCancellation",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelPrintedJobRejectedWithoutApiCall",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelApiExceptionIsBestEffortNotAccepted",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelNativeFailureNotAccepted",
+      "baseline_result": "Error",
+      "baseline_message": "Invalid pointer operation",
+      "group_id": "F-14",
+      "classification": "H - Resource lifetime defect (test fixture)",
+      "final_result": "PASS"
+    }
+  ],
+  "supplementary_observed": [
+    {
+      "id": "F-18",
+      "fixture": "TDispatchWorkflowTests",
+      "methods": [
+        "LocalJournalRoundTripAndExactClear"
+      ],
+      "class": "F - Environment dependency (qualification harness temp path length)",
+      "observed_in": "Release stability runs 01-03 using long qualification root path (report/log retained)",
+      "expected": "Journal temp file creation succeeds in isolated temp directory",
+      "actual": "EInOutError/Cannot create file ... .json.<guid>.tmp: system cannot find path specified",
+      "exception": "Exception from TFileStream.Create (path exceeded Windows MAX_PATH threshold in that qualification root)",
+      "location": "Qualification isolated TEMP path; production tests/unit/RL.DispatchWorkflowTests.pas LocalJournalRoundTripAndExactClear and src/infrastructure/RL.DispatchTransitionJournalFile.pas journal temp naming",
+      "root_cause": "Qualification run root name made hashed journal temp path length reach 260 characters; Windows legacy path limit rejected TFileStream.Create. Debug/other shorter roots passed; shorter temp root passes deterministically.",
+      "correction": "Retained failed runs; reran 3 consecutive Release stability runs with dedicated short isolated temp root RL2T_RS*/temp; all passed 733/733. No production code suppression/retry logic added.",
+      "regression": "TDispatchWorkflowTests.LocalJournalRoundTripAndExactClear in all passing Debug/Release runs; Release shorttemp stability 3/3",
+      "final_result": "PASS in corrected short isolated temp environment; original three failures retained"
+    }
+  ]
+}

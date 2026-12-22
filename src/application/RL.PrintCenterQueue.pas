@@ -549,6 +549,7 @@ begin
   if (FRequests = nil) or not ValidReasonText(Evidence) or
      (not (Action in [sraResolveVerifiedReceipt, sraResolveVerifiedAbsent])) then
   begin
+    Result.Outcome := poValidationFailed;
     FLastDetail := 'Bounded non-empty recovery evidence and a supported recovery action are required.';
     Exit;
   end;

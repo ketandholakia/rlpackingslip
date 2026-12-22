@@ -144,6 +144,8 @@ begin
   M.Stage := Stage;
   M.Failure := Failure;
   if Failure='' then Run(M,9)
+  else if Failure='commit' then
+    Assert.WillRaise(procedure begin Run(M,9); end, EStageCommitUncertain)
   else
     Assert.WillRaise(procedure begin Run(M,9); end, EStageMigration);
   Assert.AreEqual(DurableCount,M.Count);

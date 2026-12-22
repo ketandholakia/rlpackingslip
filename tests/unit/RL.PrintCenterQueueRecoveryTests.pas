@@ -249,6 +249,7 @@ begin
   Repo.Detail.Job := MakeQueueJob(700, 'D1', 'Frozen customer');
   Repo.Detail.Job.UnknownCount := 1;
   Repo.Detail.Job.PendingCount := 1;
+  Repo.Detail.Job.SubmittedCount := 1;
   Repo.Detail.Job.RecoveryRequired := True;
   SetLength(Repo.Detail.Attempts, 3);
   Repo.Detail.Attempts[0] := MakeQueueAttempt(700, 11, 800, 'SUBMITTED');

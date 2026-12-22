@@ -332,15 +332,14 @@ function TMockSynchronizationBarrier.WaitUntilArrived(const Name: string;
   TimeoutMs: Integer): Boolean;
 var
   Entry: TMockBarrierEntry;
-  Found: Boolean;
 begin
   FLock.Enter;
   try
-    Found := FEntries.TryGetValue(Name, Entry);
+    Entry := EntryFor(Name);
   finally
     FLock.Leave;
   end;
-  Result := Found and (Entry.Arrived.WaitFor(TimeoutMs) = wrSignaled);
+  Result := Entry.Arrived.WaitFor(TimeoutMs) = wrSignaled;
 end;
 
 function TMockSynchronizationBarrier.ArrivalCount(const Name: string): Integer;

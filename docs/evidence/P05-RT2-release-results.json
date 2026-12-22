@@ -1,0 +1,5909 @@
+{
+  "label": "final-release-01",
+  "config": "Release",
+  "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\RadheFoundationTests.exe C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_release_20261222_01\\RadheFoundationTests.xml",
+  "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\RadheFoundationTests.exe",
+  "exe_size": 5604864,
+  "exe_sha256": "af623af44ca53f17e55b6fb060a5a11bfe142a0eac188ad8a919039c8406e18d",
+  "exe_pe_amd64": true,
+  "cwd": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_release_20261222_01\\work",
+  "temp": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_release_20261222_01\\temp",
+  "exit_code": 0,
+  "timed_out": false,
+  "duration_seconds": 13.615,
+  "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_release_20261222_01\\RadheFoundationTests.log",
+  "log_sha256": "4bcee590f262cdc5e61f87d42dee5a0744edc80e2d79cf5cd7c682685be72278",
+  "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_release_20261222_01\\RadheFoundationTests.xml",
+  "report_sha256": "ebaeb0ecb876a5a6841a6a1772b3bb4172068a9171b0593d5598b86229c741b7",
+  "nunit_root": {
+    "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\RadheFoundationTests.exe",
+    "total": "733",
+    "errors": "0",
+    "failures": "0",
+    "ignored": "0",
+    "inconclusive": "0",
+    "not-run": "0",
+    "skipped": "0",
+    "invalid": "0",
+    "date": "2026-12-22",
+    "time": "13.520"
+  },
+  "discovered": 733,
+  "executed": 733,
+  "passed": 733,
+  "failed": 0,
+  "errored": 0,
+  "ignored": 0,
+  "not_executed": 0,
+  "expected_fixture_count": 40,
+  "actual_fixture_count": 40,
+  "expected_method_count": 733,
+  "missing_expected": [],
+  "unexpected_extra": [],
+  "cases": [
+    {
+      "fixture": "TDatabaseConnectionsTests",
+      "method": "EveryOpenVerifiesIdentityAndSchema",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDatabaseConnectionsTests",
+      "method": "MismatchedIdentityRejectsBeforeSchemaRead",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDatabaseConnectionsTests",
+      "method": "OlderSchemaPreventsUse",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDatabaseConnectionsTests",
+      "method": "AdministrativeLoginIsRejectedBeforeOpening",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "RepeatedProductsKeepDistinctIdentitiesAcrossReorder",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "LookupsUseActiveScopeAndExactProductIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "RejectsUnavailableProductAndWrongAddressBeforeWriting",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "DraftSavesCheckRevisionAndEditableState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "RejectsDuplicateLineIDsAndInvalidDates",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "InvalidPackingPreventsTheWholeSave",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "CopiesNestedPackingOnSaveAndLoad",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "AnUnconfirmedCommitIsNotRetried",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "HeaderAndLineChangesPreserveIdentityAndOwnPacking",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "ReplacingPackingRequiresFreshConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "ConflictedEditorPreservesChangesUntilReload",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "UnknownEditorCommitRequiresReconciliation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "PackedIssueDraftRequiresSavedCompletePacking",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "EditorAppliesBoundsAndDiscardConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "RejectsInvalidTextAndClearingRequiresConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "EditorRejectsOverlongPackingText",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "AutomaticDispatchNumberAndRequiredIssuePO",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "CorrectionUsesNewIdentityAndPreservesReason",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchDraftTests",
+      "method": "IssueTokenReplayAndUnknownCommit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "ValidatesFiltersAndCalendarDates",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "RejectsUnorderedAndOversizedPages",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "RestrictsTerminalTransitionsAndReasons",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "UnknownActionResolvesOriginalTokenWithoutReplay",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "ResolutionOfAbsentTokenReturnsAuthoritativeState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "PendingTokenSurvivesServiceRestart",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TDispatchWorkflowTests",
+      "method": "LocalJournalRoundTripAndExactClear",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DensityAndAbsoluteRounding",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DimensionsAndResolutionAreBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "OrientationAndOffset",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "GoldenBorderAndAllRegions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "WrappingAndMixedPacking",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "MinimumFontAndOverflow",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "InvalidLogoAndFonts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DatesAndBoxNumbers",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DraftPreviewIsItemScopedAndIsolated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "HistoricalProofIsImmutable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "ProductionRequiresApprovalAndQualifiedStock",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DeviceReleasedOnFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "DeterministicSceneAndProof",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.015"
+    },
+    {
+      "fixture": "TFixedSlipTests",
+      "method": "WindowsOffscreenProofIsRepeatable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "3.599"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ValidIssuedCatalog",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "OriginalProduct",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ItemAssociation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "SameProductDistinctItems",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "SameDisplayedNumber",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DifferentProductIdentities",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "HistoricalClosed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "HistoricalCancelled",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "MissingProduct",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "MissingBox",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "MissingIssue",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "MissingLabel",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ForeignDispatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DuplicateLabel",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DuplicateBox",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DraftExcluded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "CancelledNotPrintable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "EmptyCatalog",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DeterministicOrder",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "DuplicateLineDifferentItem",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ChangedRevision",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ChangedTemplate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "ChangedProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "InvalidBoxTotal",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TIssuedLabelCatalogTests",
+      "method": "EmptyDispatchUUID",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMastersTests",
+      "method": "RejectsOverflowBeforeSavingAndAcceptsExactInt64Limit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMastersTests",
+      "method": "PreservesProductCodeAndExpectedRevision",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMastersTests",
+      "method": "RejectsIncompleteIdentityAndAddressOwnershipInput",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMastersTests",
+      "method": "CountsSupplementaryCharactersAsSingleCharacters",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMastersTests",
+      "method": "ReloadChecksExactAddressIDAndCustomerScope",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "FreshTargetAppliesThroughOneTransaction",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "UpgradeAppliesOnlyMissingVersions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "RejectsChangedScriptBeforeOpeningTransaction",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "MissingRecoveryEvidencePreventsTransaction",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "SchemaFailureRollsBack",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TMigrationRunnerTests",
+      "method": "UncertainCommitIsNotRetried",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "AcceptsFixedBackfill",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "RejectsArbitraryUpdate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "KeepsPsqlSemicolonsInsideSingleCommand",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "RecognizesUniqueIndexAsMetadataIndex",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "RecognizesAddedActiveColumn",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "RecognizesDispatchMigrationStatements",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPackagedMigrationSqlTests",
+      "method": "RejectsUnexpectedTransactionCommandsAndCombinedDdl",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "FullBoxesAndWholeRollRemainder",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "ExactCapacityHasNoEmptyBox",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "PartialRollRequiresConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "RemainderCanContainWholeAndPartialRolls",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "RejectsNonPositiveQuantitiesAndLimits",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "RejectsOverflowAndLimitsBeforeAllocation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "SupportsExactInt64Capacity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "ValidatesOrderedMixedComponents",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "RejectsMissingDuplicateAndOutOfOrderNumbers",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "RejectsInvalidComponentsAndMismatchedTotals",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "ChecksComponentAndItemSumOverflow",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "ManualPartialRequiresConfirmationAndOneRoll",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "SequencesRestartPerItemAndNeverTruncate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPackingPlannerTests",
+      "method": "PackingTextRetainsOrderedComponents",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "DefaultsAreDeterministic",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "ValidConfigurationAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "NonAgentRoleRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "InvalidDatabaseProfileRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "NonCanonicalEpochRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "InvalidAgentIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "InvalidHostIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "GenerationMustBePositive",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "PrinterProfileIdentityMustBePositive",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "PollIntervalsBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "HeartbeatIntervalsBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "HeartbeatWindowRequiresThreeIntervals",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "ReconnectBoundsValidated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "TimeoutsAndDiagnosticsValidated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentConfigTests",
+      "method": "IdentityAllowsSafeCharactersOnly",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "DiagnosticKindCodesAreStable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "PublishAssignsIncreasingSequence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "RingCapacityRetainsLatestEvents",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "SafeTextRemovesControlsAndBoundsLength",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "ClearResetsEventBuffer",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "EventAtOutOfRangeRaises",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "InvalidDiagnosticCapacityRaises",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusInitialSnapshotIsStopped",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusIdentityLifecycleAndClock",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusBackendAndContractGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusQueueFlagsAndDiagnostic",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusHeartbeatIterationAndShutdown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "StatusAttemptCounters",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentDiagnosticsStatusTests",
+      "method": "AttemptOutcomeCodesAreStable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "StartsStopped",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "StartupPathToReady",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "PollingAndProcessingCycle",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "InvalidDirectTransitionRaises",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "TryTransitionFailurePreservesState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "CanProcessOnlyReadyAndPolling",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "TerminalStatesClassified",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "BackendUnavailablePath",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "ContractGapPath",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "RecoveryRequiredOnlyPausesOrStops",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "DisconnectedCanReconnect",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "PausedPath",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "FaultedOnlyStops",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentLifecycleTests",
+      "method": "AllStateCodesAreStable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ProcedureDescriptorsMatchProtectedSurface",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "SupportedCapabilitiesReportGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "RequiredCapabilitiesIncludeEverySeam",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ErrorCodeMappingIsNumericAndConservative",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "GeometryFromStockMatchesFixture",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "GeometryFromStockRotatedSwapsAxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadValidMaterial",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsContentHash",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsProofHash",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsInvalidBitmap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsLabelMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsProfileMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadRejectsQueueMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ParseProtectedReadReportsMissingIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "ContractGapTextListsProtectedMissingFields",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentQueueContractTests",
+      "method": "WithheldSupervisorProceduresAreExplicit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "NilBackendReportsBackendUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "InvalidConfigurationFailsBeforeOwnership",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "BusyHostRejectsStartWithoutQueueOpen",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "FailedQueueOpenReleasesHostLease",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "MissingCapabilitiesReportContractGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StartupRecoveryRequiredBlocksHeartbeatAndClaim",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StartupQueueHeldPausesAgent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StartupUnavailableReportsDisconnected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "InitialHeartbeatUnavailableDisconnects",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "InitialHeartbeatConflictRequiresRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "SuccessfulStartRegistersOwnership",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "SingleIterationNoCandidateReturnsReady",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "SingleIterationSubmitsAttempt",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "PreflightUnavailableRecordsFailedSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "UnknownRequiresRecoveryAndDoesNotReplay",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "TwoAttemptsAreProcessedSerially",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "ClaimRejectedContractGapStops",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "ClaimRejectedHeldPauses",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "ClaimRejectedUnavailableDisconnects",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "ClaimRejectedStaleGenerationNeedsRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "ClaimFailureBeforeBackendNeedsRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "AuthorizationRejectedNeedsRecoveryWithoutBackend",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "HeartbeatFailureBeforeClaimDisconnects",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "HeartbeatIntervalUsesInjectedClock",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "HeartbeatPermissionFailureNeedsRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "BackgroundWorkerStopsOnCancellation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StopReturnsOnTimeoutAndJoinsAfterRelease",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.064"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "DestructorJoinsTimedOutWorkerAfterRelease",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.055"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StopReleasesResourcesGracefully",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StopBeforeStartIsSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "DoubleStopIsIdempotent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "DiagnosticsCaptureLifecycleAndOutcome",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "StatusSnapshotTracksIdentityAndCounts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "CancellationIsObservedImmediately",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentRuntimeTests",
+      "method": "EventDelayCancelsWithoutSleepLoop",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "MissingMigrationThirteenFailsClosed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "UnsupportedContractInspectionRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "RecoveryRequiredCarriesReviewDetail",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "RecoveryInspectionDoesNotReplayAfterRestart",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "GracefulStopAfterRecoveryRequired",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "CleanContractStartsReadyAndProcesses",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "ContractGapAfterStartStopsWorker",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "StartupUnavailableFailsClosed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "NilBackendPrecedesContractCheck",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentStartupV2Tests",
+      "method": "StartupHoldPausesWithoutClaim",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentTests",
+      "method": "LockPrecedesConnectionAndOutlivesQueue",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentTests",
+      "method": "BusyHostPreventsQueueAccess",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentTests",
+      "method": "FailedQueueOpenReleasesOwnership",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentTests",
+      "method": "ProbeUsesApprovedGenerationWithoutHeartbeat",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentTests",
+      "method": "FailedHeartbeatIsNotRetried",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ManifestRequiresMigrationThirteen",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ManifestPreservesPriorChecksums",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ClaimDescriptorIsCompleteV2",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ReadDescriptorIsCompleteV2",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "AttemptStateDescriptorIsObservationOnly",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "RecoveryListDescriptorIsBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "FullCapabilitiesAdvertised",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "LegacyPolicyAndWithheldProceduresDocumented",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "CompleteClaimIdentityAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingJobAndItemIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingAttemptAndLabelIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingDispatchAndRevisionRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingCopyNumberRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingAgentAndGenerationRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingFenceEpochAndQueueIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingProfileIdentityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "MissingSubmissionStateRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ReadIdentityMatchingAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ReadIdentityMismatchRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ParseProtectedReadCompleteIdentityAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ParseProtectedReadIncompleteIdentityReported",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintAgentV2ContractTests",
+      "method": "ContractGapErrorKindRemainsAvailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "AvailableCapabilitySnapshot",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "OfflineRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "QueuePausedRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "PaperExhaustedRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "RibbonExhaustedRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "HeadOpenRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "PrinterBusyRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "InvalidMediaRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "InvalidProfileRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "UnsupportedResolutionRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "DisconnectedRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "SpoolerUnavailableRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "ProfileDriftRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "InvalidBitmapRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "ProofChecksumMismatchRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "SuccessfulSubmissionRecordsIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "DeterministicSequenceAndClock",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "RejectedBehaviorSafeFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "PartialTimeoutUnknownClassification",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "LostAcknowledgementRecordsExternalAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "AcceptThenDisconnectIsUncertain",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "SpoolerRestartObservationInconclusive",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "DisconnectAndReconnect",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "ObservationNeverReportsPhysical",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "CancellationBestEffortDoesNotRewriteAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "BarrierAndInjectorCheckpointsRecorded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintBackendTests",
+      "method": "BarrierBlocksUntilExplicitRelease",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioA17BoxesProduces17Submissions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.140"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioBOverlappingBoxNumbersKeepDistinctLabels",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.054"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioCMultipleCopiesExpandCopyIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.048"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioDPrinterFailureAfterBox8PreservesState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.069"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioEMixedRollQuantitiesPreserveImmutableProof",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.021"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "ScenarioFDispatchSupersededDuringPendingBatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "BatchMaxAttemptsBound",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.113"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "BatchZeroLimitNoSubmissions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "BatchRepeatedProcessingAfterCompleteNoNewSubmissions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintBatchTests",
+      "method": "BatchDuplicateEnqueueDoesNotDuplicateSubmissions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRefreshUnavailableWithoutReader",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRefreshOneDoesNotAutoSelect",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRefreshMultipleDoesNotSelectArbitrarily",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRefreshIncludeInactiveAndCursor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRefreshRejectsOversizedPageRequest",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsInvalidHash",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsNotFound",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsRevoked",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionRejectsStaleApproval",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingSelectionIgnoresCallerSuppliedFlags",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRoleRestrictionAdminDenied",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingProfileMismatchBlocksConfirmationAndSubmit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingStockMismatchBlocksSubmission",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRevocationAfterSelectionBlocksSubmit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRevalidateDetectsRevocation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingRevalidateDetectsStaleApproval",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingDiscoveryFailureMapsUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterBindingTests",
+      "method": "BindingReadFailureMapsUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewIssuedProofIsImmutableAndPrintable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.044"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewMissingBitmapError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewInvalidChecksumError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewInvalidFieldsChecksumError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewCorruptedProofError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewCorruptedFieldsJsonError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewUnsupportedProfileError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.010"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewMissingStockDimensionsError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewUnqualifiedPrinterError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.016"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewSupersededDispatchError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.048"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewClosedDispatchIsHistorical",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.045"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewNavigationUsesSelectedLabels",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.056"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewDirectBoxNumberIsItemScoped",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.043"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewInvalidItemBoxRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "PreviewCacheIsBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.545"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "ReleasePreviewResourcesClearsCache",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "StalePreviewResultRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.071"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "StaleDispatchResultRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterPreviewTests",
+      "method": "DispatchChangeClearsSelectionAndCache",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.072"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListReturnsRepositoryPageAndFilter",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListDefaultsZeroMaxRowsToBoundedPage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsNegativeJobAndCursor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsMalformedRequestUUID",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsInvalidQueueState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsOversizedRepositoryPage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListRejectsInconsistentOrdering",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderListMapsDatabaseFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailPassesCursorsAndReturnsAttempts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailRejectsInvalidIdentityOrCursor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailRejectsOversizedOrUnorderedAttempts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailMapsMissingJobWithoutLeakingExistence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "ReaderDetailMapsDatabaseFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerRefreshReentrancyRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerCursorFilterForwarded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerPermissionChangeDeniesSupervisorAction",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueControllerDisconnectAndReconnectStates",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueReaderTests",
+      "method": "QueueListPreservesCompleteHeaderAndSeparatePhysicalCount",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsPreparedProcessingSubmitted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsFailedSafeAndCancelled",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsUnresolvedUnknownToRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsResolvedUnknownSeparately",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsPhysicalConfirmationSeparately",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusMapsHeldPreparedToRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueStatusLabelsAndPredicates",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ProtectedQueueListReportsExactContractGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ProtectedQueueDetailUsesExistingProtectedStatus",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ProtectedQueueDetailMapsDatabaseFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerRefreshJobsReturnsPage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerRefreshJobDetailReturnsAttempts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerStaleRefreshRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerStaleDetailRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerCancelRequiresSupervisor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerCancelSupervisorSuccess",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerCancelRejectsInvalidReason",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerReconcileRequiresSupervisor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerReconcileValidDecisions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerReconcileRejectsInvalidDecision",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerObservationAllowedForOperator",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerObservationRejectsInvalidEvent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerObservationDeniedSafely",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerResolveJournalRequiresSupervisor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerResolveJournalSupervisorSuccess",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerResolveJournalRequiresEvidence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueControllerAgentStatusContractGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "PrintOutcomeMappingForCenter",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ReplacementRequiresSupervisor",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ReplacementRequiresEvidenceAndPriorAttempt",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ReplacementQualifiedPreparesThenSubmits",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "SubmitPreparedRequiresPreparedRequest",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "ReplacementBlockedByProductionPolicy",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "RecoverPendingUsesReadbackOnly",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterQueueRecoveryTests",
+      "method": "QueueJobCanBuildFromSyntheticReader",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "QueueRefreshDeniedForUnsupportedRole",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "QueueAuthorizationChangeInvalidatesToken",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "PreparedReplacementRevalidatesBinding",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "PreparedReplacementBlockedByQueueHold",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "AuthorizationChangeInvalidatesPreparedRequest",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "BindingChangeRejectedWhilePrepared",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "SameAuthorizationKeepsPreparedRequest",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintCenterRemediationTests",
+      "method": "PreparedReplacementInvalidatedAfterSupersededDispatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "SearchDispatchNumberForwardedTrimmed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "SearchEmptyDispatchNumberAllowed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "SearchRejectsOverlongDispatchNumber",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "SearchDispatchNumberDoesNotClientFilterReturnedPage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "SearchPreservesBeforeIdAndHistoricalCriteria",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "HistoricalProductSnapshotDisplayedInProductAndBoxRows",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "MissingHistoricalProductFieldsClearlyUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.035"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "MissingCodeWithIssuedLabelNameIsDistinguished",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "StableProductIdPreservedWithHistoricalCode",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.035"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "RepeatedProductUsesHistoricalDisplayAcrossItems",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.036"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "PreviewProofRetainsImmutableLabelName",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterSearchProductTests",
+      "method": "HistoricalProductDisplaySurvivesRefresh",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.065"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SearchDefaultsToIssuedEligible",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SearchHistoryExplicitPreservesCriteria",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SearchPermissionDeniedForUnsupportedRole",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "DispatchLoadBuildsHeaderProductsAndBoxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "DispatchEmptyCatalogIsNotSelectable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectAllEligibleBoxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetBoxSelectedTogglesStableIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetItemSelectedSelectsAllBoxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetItemSelectedFalseClearsItem",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetProductSelectedRepeatedItems",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ProductPartialSelectionIndicator",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ProductAllSelectionIndicator",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.038"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "DuplicateBoxNumbersRemainDistinct",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.047"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectBoxRangeAddsBoxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectBoxRangeRejectsReversedRange",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectBoxRangeRejectsGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectBoxRangeRejectsOverlappingSelection",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SetBoxRejectsForeignIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ClearSelectionClearsSelectionAndNavigation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.032"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectionSurvivesHarmlessRefresh",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.064"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SelectionInvalidatedWhenLabelSuperseded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.065"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "CopiesDefaultToOne",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "AdditionalCopiesRequireConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ConfirmAdditionalCopiesUnlocksCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "CopiesRejectOutOfBounds",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.035"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "CopiesRejectExpandedOverflow",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.751"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SummarySeparatesBoxesFromProductQuantities",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SummaryShowsProductionGateWarning",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ConfirmationContainsRequiredDetails",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.079"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ConfirmationDisabledByProductionPolicy",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.041"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "ConfirmationDisabledWhenCopiesUnconfirmed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitBlockedByProductionPolicy",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.039"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitBlockedByBackendUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.036"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitBlockedByQualificationOrBinding",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.080"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitRequiresExplicitConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitQualifiedSelectionEnqueuesOnce",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.045"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitReentrantGuardPreventsDuplicate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.054"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "SubmitUnknownOutcomePreventsAutomaticRetry",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.050"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "BindingProfileMismatchWarnsAndBlocksConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.043"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "AgentStatusHonestUnavailableState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.047"
+    },
+    {
+      "fixture": "TPrintCenterSelectionTests",
+      "method": "RoleAuthorizationMatrix",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "OutcomeAndStateCodesAreReadable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "SafeTextSanitizesControlsAndBoundsLength",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "SafeCodeAndBindingHashNormalization",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "FailureSnapshotsFailClosed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "FullyQualifiedPreflightBecomesAvailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatAtTimeoutBoundaryIsCurrent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatBeyondTimeoutBoundaryIsStale",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatNeverObservedBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatFutureTimestampIsClockAnomaly",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatServerAgeConflictIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatInvalidTimeoutBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatDoesNotImplyPrinterReadiness",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "QueueOpenDoesNotImplyBindingApproval",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "QueueHeldBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "QueueRecoveryRequiredBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "QueueRestoreHoldBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "QueueGateUnavailableBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "RestoreEpochMissingBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "RestoreEpochMismatchBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "AgentUnauthorizedBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "BindingRevokedBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "BindingStaleBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "BindingProfileMismatchBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "BindingChangedDuringRefreshBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "MissingExpectedBindingBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "ProfileNotApprovedBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "StockUnavailableBlocksQualification",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "BackendUnavailableBlocksQualification",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "PrinterVerifiedUnavailableBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "ProductionPolicyDisabledBlocks",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "ProductionPolicyQualificationRequiredState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "ProductionPolicyEligibleState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintOperationalStatusTests",
+      "method": "HeartbeatAgeCalculatorRejectsInvalidTimestamps",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "OneByDefault",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "ExplicitCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "Empty",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "Duplicate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "ZeroID",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "NegativeCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "ExcessCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "Unconfirmed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "MissingLink",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "UnexpectedLink",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "BlankReason",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "Replacement",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintQueueTests",
+      "method": "ExpandedLimit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailurePointCodesCoverAllNamedPoints",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "NoCandidateReturnsUnprocessed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "SuccessfulSubmissionTransitionsToSubmitted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "PreflightUnavailableFinishesFailedSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "InvalidProofPreflightFinishesFailedSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "RejectedBehaviorAfterAuthorizationIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureBeforeQueueClaimLeavesPrepared",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterClaimBeforeCommitRollsBack",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterClaimCommitLeavesSubmitting",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureBeforeSubmissionAuthorizationFinishesFailedSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterAuthorizationCommitLeavesArmedSubmitting",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureBeforeBackendInvocationFinishesUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureDuringTransmissionFinishesUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterExternalAcceptancePreservesAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureBeforeReceiptDeliveryFinishesUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterReceiptDeliveryLeavesSubmittingForRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureBeforeDatabaseResultPersistenceLeavesSubmitting",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureDuringDatabaseResultCommitRollsBack",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "FailureAfterDatabaseResultCommitKeepsTerminalState",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "TimeoutFinishesUnknownAndHolds",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "LostAcknowledgementNoDuplicateOnRetry",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "UnknownReconcileBeforeRelease",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "RecoverStaleAttemptIsolatesGeneration",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "StaleFenceAndGenerationRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "QueueHoldPreventsAuthorization",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "RestoreEpochRotationInvalidatesOldAgent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "CancelBeforeSubmissionPreventsBackendCall",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "CancelAfterAcceptanceDoesNotRewriteSubmitted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "SupersededPendingCannotBeClaimed",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "SupersededUnarmedCannotArm",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "AlreadyAuthorizedWorkNotRecalled",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "DuplicateUuidReplaysSameReceipt",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "ChangedFingerprintConflicts",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "DifferentUuidSameOriginalRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "MultipleConfirmedCopiesExpand",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.016"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "OverlappingClaimRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "RepeatedAgentPollingNoDuplicate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "SupervisorReplacementRetainsPriorLink",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "SpoolObservationAbsentDoesNotDowngradeSubmitted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRecoveryTests",
+      "method": "ProcessorBarrierRecordsNamedPoints",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupersededDispatchTyped",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SubmitRechecksSupersession",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "MissingProofReaderClassified",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "InvalidEpochRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "DatabaseErrorClassification",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryDatabaseUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryAbsentExistenceUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryFingerprintMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryNotRequesterNotVisible",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryFoundMatchEvidence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryScopeMismatchNotVisible",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "RecoveryNoPending",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalLoadFailurePreserved",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorRequiresAuthorization",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorRequiresEvidence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorRequiresIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorAbsentRejectsReceipt",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorVerifiedReceiptClears",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorAbsentInvestigationClears",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorDatabaseUnavailableRefused",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "SupervisorCrossDatabaseRefused",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRoundTripAndEvidence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.025"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRejectsCorruptTruncated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRejectsUnsupportedVersionAndUuid",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.037"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalFingerprintMismatchPreserved",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.023"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalScopesIsolated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.025"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalMissingDirectoryAndScopeRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalRememberRejectsDowngrade",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.017"
+    },
+    {
+      "fixture": "TPrintRequestHardeningTests",
+      "method": "JournalClearWrongUuidPreserved",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.015"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "CompleteDispatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.038"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "SelectedItems",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.027"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "SingleProduct",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.034"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "SingleBox",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MultipleBoxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.016"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ValidRange",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.019"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ReversedRange",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "EmptySelection",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "DuplicateSelection",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "SameBoxNumberDifferentItems",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.036"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ForeignDispatchBox",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MissingBoxIdentity",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.001"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "RangeGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "OverlappingModes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "DefaultCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ConfirmedAdditionalCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.045"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MissingCopyConfirmation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ZeroCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "NegativeCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MaximumCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.040"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ExcessiveCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ExpandedAtLimit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ExpandedOverLimit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "IntegerOverflowInput",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ValidIssuedProof",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MissingProof",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "CorruptedBitmap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "BadProofChecksum",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "IncompatibleStock",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "UnqualifiedRenderer",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "UnqualifiedPrinter",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "CancelledDispatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ClosedDispatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "IdenticalUUIDFingerprint",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.060"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "UUIDFingerprintMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.061"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "NumericLabelOrdering",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.059"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "RegionalInvariantUTF8",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.068"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "DuplicateOriginalUUIDs",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "UnavailableBeforeEnqueue",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ConnectionLostDuringCommit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.041"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "ExistingReceiptReconciled",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.038"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "LookupUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.041"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "LookupAbsentOrInvisible",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.038"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "UnauthorizedReprint",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "AuthorizedReplacement",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "MissingReplacementReason",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "QueueHeld",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "SupervisorReconciliation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintRequestTests",
+      "method": "RoleSubstitution",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.030"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "ConstructorRejectsNilReader",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "RefreshSuccessStoresSnapshotAndNormalizesInputs",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "PermissionDeniedWithoutAuthorizationSkipsReader",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "DatabaseUnavailableMapsOutcome",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "ExceptionReturnsSanitizedUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "CancelledTokenRejectedBeforeRead",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "TokenChangedDuringReadRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "FailureAfterSuccessKeepsSnapshotStale",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "MissingObservedUTCMapsContractGap",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "AuthorizationChangeInvalidatesSnapshot",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "SameAuthorizationDoesNotInvalidate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "LocalBindingChangeInvalidatesSnapshot",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "BackoffGrowsAndIsBounded",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "SuccessResetsBackoffAndFailures",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrintStatusControllerTests",
+      "method": "BusyRejectedDuringRefresh",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryMatchesNominalProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryRejectsProfileDimensionMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryRejectsResolutionMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryRejectsOrientationMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryRejectsOffsetMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "GeometryRejectsInvalidProof",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "BlankProofFullAreaAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.012"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "BlankProofWithMarginsClipsOnlyBlankMargin",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.012"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "InkInsidePrintableAreaAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "InkOutsideLeftMarginRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "InkOutsideBottomMarginRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "PhysicalSizeMismatchRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.020"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "DevModeScalingRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "CapabilityPrintableAreaInvalidRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.013"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "ProofOriginAnchoredUsingOffsetsOnce",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.014"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "MeasureProofInkReturnsExactBounds",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.016"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "MeasureBlankProofHasNoInk",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.015"
+    },
+    {
+      "fixture": "TPrinterGeometryTests",
+      "method": "InvalidProfileRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.009"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "UsbPortNameValidation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "QueueAvailabilityPrecedence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "QueueSelectionAcceptsApprovedLocalUsbQueue",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "QueueSelectionRejectsNonLocalOrNonUsbQueue",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "QueueSelectionRejectsHostAndDriverMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "QueueSelectionRejectsQueueStateFlags",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "CapabilitiesValidForNominalProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "CapabilitiesRejectIdentityMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "CapabilitiesRejectResolutionMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "CapabilitiesRejectNonMonochromeAndCopies",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "CapabilitiesRejectPrintableAreaAndBitmapPath",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "DevModeValidForNominalProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "DevModeRejectsUnbuiltOrUnvalidated",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "DevModeRejectsPaperSizeAndOrientation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "DevModeRejectsCopiesAndScaling",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "DevModeRejectsColorAndEffectiveDpi",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterPlatformTests",
+      "method": "NativeResultHelpers",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "NominalProfileIsValid",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileIdentityBoundsRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileTextBoundsRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileBackendMediaAndThermalRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileDimensionsAndGapRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileDotDensityRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileOffsetOutsideStockRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileOrientationRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "NominalResolutionRecognition",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "WindowsOrientationSupport",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileStockConversionMatches",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "RotatedProfileGeometrySwapsLogicalAxes",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "ProfileRequestMismatchDetected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.024"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationBackendUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationHardwareApisDisabled",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationRequiresQualifiedProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationRejectsHostMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationRejectsApprovedBindingMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationDefersTsplAndOffNominalResolution",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterProfileTests",
+      "method": "QualificationReadyForQualifiedNominalProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "StateMachineAcceptedSequence",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "StateMachineRejectsOutOfOrderTransition",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "StateMachineTerminalIsFinal",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "PreBoundaryFailureIsRejectedBeforeAcceptance",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "SpoolBoundaryMakesFailureIndeterminate",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "StageCodesAndSubmissionStateMapping",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "CorrelationTagValidation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationPresentSpoolJob",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationPrintedIsNotPhysical",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationDeletingIsCancelledSpool",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationJobErrorIsError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationMissingIsInconclusiveAbsent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationQueryFailureIsInconclusiveError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationMultipleMatchesIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationMismatchedIdentityIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "ObservationBoundedSearchIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "CancellationValidationRejectsMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "CancellationValidationRejectsPrintedOrDeleting",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TPrinterSpoolTests",
+      "method": "VerifiedSpoolLookupRequiresExactUniqueMatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TRecoveryEvidenceTests",
+      "method": "MatchingEvidenceKeepsBackupOpen",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.016"
+    },
+    {
+      "fixture": "TRecoveryEvidenceTests",
+      "method": "ChangedBackupIsRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.021"
+    },
+    {
+      "fixture": "TRecoveryEvidenceTests",
+      "method": "WrongTargetOrInventoryIsRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.018"
+    },
+    {
+      "fixture": "TRecoveryEvidenceTests",
+      "method": "MissingRecoveryRecordIsRejected",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.030"
+    },
+    {
+      "fixture": "TSchemaCompatibilityTests",
+      "method": "MatchingInventoryAllowsStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TSchemaCompatibilityTests",
+      "method": "FreshAndOlderDatabasesRequireUpgrade",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TSchemaCompatibilityTests",
+      "method": "ChangedChecksumRejectsStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TSchemaCompatibilityTests",
+      "method": "MissingOrUnknownVersionRejectsStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TSchemaCompatibilityTests",
+      "method": "EmptyOrInvalidManifestRejectsStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "FreshInstallation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "SequentialUpgrade",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "MetadataCompletion",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "BeforeMetadataCommit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "AfterMetadataCommit",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "DuringBackfill",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "BackfillRollback",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "RecoverAfterRestart",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "RepeatedRecovery",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "InvalidChecksum",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "UnexpectedStage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "ConcurrentAttempt",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "IncompleteStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "IncompleteAgentStartup",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "LedgerConsistency",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TStagedMigrationTests",
+      "method": "UncertainCommitNeverRetries",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "UnqualifiedProductionGateMakesNoApiCalls",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "NilApiReportsBackendUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesAvailableMatchesProfile",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesSpoolerUnavailable",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesEnumerationFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesQueueNotFound",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesQueuePausedMapped",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesResolutionMismatchUnsupported",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesDevModeFailure",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CapabilitiesDevModeScalingMismatch",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ChecksumMismatchRejectedBeforeApi",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.003"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "InvalidBitmapRejectedBeforeApi",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "PreflightProfileMismatchRejectedSafe",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.002"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "InkOutsidePrintableRejectedBeforeOpenJob",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.020"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SuccessfulSubmitUsesOneIsolatedJob",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.011"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SuccessfulSubmitWithMarginsDrawsClippedSource",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.022"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SequentialSubmissionsUseDistinctSessions",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.033"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "StartDocFailureIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "StartPageFailureRetainsJobID",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "DrawFailureIsUnknownWithoutEndPage",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.008"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "EndPageFailureIsUnknownWithoutEndDoc",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "EndDocFailureIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "SessionExceptionAfterBoundaryIsUnknownAndCleaned",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.007"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "OpenJobExceptionIsSafeFailureAndReleased",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.005"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ZeroJobIDAfterBoundaryIsUnknown",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.004"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveAfterSubmitIsReadOnlyPresent",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObservePrintedSpoolFlagIsNotPhysical",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.006"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveQueryFailureIsError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveQueryExceptionIsError",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "ObserveInvalidIdentitySkipsApi",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelTargetMismatchDoesNotCallCancelJob",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelVerifiedJobRequestsBestEffortCancellation",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelPrintedJobRejectedWithoutApiCall",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelApiExceptionIsBestEffortNotAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    },
+    {
+      "fixture": "TWindowsPrintBackendTests",
+      "method": "CancelNativeFailureNotAccepted",
+      "result": "Success",
+      "success": "true",
+      "executed": "true",
+      "time": "0.000"
+    }
+  ]
+}

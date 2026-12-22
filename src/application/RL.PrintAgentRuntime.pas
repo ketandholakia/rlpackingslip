@@ -626,14 +626,14 @@ begin
     Result.Outcome := aioStopped;
     Exit;
   end;
-  if (FConnection = nil) or (FBackend = nil) or (FProcessor = nil) then
-  begin
-    Result.Outcome := aioDisconnected;
-    Exit;
-  end;
   if FLifecycle.State = alsPaused then
   begin
     Result.Outcome := aioQueueHeld;
+    Exit;
+  end;
+  if (FConnection = nil) or (FBackend = nil) or (FProcessor = nil) then
+  begin
+    Result.Outcome := aioDisconnected;
     Exit;
   end;
 

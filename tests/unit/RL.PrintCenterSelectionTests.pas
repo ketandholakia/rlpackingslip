@@ -294,7 +294,11 @@ begin
   Assert.AreEqual(Ord(pcssAll), Ord(Products[0].SelectionState));
   Assert.AreEqual(2, Products[0].SelectedBoxCount);
   Assert.AreEqual(Ord(pcssAll), Ord(Products[1].SelectionState));
-  Assert.AreEqual(Ord(pcssAll), Ord(Products[2].SelectionState));
+  Assert.AreEqual(2, Products[1].SelectedBoxCount);
+  // The third item belongs to ProductID 200, so selecting ProductID 100 must not affect it.
+  Assert.AreEqual(Int64(200), Products[2].ProductID);
+  Assert.AreEqual(Ord(pcssNone), Ord(Products[2].SelectionState));
+  Assert.AreEqual(0, Products[2].SelectedBoxCount);
 end;
 
 procedure TPrintCenterSelectionTests.DuplicateBoxNumbersRemainDistinct;

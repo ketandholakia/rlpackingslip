@@ -94,13 +94,25 @@ end;
 procedure TPrintAgentV2ContractTests.ManifestRequiresMigrationThirteen;
 var
   Manifest: TArray<TMigrationStamp>;
+  I: Integer;
 begin
   Manifest := CurrentMigrationManifest;
-  Assert.AreEqual(13, Integer(Length(Manifest)));
+  // Current approved active baseline is migrations 001-015.
+  Assert.AreEqual(15, Integer(Length(Manifest)));
+  // Migration 013 retains its historical ordinal position and exact identity/checksum.
+  for I := 0 to 12 do
+    Assert.AreEqual(I + 1, Manifest[I].Version);
   Assert.AreEqual(13, Manifest[12].Version);
   Assert.AreEqual(ProtectedAgentQueueContractSHA256, Manifest[12].Checksum);
   Assert.AreEqual(64, Integer(Length(Manifest[12].Checksum)));
   Assert.IsTrue(Pos('013_protected_agent_queue_contract.sql', ProtectedAgentQueueContractFile) > 0);
+  // Later forward migrations extend the baseline without replacing migration 013.
+  Assert.AreEqual(14, Manifest[13].Version);
+  Assert.AreEqual(PrintCenterReadersMigrationSHA256, Manifest[13].Checksum);
+  Assert.AreEqual(15, Manifest[14].Version);
+  Assert.AreEqual(OperationalStatusMigrationSHA256, Manifest[14].Checksum);
+  Assert.IsTrue(Pos('014_', PrintCenterReadersMigrationFile) > 0);
+  Assert.IsTrue(Pos('015_', OperationalStatusMigrationFile) > 0);
 end;
 
 procedure TPrintAgentV2ContractTests.ManifestPreservesPriorChecksums;

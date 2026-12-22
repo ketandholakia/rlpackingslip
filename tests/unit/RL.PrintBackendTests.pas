@@ -447,6 +447,7 @@ begin
         Gate.Wait('gate-point');
         Finished := True;
       end);
+    Worker.FreeOnTerminate := False;
     Worker.Start;
     Assert.IsTrue(Gate.WaitUntilArrived('gate-point', 2000));
     Assert.IsFalse(Finished);

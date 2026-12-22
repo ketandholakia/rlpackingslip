@@ -26,7 +26,7 @@ type
     FWorkflow: TDispatchWorkflowService;
     FRequests: TPrintRequestService;
     FQueueRepo: TPrintCenterTestQueueRepository;
-    FReader: TPrintCenterProtectedQueueReader;
+    FReader: IPrintCenterQueueReader;
     FQueueController: TPrintCenterQueueController;
     FController: TPrintCenterController;
     procedure BuildFixture;
@@ -82,7 +82,7 @@ procedure TPrintCenterQueueReaderTests.TearDown;
 begin
   FController.Free;
   FQueueController.Free;
-  FReader.Free;
+  FReader := nil;
   FRequests.Free;
   FWorkflow.Free;
 end;

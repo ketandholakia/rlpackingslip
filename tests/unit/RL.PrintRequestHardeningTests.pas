@@ -37,7 +37,7 @@ type
   procedure SeedCatalog(Superseded:Boolean=False);
   procedure PrepareOne;
   procedure SeedReceipt(Matching:Boolean=True);
-  function MakePending(const Scope:string; Submitting:Boolean=False):TPendingPrintRequest;
+  function MakePending(const ScopeName:string; Submitting:Boolean=False):TPendingPrintRequest;
   function TempRoot:string;
   procedure RemoveRoot(const Root:string);
   function JournalPath(const Root,Scope:string):string;
@@ -167,12 +167,12 @@ begin
  if Matching then M.Receipt.Fingerprint:=M.Pending.Command.Fingerprint
  else M.Receipt.Fingerprint:=StringOfChar('0',64);
 end;
-function TPrintRequestHardeningTests.MakePending(const Scope:string; Submitting:Boolean):TPendingPrintRequest;
+function TPrintRequestHardeningTests.MakePending(const ScopeName:string; Submitting:Boolean):TPendingPrintRequest;
 begin
  Result:=Default(TPendingPrintRequest);
  with Result.Command do begin
   DispatchUUID:=StringToGUID('{12345678-1234-4234-8234-123456789012}');
-  CreateGUID(UUID); Scope:=Scope; Epoch:='00000000-0000-4000-8000-000000000001';
+  CreateGUID(UUID); Scope:=ScopeName; Epoch:='00000000-0000-4000-8000-000000000001';
   Binding:=StringOfChar('a',64); Purpose:='ORIGINAL'; Reason:='';
   DispatchID:=10; ProfileID:=1; Revision:=1; ProfileRevision:=1; Confirmed:=False;
   SetLength(Rows,1); Rows[0]:=TPrintSelection.Original(800,1);
@@ -225,7 +225,8 @@ begin
  try Bad:=TPrintRequestService.Create(M,M,M,TAcceptProofValidator.Create,'00000000-0000-4000-8000-00000000000a');
  except on E:EPrintRequest do Outcome:=E.Outcome; end;
  Bad.Free; Assert.AreEqual(Ord(poValidationFailed),Ord(Outcome));
- PrepareOne; C:=ClonePrintCommand(M.Pending.Command); C.Epoch:=LowerCase(C.Epoch);
+ PrepareOne; C:=ClonePrintCommand(M.Pending.Command);
+ C.Epoch:=LowerCase('00000000-0000-4000-8000-00000000000A');
  Assert.AreEqual(Ord(poValidationFailed),Ord(CatchOutcome(procedure begin PrintRequestFingerprint(C); end)));
 end;
 procedure TPrintRequestHardeningTests.DatabaseErrorClassification;

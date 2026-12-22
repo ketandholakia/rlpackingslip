@@ -506,7 +506,9 @@ begin
   except
     on E: Exception do
     begin
-      if Pos('DIMENSION', UpperCase(E.Message)) > 0 then
+      if (Pos('DIMENSION', UpperCase(E.Message)) > 0) or
+         (Pos('WIDTHUM', UpperCase(E.Message)) > 0) or
+         (Pos('HEIGHTUM', UpperCase(E.Message)) > 0) then
         Result.ErrorCode := 'PREVIEW_MISSING_STOCK_DIMENSIONS'
       else
         Result.ErrorCode := 'PREVIEW_UNSUPPORTED_PROFILE';
@@ -1030,6 +1032,7 @@ begin
      (Read.Binding.QualificationState <> 'APPROVED_ACTIVE') then
   begin
     Candidate := PrintCenterApprovedBindingFromRecord(Read.Binding);
+    Candidate.BindingHash := '';
     FBinding := Candidate;
     FBindingHash := '';
     Result := pcoBindingUnavailable;
@@ -1188,12 +1191,12 @@ begin
   for I := 0 to High(FCatalogRows) do
   begin
     if FCatalogRows[I].ItemID = ItemID then Inc(Matches);
-    if (FCatalogRows[I].ItemID <> ItemID) or IsSelectedLabel(FCatalogRows[I].LabelID) then
-      if not ((FCatalogRows[I].ItemID = ItemID) and Selected) then
-      begin
-        SetLength(Candidate, Length(Candidate) + 1);
-        Candidate[High(Candidate)] := FCatalogRows[I].LabelID;
-      end;
+    if (FCatalogRows[I].ItemID <> ItemID) and
+       IsSelectedLabel(FCatalogRows[I].LabelID) then
+    begin
+      SetLength(Candidate, Length(Candidate) + 1);
+      Candidate[High(Candidate)] := FCatalogRows[I].LabelID;
+    end;
   end;
   if Matches = 0 then
   begin

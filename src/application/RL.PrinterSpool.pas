@@ -125,8 +125,8 @@ begin
     Candidate := Query.Jobs[I];
     if not Candidate.Found then Continue;
     if not SameText(Candidate.QueueName, QueueName) then Continue;
-    if (JobID > 0) and (Candidate.JobID = JobID) and
-       (Candidate.DocumentName = CorrelationTag) then
+    if (Candidate.DocumentName = CorrelationTag) and
+       ((JobID <= 0) or (Candidate.JobID = JobID)) then
     begin
       Inc(Matches);
       Matched := Candidate;

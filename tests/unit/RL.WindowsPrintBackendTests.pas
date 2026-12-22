@@ -84,7 +84,6 @@ end;
 procedure TWindowsPrintBackendTests.TearDown;
 begin
   FBackend := nil;
-  FFake.Free;
   FClock := nil;
 end;
 

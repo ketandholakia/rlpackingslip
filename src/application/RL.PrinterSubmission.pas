@@ -133,6 +133,8 @@ begin
   FStage := ToStage;
   if FStage = wdsStartDocRequested then
     FSpoolBoundaryCrossed := True;
+  if FStage = wdsAccepted then
+    FTerminal := True;
 end;
 
 procedure TWindowsDocumentStateMachine.MarkSpoolBoundaryCrossed;

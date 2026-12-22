@@ -1,0 +1,584 @@
+{
+  "fixture_exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+  "fixture_exe_sha256": "2e511dd81da4bd375067b7a5166c11701c23cfa1e3120251272b5577b7a05c69",
+  "fixture_modes": {
+    "pass": {
+      "mode": "pass",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe pass C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\pass\\RunnerFixture.xml",
+      "exit_code": 0,
+      "duration_seconds": 0.095,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\pass\\RunnerFixture.log",
+      "log_sha256": "8fca2aaefda1cbb07978609e0f707c417e4721048bf15d726db1b847875a72b0",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\pass\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "3efa3b5e149fc767db4b6204b91cfab4f34e80d6ab8bdf27a68e75cf55ac0ffd",
+      "console_summary": {
+        "found": 1,
+        "ignored": 0,
+        "passed": 1,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "1",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 1,
+        "passed": 1,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 1
+      },
+      "wrapper_validation": {
+        "accepted": true,
+        "count": 1
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "fail": {
+      "mode": "fail",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe fail C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\fail\\RunnerFixture.xml",
+      "exit_code": 1,
+      "duration_seconds": 0.023,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\fail\\RunnerFixture.log",
+      "log_sha256": "f80a367021966ef01059d433681499231eafaadf09c31e5d1a8725846a2b116d",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\fail\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "b00f03546fc663d2f840ca42eb5c6a8d2e34ca0ec08da6479dccacb2de5554be",
+      "console_summary": {
+        "found": 1,
+        "ignored": 0,
+        "passed": 0,
+        "leaked": 0,
+        "failed": 1,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "1",
+          "errors": "0",
+          "failures": "1",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 1,
+        "passed": 0,
+        "failed_cases": 1,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 1
+      },
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Nonzero NUnit failures in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\fail\\RunnerFixture.xml"
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "error": {
+      "mode": "error",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe error C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\error\\RunnerFixture.xml",
+      "exit_code": 1,
+      "duration_seconds": 0.019,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\error\\RunnerFixture.log",
+      "log_sha256": "07b18b60feee250212a4d7291ea8a430b65633117f9a110d8b997ece8620e8f2",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\error\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "de5ae1eec70a12d4abad43fc7e0e4dc7639ee21e159746bb1a5edbbb985770e6",
+      "console_summary": {
+        "found": 1,
+        "ignored": 0,
+        "passed": 0,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 1
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "1",
+          "errors": "1",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 1,
+        "passed": 0,
+        "failed_cases": 0,
+        "error_cases": 1,
+        "ignored_cases": 0,
+        "executed_cases": 1
+      },
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Nonzero NUnit errors in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\error\\RunnerFixture.xml"
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "ignored": {
+      "mode": "ignored",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe ignored C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\ignored\\RunnerFixture.xml",
+      "exit_code": 1,
+      "duration_seconds": 0.02,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\ignored\\RunnerFixture.log",
+      "log_sha256": "5c1b806be62708a3ead5e20f4c50f57dfa6ec6a0a8920fe700d4ca90c1eb6f1c",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\ignored\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "2cdabdde42c58c152d106b7cdca47b6dda8ffd3f3ff8da6460e5886af6aca4a7",
+      "console_summary": {
+        "found": 2,
+        "ignored": 1,
+        "passed": 1,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "1",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "1",
+          "inconclusive": "0",
+          "not-run": "1",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 2,
+        "passed": 1,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 1,
+        "executed_cases": 1
+      },
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Nonzero NUnit ignored in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\ignored\\RunnerFixture.xml"
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "missing": {
+      "mode": "missing",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe missing C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\missing\\RunnerFixture.xml",
+      "exit_code": 1,
+      "duration_seconds": 0.024,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\missing\\RunnerFixture.log",
+      "log_sha256": "8fca2aaefda1cbb07978609e0f707c417e4721048bf15d726db1b847875a72b0",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\missing\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "3efa3b5e149fc767db4b6204b91cfab4f34e80d6ab8bdf27a68e75cf55ac0ffd",
+      "console_summary": {
+        "found": 1,
+        "ignored": 0,
+        "passed": 1,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "1",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 1,
+        "passed": 1,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 1
+      },
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Expected 2 tests but found 1 in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\missing\\RunnerFixture.xml"
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "empty": {
+      "mode": "empty",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe empty C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty\\RunnerFixture.xml",
+      "exit_code": 2,
+      "duration_seconds": 0.021,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty\\RunnerFixture.log",
+      "log_sha256": "fddb927d7d4631e71a4486a5e48a8ac578f30bdb5c98251f45e3f8a4f75e80a4",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5",
+      "console_summary": {},
+      "xml_error": "no element found: line 1, column 1",
+      "report_size": 3,
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Malformed NUnit report: C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty\\RunnerFixture.xml: no element found: line 1, column 1"
+      }
+    },
+    "setupfail": {
+      "mode": "setupfail",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe setupfail C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\setupfail\\RunnerFixture.xml",
+      "exit_code": 1,
+      "duration_seconds": 0.02,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\setupfail\\RunnerFixture.log",
+      "log_sha256": "86fd14fd556d15408878c2503ea3e8343974d40cd7ee0ac8a6598dad68b4dc30",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\setupfail\\RunnerFixture.xml",
+      "report_exists": true,
+      "report_sha256": "ae236c3564a641b83882aee41f2bc884588260b7901273b0eb7b2587741a574a",
+      "console_summary": {
+        "found": 2,
+        "ignored": 0,
+        "passed": 1,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 1
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe",
+          "total": "2",
+          "errors": "1",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "0.000"
+        },
+        "cases": 2,
+        "passed": 1,
+        "failed_cases": 0,
+        "error_cases": 1,
+        "ignored_cases": 0,
+        "executed_cases": 2
+      },
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Expected 1 tests but found 2 in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\setupfail\\RunnerFixture.xml"
+      },
+      "console_xml_match": {
+        "checks": {
+          "found_equals_xml_total_plus_ignored": true,
+          "ignored_matches": true,
+          "failed_matches": true,
+          "errored_matches": true,
+          "passed_matches": true
+        },
+        "all_match": true
+      }
+    },
+    "runnerfail": {
+      "mode": "runnerfail",
+      "command": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_fixtures\\build\\RunnerFixture.exe runnerfail C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\runnerfail\\RunnerFixture.xml",
+      "exit_code": 2,
+      "duration_seconds": 0.02,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\runnerfail\\RunnerFixture.log",
+      "log_sha256": "d3b944ad1121af98be57284f5e12aed8cd266b5b12b24dc4256c5f6b25019572",
+      "report": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\runnerfail\\RunnerFixture.xml",
+      "report_exists": false,
+      "report_sha256": null,
+      "console_summary": {},
+      "wrapper_validation": {
+        "accepted": false,
+        "error": "Missing NUnit report: C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\runnerfail\\RunnerFixture.xml"
+      }
+    }
+  },
+  "active_runner_guards": {
+    "no_arguments": {
+      "args": [],
+      "exit_code": 2,
+      "output": "Usage: RadheFoundationTests <new-local-report.xml>\r\n",
+      "existing_report_untouched": null
+    },
+    "invalid_extension": {
+      "args": [
+        "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\bad.txt"
+      ],
+      "exit_code": 2,
+      "output": "Usage: RadheFoundationTests <new-local-report.xml>\r\n",
+      "existing_report_untouched": null
+    },
+    "existing_report": {
+      "args": [
+        "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\existing.xml"
+      ],
+      "exit_code": 2,
+      "output": "Usage: RadheFoundationTests <new-local-report.xml>\r\n",
+      "existing_report_untouched": true
+    }
+  },
+  "wrapper_rejections": {
+    "missing_file": {
+      "rejected": true,
+      "error": "Missing NUnit report: C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\does-not-exist.xml"
+    },
+    "empty_file": {
+      "rejected": true,
+      "error": "Zero discovered tests in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty.xml"
+    },
+    "stale_wrong_name": {
+      "rejected": true,
+      "error": "Missing or unexpected named tests in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\pass\\RunnerFixture.xml: missing=['DifferentExpectedTest'] extra=['Passes']"
+    },
+    "stale_wrong_count": {
+      "rejected": true,
+      "error": "Expected 2 tests but found 1 in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\pass\\RunnerFixture.xml"
+    },
+    "ignored_attr": {
+      "rejected": true,
+      "error": "Nonzero NUnit ignored in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\ignored\\RunnerFixture.xml"
+    },
+    "failure_report": {
+      "rejected": true,
+      "error": "Nonzero NUnit failures in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\fail\\RunnerFixture.xml"
+    },
+    "error_report": {
+      "rejected": true,
+      "error": "Nonzero NUnit errors in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\error\\RunnerFixture.xml"
+    },
+    "zero_test_report": {
+      "rejected": true,
+      "error": "Malformed NUnit report: C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\empty\\RunnerFixture.xml: no element found: line 1, column 1"
+    },
+    "zero_valid_report": {
+      "rejected": true,
+      "error": "Zero discovered tests in C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_runner_integrity_20261222_01\\zero-valid.xml"
+    }
+  },
+  "actual_runner_console_xml": {
+    "baseline_debug": {
+      "console_summary": {
+        "found": 733,
+        "ignored": 0,
+        "passed": 656,
+        "leaked": 0,
+        "failed": 17,
+        "errored": 60
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT1_final_20261222_02\\Debug\\RadheFoundationTests\\RadheFoundationTests.exe",
+          "total": "733",
+          "errors": "60",
+          "failures": "17",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "15.171"
+        },
+        "cases": 733,
+        "passed": 656,
+        "failed_cases": 17,
+        "error_cases": 60,
+        "ignored_cases": 0,
+        "executed_cases": 733
+      },
+      "checks": {
+        "found_equals_xml_total_plus_ignored": true,
+        "ignored_matches": true,
+        "failed_matches": true,
+        "errored_matches": true,
+        "passed_matches": true
+      },
+      "all_match": true
+    },
+    "remediated_debug": {
+      "console_summary": {
+        "found": 733,
+        "ignored": 0,
+        "passed": 733,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_remediate_build_01\\Debug\\RadheFoundationTests\\RadheFoundationTests.exe",
+          "total": "733",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "16.856"
+        },
+        "cases": 733,
+        "passed": 733,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 733
+      },
+      "checks": {
+        "found_equals_xml_total_plus_ignored": true,
+        "ignored_matches": true,
+        "failed_matches": true,
+        "errored_matches": true,
+        "passed_matches": true
+      },
+      "all_match": true
+    },
+    "final_debug": {
+      "console_summary": {
+        "found": 733,
+        "ignored": 0,
+        "passed": 733,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheFoundationTests\\RadheFoundationTests.exe",
+          "total": "733",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "17.589"
+        },
+        "cases": 733,
+        "passed": 733,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 733
+      },
+      "checks": {
+        "found_equals_xml_total_plus_ignored": true,
+        "ignored_matches": true,
+        "failed_matches": true,
+        "errored_matches": true,
+        "passed_matches": true
+      },
+      "all_match": true
+    },
+    "final_release": {
+      "console_summary": {
+        "found": 733,
+        "ignored": 0,
+        "passed": 733,
+        "leaked": 0,
+        "failed": 0,
+        "errored": 0
+      },
+      "xml": {
+        "root": {
+          "name": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\RadheFoundationTests.exe",
+          "total": "733",
+          "errors": "0",
+          "failures": "0",
+          "ignored": "0",
+          "inconclusive": "0",
+          "not-run": "0",
+          "skipped": "0",
+          "invalid": "0",
+          "date": "2026-12-22",
+          "time": "13.520"
+        },
+        "cases": 733,
+        "passed": 733,
+        "failed_cases": 0,
+        "error_cases": 0,
+        "ignored_cases": 0,
+        "executed_cases": 733
+      },
+      "checks": {
+        "found_equals_xml_total_plus_ignored": true,
+        "ignored_matches": true,
+        "failed_matches": true,
+        "errored_matches": true,
+        "passed_matches": true
+      },
+      "all_match": true
+    }
+  }
+}
