@@ -273,8 +273,12 @@ end;
 
 destructor TDispatchForm.Destroy;
 begin
-  FTimer.Enabled := False;
-  FreeAndNil(FWorker);
+  if FTimer <> nil then FTimer.Enabled := False;
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   FComplete := nil;
   FreeAndNil(FEditor);
   FreeAndNil(FService);

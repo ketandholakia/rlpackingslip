@@ -261,8 +261,13 @@ destructor TMastersForm.Destroy;
 begin
   if FTimer <> nil then
     FTimer.Enabled := False;
-  // The worker owns its connection and never calls form controls.
-  FreeAndNil(FWorker);
+  // The worker owns its connection and never calls form controls. Wait before
+  // releasing the form state the worker may still be reading.
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   FOnFinished := nil;
   inherited;
 end;

@@ -135,3 +135,35 @@ heartbeat states, queue/restore/recovery transitions, binding states and
 read-only/no-secret checks. Delphi/VCL/FireDAC and physical acceptance remain
 deferred. See [P05F-R2 test matrix](P05F-R2-test-matrix.md) and
 [P05F-R2 native qualification](P05F-R2-native-qualification.md).
+
+
+## P05-F-R3 consolidated source audit regression mapping (2026-12-22)
+
+P05-F-R3 adds **8 authored unit regression methods** preserving all 780 prior
+methods -> **788 authored (731 unit/57 integration), zero Delphi executed**:
+`TPrintCenterRemediationTests` (7) covers queue refresh role denial,
+queue-authorization token invalidation, prepared replacement binding
+revalidation and fail-closed recovery, queue-hold revalidation, authorization
+invalidation, binding change rejection and same-authorization submission;
+`TPrintAgentRuntimeTests.StopReturnsOnTimeoutAndJoinsAfterRelease` (1) covers
+bounded timeout return, lease retention, safe retry join and unclean-shutdown
+reporting. Static validation additionally checks exact FireDAC procedure
+parameter mappings, read-only request/reader transactions, async worker start
+and worker waits on teardown. Delphi/VCL/FireDAC and physical acceptance remain
+deferred. See [P05F-R3 test matrix](P05F-R3-test-matrix.md) and
+[P05F-R3 exit review](P05F-R3-exit-review.md).
+
+## P05-F-R3B final stabilization regression mapping (2026-12-22)
+
+R3B preserves all 788 R3 methods and adds **2 focused unit regressions = 790
+authored (733 unit/57 integration), zero Delphi executed**:
+`TPrintCenterRemediationTests.PreparedReplacementInvalidatedAfterSupersededDispatch`
+verifies a deterministic post-preparation rejection preserves durable pending,
+clears the local prepared handle, requires recovery and never enqueues twice;
+`TPrintAgentRuntimeTests.DestructorJoinsTimedOutWorkerAfterRelease` verifies a
+timed-out Stop retains lease/resources then destructor safely joins after
+release and reports unclean shutdown. Negative controls 8/8 PASS and runtime
+package synthetic tests 8/8 OK are recorded in
+[P05F-R3B negative controls](P05F-R3B-validator-negative-controls.md). See
+[P05F-R3B test matrix](P05F-R3-test-matrix.md) and
+[P05F-R3B worker review](P05F-R3B-worker-lifetime-review.md).

@@ -172,6 +172,7 @@ procedure TPrintCenterReadSession.Run(const Work: TProc<TFDConnection>);
 begin
   if FConnection.InTransaction then
     raise EDatabaseConnection.Create('The Print Center read session already has an active transaction.');
+  FConnection.TxOptions.ReadOnly := True;
   FConnection.TxOptions.AutoCommit := False;
   FConnection.TxOptions.AutoStart := False;
   FConnection.TxOptions.AutoStop := False;
@@ -199,7 +200,7 @@ var
 begin
   if (Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR') then
     raise EDatabaseConnection.Create('A Print Center reader profile requires an operator or supervisor role.');
-  Connection := OpenVerifiedTransport(Profile, Credential, False);
+  Connection := OpenVerifiedTransport(Profile, Credential, True);
   try
     Result := TPrintCenterReadSession.Create(Connection, Self);
   except

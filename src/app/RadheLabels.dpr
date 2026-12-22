@@ -243,7 +243,12 @@ begin
     Application.Run;
   finally
     // Keep FireDAC units initialized until the worker releases its session.
-    Worker.Free;
+    if Worker <> nil then
+    begin
+      Worker.WaitFor;
+      Worker.Free;
+      Worker := nil;
+    end;
   end;
 end;
 

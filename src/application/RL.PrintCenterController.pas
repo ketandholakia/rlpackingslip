@@ -81,6 +81,7 @@ type
     function ReplaceSelection(const Candidate: TArray<Int64>): TPrintCenterOutcome;
     function TrimReason(const Text: string): string;
     function BindingMatchesDispatch: Boolean;
+    procedure InvalidatePreparedForRecovery;
   public
     constructor Create(const Workflow: TDispatchWorkflowService;
       const Catalog: IIssuedLabelCatalog; const Requests: TPrintRequestService;
@@ -180,6 +181,23 @@ uses
 function ContainsLabelInArray(const Values: TArray<Int64>; Value: Int64): Boolean; forward;
 function FindArrayValue(const Values: TArray<Int64>; Value: Int64): Integer; forward;
 
+function SameCenterAuthorization(const Left, Right: TPrintCenterAuthorization): Boolean;
+begin
+  Result :=
+    (Left.RoleName = Right.RoleName) and
+    (Left.IsSupervisor = Right.IsSupervisor) and
+    (Left.CanSearch = Right.CanSearch) and
+    (Left.CanSelect = Right.CanSelect) and
+    (Left.CanPreview = Right.CanPreview) and
+    (Left.CanPrepare = Right.CanPrepare) and
+    (Left.CanSubmit = Right.CanSubmit) and
+    (Left.CanCancel = Right.CanCancel) and
+    (Left.CanReconcile = Right.CanReconcile) and
+    (Left.CanReissue = Right.CanReissue) and
+    (Left.CanResolveJournal = Right.CanResolveJournal) and
+    (Left.CanObservePhysical = Right.CanObservePhysical);
+end;
+
 function ValidCenterText(const Value: string; Limit: Integer): Boolean;
 begin
   Result := (Trim(Value) <> '') and (Length(Value) <= Limit) and
@@ -251,8 +269,21 @@ end;
 
 procedure TPrintCenterController.ApplyAuthorization(
   const Auth: TPrintCenterAuthorization);
+var
+  Changed: Boolean;
 begin
+  Changed := not SameCenterAuthorization(FAuth, Auth);
   FAuth := Auth;
+  if not Changed then Exit;
+  // Invalidate in-flight callbacks and any locally prepared request: a role
+  // or capability change must require a fresh protected operation.
+  CancelRequests;
+  if FPrepared then
+  begin
+    InvalidatePreparedForRecovery;
+    FLastOutcome := pcoRecoveryRequired;
+    FLastDetail := 'Authorization changed after a request was prepared; resolve or re-prepare before submission.';
+  end;
 end;
 
 function TPrintCenterController.BeginRequest: Int64;
@@ -382,6 +413,13 @@ begin
   Result := IsValidPrintCenterBinding(FBinding) and
     (FBinding.ProfileID = FHeader.ProfileID) and
     (FBinding.ProfileRevision = FHeader.ProfileRevision);
+end;
+
+procedure TPrintCenterController.InvalidatePreparedForRecovery;
+begin
+  FPrepared := False;
+  FPreparedUUID := TGUID.Empty;
+  FRecoveryRequired := True;
 end;
 
 function TPrintCenterController.BuildPreview(const Row: TIssuedLabelRow;
@@ -962,6 +1000,13 @@ begin
   begin
     Result := pcoBindingUnavailable;
     FLastDetail := 'An exact approved binding hash is required; no arbitrary binding was selected.';
+    Exit;
+  end;
+  if FPrepared and (Trim(FBindingHash) <> '') and (FBindingHash <> Hash) then
+  begin
+    Result := pcoBusy;
+    FLastOutcome := Result;
+    FLastDetail := 'Submit or resolve the prepared request before changing the approved binding.';
     Exit;
   end;
   Read := FBindingReader.ReadBinding(Hash);
@@ -2185,9 +2230,11 @@ begin
       Result := FRequests.SubmitPending;
       FLastResult := Result;
       FLastOutcome := MapOutcome(Result.Outcome);
-      if Result.Outcome = poSuccess then
+      if Result.Outcome in [poSuccess, poIdempotentReplay] then
       begin
         FPrepared := False;
+        FPreparedUUID := TGUID.Empty;
+        FRecoveryRequired := False;
         FLastDetail := 'Request accepted into the protected queue; physical output remains separate.';
       end
       else
@@ -2217,8 +2264,13 @@ begin
 end;
 
 function TPrintCenterController.SubmitPrepared: TPrintResult;
+var
+  Gate: TPrintCenterGateDecision;
+  StockQualified: Boolean;
+  Revalidation: TPrintCenterOutcome;
 begin
   Result := Default(TPrintResult);
+  FLastResult := Result;
   if not FAuth.CanSubmit then
   begin
     Result.Outcome := poPermissionDenied;
@@ -2233,6 +2285,15 @@ begin
     FLastDetail := 'A print operation is already in progress.';
     Exit;
   end;
+  if FRecoveryRequired then
+  begin
+    Result.Outcome := poRecoveryRequired;
+    Result.Recovery := proExistenceUnknown;
+    Result.RecoveryRequiresSupervisor := True;
+    FLastOutcome := pcoRecoveryRequired;
+    FLastDetail := 'A previous request is unresolved; recover or resolve the recovery journal before submission.';
+    Exit;
+  end;
   if not FPrepared then
   begin
     Result.Outcome := poRecoveryRequired;
@@ -2242,15 +2303,63 @@ begin
     FLastDetail := 'No prepared request is available for final submission.';
     Exit;
   end;
+  if (FBindingReader <> nil) and (Trim(FBindingHash) <> '') then
+  begin
+    Revalidation := RevalidateSelectedBinding;
+    if Revalidation <> pcoSuccess then
+    begin
+      if Revalidation = pcoUnavailable then Result.Outcome := poDatabaseUnavailable
+      else if Revalidation = pcoPermissionDenied then Result.Outcome := poPermissionDenied
+      else Result.Outcome := poBindingUnavailable;
+      // The prepared request still exists in durable pending state. Invalidate
+      // the local handle and require explicit readback recovery rather than
+      // allowing repeated submission attempts under changed binding authority.
+      InvalidatePreparedForRecovery;
+      FLastResult := Result;
+      FLastOutcome := Revalidation;
+      FLastDetail := 'Prepared request binding revalidation failed: ' + FLastDetail;
+      Exit;
+    end;
+  end;
+  StockQualified := FBinding.StockQualified and IsValidPrintCenterBinding(FBinding);
+  Gate := EvaluatePrintCenterProductionGate(FPolicy, FBinding, StockQualified);
+  if not Gate.Ready then
+  begin
+    Result.Outcome := Gate.ServiceOutcome;
+    FLastResult := Result;
+    FLastOutcome := Gate.Outcome;
+    FLastDetail := Gate.Code + ': ' + Gate.Detail;
+    InvalidatePreparedForRecovery;
+    Exit;
+  end;
+  if not BindingMatchesDispatch then
+  begin
+    Result.Outcome := poBindingUnavailable;
+    FLastResult := Result;
+    FLastOutcome := pcoBindingUnavailable;
+    FLastDetail := 'Approved binding profile/revision does not match the issued dispatch.';
+    InvalidatePreparedForRecovery;
+    Exit;
+  end;
+  if FBindingInfo.OnHold then
+  begin
+    Result.Outcome := poQueueHeld;
+    FLastResult := Result;
+    FLastOutcome := pcoQualificationRequired;
+    FLastDetail := 'Print queue is held; submission is blocked.';
+    Exit;
+  end;
   FSubmitting := True;
   try
     try
       Result := FRequests.SubmitPending;
       FLastResult := Result;
       FLastOutcome := MapOutcome(Result.Outcome);
-      if Result.Outcome = poSuccess then
+      if Result.Outcome in [poSuccess, poIdempotentReplay] then
       begin
         FPrepared := False;
+        FPreparedUUID := TGUID.Empty;
+        FRecoveryRequired := False;
         FLastDetail := 'Prepared request accepted into the protected queue; physical output remains separate.';
       end
       else
@@ -2259,6 +2368,11 @@ begin
         if Result.RecoveryRequiresSupervisor or
            (Result.Outcome in [poRecoveryRequired, poCommitOutcomeUnknown, poTransactionConflict]) then
           FRecoveryRequired := True;
+        // A deterministic rejection invalidates the local prepared handle. Durable
+        // pending remains for explicit recovery readback; only a pre-submit
+        // database outage or queue hold may be retried with the same prepared token.
+        if not (Result.Outcome in [poDatabaseUnavailable, poQueueHeld]) then
+          InvalidatePreparedForRecovery;
       end;
     except
       on E: Exception do
@@ -2458,8 +2572,13 @@ begin
   FLastDetail := 'Recovery readback outcome: ' + PrintCenterOutcomeCode(FLastOutcome) + '.';
   if Result.RecoveryRequiresSupervisor or (Result.Outcome = poRecoveryRequired) then
     FRecoveryRequired := True
-  else if Result.Recovery in [proCompletedWithEvidence, proNone] then
+  else if (Result.Outcome in [poSuccess, poIdempotentReplay]) or
+          (Result.Recovery in [proCompletedWithEvidence, proNone]) then
+  begin
     FRecoveryRequired := False;
+    FPrepared := False;
+    FPreparedUUID := TGUID.Empty;
+  end;
 end;
 
 function TPrintCenterController.ReleasePreviewResources: TPrintCenterOutcome;

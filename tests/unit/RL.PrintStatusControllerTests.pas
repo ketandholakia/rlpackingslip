@@ -163,7 +163,7 @@ begin
   Assert.IsFalse(FController.IsSnapshotStale);
   Assert.IsFalse(FController.Refreshing);
   Assert.AreEqual(0, FController.ConsecutiveFailures);
-  Assert.AreEqual(Int64(1), FReader.ReadCalls);
+  Assert.AreEqual(1, FReader.ReadCalls);
   Assert.AreEqual(HashOf('a'), FReader.LastBindingHash);
   Assert.AreEqual('10000000-0000-4000-8000-000000000001', FReader.LastExpectedEpoch);
   Assert.AreEqual('10000000-0000-4000-8000-000000000001',

@@ -93,6 +93,23 @@ begin
     (Pos(#9, Value) = 0) and (Pos(#10, Value) = 0) and (Pos(#13, Value) = 0);
 end;
 
+function SameQueueAuthorization(const Left, Right: TPrintCenterAuthorization): Boolean;
+begin
+  Result :=
+    (Left.RoleName = Right.RoleName) and
+    (Left.IsSupervisor = Right.IsSupervisor) and
+    (Left.CanSearch = Right.CanSearch) and
+    (Left.CanSelect = Right.CanSelect) and
+    (Left.CanPreview = Right.CanPreview) and
+    (Left.CanPrepare = Right.CanPrepare) and
+    (Left.CanSubmit = Right.CanSubmit) and
+    (Left.CanCancel = Right.CanCancel) and
+    (Left.CanReconcile = Right.CanReconcile) and
+    (Left.CanReissue = Right.CanReissue) and
+    (Left.CanResolveJournal = Right.CanResolveJournal) and
+    (Left.CanObservePhysical = Right.CanObservePhysical);
+end;
+
 constructor TPrintCenterProtectedQueueReader.Create(
   const Repository: IPrintCenterQueueRepository);
 begin
@@ -271,8 +288,17 @@ end;
 
 procedure TPrintCenterQueueController.ApplyAuthorization(
   const Auth: TPrintCenterAuthorization);
+var
+  Changed: Boolean;
 begin
+  Changed := not SameQueueAuthorization(FAuth, Auth);
   FAuth := Auth;
+  if Changed then
+  begin
+    CancelRequests;
+    FLastPage := Default(TPrintCenterQueuePage);
+    FLastJobDetail := Default(TPrintCenterQueueDetail);
+  end;
 end;
 
 function TPrintCenterQueueController.BeginRequest: Int64;
@@ -326,6 +352,12 @@ var
   Page: TPrintCenterQueuePage;
 begin
   Result := Default(TPrintCenterQueuePage);
+  if not (FAuth.CanSearch or FAuth.CanPreview) then
+  begin
+    Result.Outcome := pqoPermissionDenied;
+    Result.Detail := 'Authorized operator or supervisor access is required for queue status.';
+    Exit;
+  end;
   if FRefreshing then
   begin
     Result.Outcome := pqoBusy;
@@ -356,6 +388,12 @@ var
   Detail: TPrintCenterQueueDetail;
 begin
   Result := Default(TPrintCenterQueueDetail);
+  if not (FAuth.CanSearch or FAuth.CanPreview) then
+  begin
+    Result.Outcome := pqoPermissionDenied;
+    Result.Detail := 'Authorized operator or supervisor access is required for queue detail.';
+    Exit;
+  end;
   if FRefreshing then
   begin
     Result.Outcome := pqoBusy;
@@ -527,9 +565,10 @@ begin
     FLastDetail := 'A print recovery operation is already in progress.';
     Exit;
   end;
-  if (FRequests = nil) or not ValidReasonText(Evidence) then
+  if (FRequests = nil) or not ValidReasonText(Evidence) or
+     (not (Action in [sraResolveVerifiedReceipt, sraResolveVerifiedAbsent])) then
   begin
-    FLastDetail := 'Bounded non-empty recovery evidence is required.';
+    FLastDetail := 'Bounded non-empty recovery evidence and a supported recovery action are required.';
     Exit;
   end;
   FActing := True;

@@ -84,6 +84,8 @@ type
     [Test] procedure HeartbeatIntervalUsesInjectedClock;
     [Test] procedure HeartbeatPermissionFailureNeedsRecovery;
     [Test] procedure BackgroundWorkerStopsOnCancellation;
+    [Test] procedure StopReturnsOnTimeoutAndJoinsAfterRelease;
+    [Test] procedure DestructorJoinsTimedOutWorkerAfterRelease;
     [Test] procedure StopReleasesResourcesGracefully;
     [Test] procedure StopBeforeStartIsSafe;
     [Test] procedure DoubleStopIsIdempotent;
@@ -94,6 +96,42 @@ type
   end;
 
 implementation
+
+type
+  TBlockingAgentDelay = class(TInterfacedObject, IPrintAgentDelay)
+  public
+    Started: TEvent;
+    ReleaseGate: TEvent;
+    WaitCount: Integer;
+    constructor Create;
+    destructor Destroy; override;
+    function Wait(Milliseconds: Integer;
+      const Cancellation: IPrintAgentCancellation): Boolean;
+  end;
+
+constructor TBlockingAgentDelay.Create;
+begin
+  inherited Create;
+  Started := TEvent.Create(True, False, '');
+  ReleaseGate := TEvent.Create(True, False, '');
+end;
+
+destructor TBlockingAgentDelay.Destroy;
+begin
+  Started.Free;
+  ReleaseGate.Free;
+  inherited;
+end;
+
+function TBlockingAgentDelay.Wait(Milliseconds: Integer;
+  const Cancellation: IPrintAgentCancellation): Boolean;
+begin
+  Inc(WaitCount);
+  if (Cancellation <> nil) and Cancellation.IsRequested then Exit(False);
+  Started.SetEvent;
+  ReleaseGate.WaitFor(5000);
+  Result := False;
+end;
 
 procedure TPrintAgentRuntimeTests.Setup;
 begin
@@ -669,6 +707,54 @@ begin
   Assert.IsTrue(Cancellation.IsRequested);
   Assert.IsTrue(Cancellation.WaitCancelled(0));
   Assert.IsTrue(Cancellation.WaitCancelled(100));
+end;
+
+procedure TPrintAgentRuntimeTests.StopReturnsOnTimeoutAndJoinsAfterRelease;
+var
+  BlockingDelay: TBlockingAgentDelay;
+  DelayIntf: IPrintAgentDelay;
+begin
+  FConfig.ShutdownTimeoutMs := 50;
+  BlockingDelay := TBlockingAgentDelay.Create;
+  DelayIntf := BlockingDelay;
+  ResetRuntime(False, DelayIntf);
+  Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
+  FRuntime.StartBackground;
+  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000), 'Worker did not reach blocking delay.');
+  FRuntime.Stop;
+  Assert.IsTrue(FRuntime.ShutdownTimeout);
+  Assert.IsTrue(FHostLockImpl.LeaseHeld);
+  BlockingDelay.ReleaseGate.SetEvent;
+  FRuntime.Stop;
+  Assert.AreEqual(Ord(alsStopped), Ord(FRuntime.State));
+  Assert.IsFalse(FHostLockImpl.LeaseHeld);
+  Assert.IsTrue(FRuntime.ShutdownTimeout);
+  Assert.IsFalse(FRuntime.StatusSnapshot.CleanShutdown);
+  DelayIntf := nil;
+end;
+
+procedure TPrintAgentRuntimeTests.DestructorJoinsTimedOutWorkerAfterRelease;
+var
+  BlockingDelay: TBlockingAgentDelay;
+  DelayIntf: IPrintAgentDelay;
+begin
+  FConfig.ShutdownTimeoutMs := 50;
+  BlockingDelay := TBlockingAgentDelay.Create;
+  DelayIntf := BlockingDelay;
+  ResetRuntime(False, DelayIntf);
+  Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
+  FRuntime.StartBackground;
+  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000), 'Worker did not reach blocking delay.');
+  FRuntime.Stop;
+  Assert.IsTrue(FRuntime.ShutdownTimeout);
+  Assert.IsTrue(FHostLockImpl.LeaseHeld);
+  BlockingDelay.ReleaseGate.SetEvent;
+  FRuntime.Free;
+  FRuntime := nil;
+  Assert.IsFalse(FHostLockImpl.LeaseHeld);
+  Assert.IsTrue(HasDiagnosticCode('SHUTDOWN_TIMEOUT'));
+  Assert.IsTrue(HasDiagnosticCode('STOPPED'));
+  DelayIntf := nil;
 end;
 
 procedure TPrintAgentRuntimeTests.EventDelayCancelsWithoutSleepLoop;

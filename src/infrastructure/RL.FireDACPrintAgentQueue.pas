@@ -789,11 +789,11 @@ begin
       Query := TFDQuery.Create(nil);
       try
         Query.Connection := FConnection;
-        Query.SQL.Text := 'select * from RL_PRINT_RECOVERY_LIST(:P_GENERATION,:P_EPOCH,:P_AFTER,:P_MAX)';
+        Query.SQL.Text := 'select * from RL_PRINT_RECOVERY_LIST(:P_GENERATION,:P_EPOCH,:P_AFTER_ATTEMPT,:P_MAX_ROWS)';
         Query.ParamByName('P_GENERATION').AsLargeInt := Generation;
         Query.ParamByName('P_EPOCH').AsString := FEpoch;
-        Query.ParamByName('P_AFTER').AsLargeInt := 0;
-        Query.ParamByName('P_MAX').AsInteger := 100;
+        Query.ParamByName('P_AFTER_ATTEMPT').AsLargeInt := 0;
+        Query.ParamByName('P_MAX_ROWS').AsInteger := 100;
         Query.Open;
         while not Query.Eof do
         begin

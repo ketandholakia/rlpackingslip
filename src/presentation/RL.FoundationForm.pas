@@ -16,6 +16,7 @@ type
     FTimer: TTimer;
     FCheck: IDatabaseStartupStatus;
     procedure RefreshDatabaseStatus(Sender: TObject);
+    procedure CloseQueryHandler(Sender: TObject; var CanClose: Boolean);
   public
     constructor Create(AOwner: TComponent); override;
     procedure ShowDatabaseStatus(Status: TDatabaseStartupStatus);
@@ -43,6 +44,7 @@ begin
   FTimer.Enabled := False;
   FTimer.Interval := 250;
   FTimer.OnTimer := RefreshDatabaseStatus;
+  OnCloseQuery := CloseQueryHandler;
 end;
 
 procedure TFoundationForm.ShowDatabaseStatus(Status: TDatabaseStartupStatus);
@@ -60,6 +62,14 @@ begin
   FCheck := Check;
   ShowDatabaseStatus(dsChecking);
   FTimer.Enabled := True;
+end;
+
+procedure TFoundationForm.CloseQueryHandler(Sender: TObject; var CanClose: Boolean);
+begin
+  CanClose := (FCheck = nil) or (FCheck.Status <> dsChecking);
+  if not CanClose then
+    FStatusLabel.Caption :=
+      'Database verification is still running; the window will close when it settles safely.';
 end;
 
 procedure TFoundationForm.RefreshDatabaseStatus(Sender: TObject);

@@ -181,3 +181,26 @@ outcomes (+9 separate P05-B/P05-D regressions)** passed isolated Firebird
 qualification remain deferred; production printing is disabled. See
 `docs/evidence/P05F-R2-migration-015.md` and
 `P05F-R2-native-qualification.md`.
+
+
+## P05F-R3 source-audit note (2026-12-22)
+
+P05-F-R3 performed consolidated source hardening only and added no migration.
+Migrations 001-015 remain byte-identical to `database/baseline-p05f-r2.json`;
+migration 015 SHA-256 remains
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+FireDAC caller mappings now match the existing 013/006/008 procedure parameter
+names and Print Center/Print Request sessions hold read-only flags for read
+operations. Production policy remains disabled; no database or physical print
+operation was performed. See `docs/evidence/P05F-R3-exit-review.md`.
+
+## P05F-R3B stabilization note (2026-12-22)
+
+R3B did not add or modify any migration. Migrations 001-015 remain
+byte-identical to `database/baseline-p05f-r2.json`; migration 015 SHA-256 is
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+R3B reviewed all production FireDAC procedure mappings against 001-015 (44
+mapped procedures in `docs/evidence/P05F-R3B-firedac-contract-matrix.md`), with
+no additional static parameter mismatch confirmed. Database/printer/FireDAC
+runtime operations were not executed; production remains disabled. See
+`docs/evidence/P05F-R3B-exit-review.md`.

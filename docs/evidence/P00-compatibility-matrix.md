@@ -224,3 +224,36 @@ inventory **780 methods (723 unit/57 integration), zero executed**; Delphi/VCL/
 FireDAC runtime, visual/DPI/theme, LAN and physical printer qualification
 remain deferred; production remains disabled. Details:
 `P05F-R2-exit-review.md`, `P05F-R2-native-qualification.md`.
+
+
+## P05-F-R3 consolidated source audit remediation (2026-12-22)
+
+No schema migration was added; migrations 001-015 remain byte-identical to
+`database/baseline-p05f-r2.json` and migration 015 retains SHA-256
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+Source hardening fixes async Print Center worker start, bounded agent shutdown
+without unsafe post-timeout joins/frees, prepared-submission binding/queue/policy
+revalidation and invalidation, queue refresh authorization/token invalidation,
+exact FireDAC procedure parameter names and read-only reader/request sessions,
+and worker waits before form/Startup teardown. Authored Delphi inventory is
+**788 methods (731 unit/57 integration), zero executed** (780 preserved + 8 R3
+regression methods); Delphi/VCL/FireDAC runtime, visual/DPI/theme, LAN and
+physical printer qualification remain deferred; production remains disabled.
+Details: `P05F-R3-exit-review.md`.
+
+## P05-F-R3B final stabilization review (2026-12-22)
+
+No schema migration changed; migrations 001-015 remain byte-identical and
+migration 015 retains SHA-256
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+R3B completed consolidated worker-lifetime, agent timeout ownership, FireDAC
+contract, prepared-submission/authorization, negative-control and runtime
+handover review. Focused source corrections: authenticated database-check
+worker close guard in `RL.FoundationForm`; deterministic prepared-submission
+failure invalidation in `RL.PrintCenterController`; two additional regression
+methods (total **790 authored = 733 unit/57 integration, zero executed**;
+all 788 prior preserved). Isolated negative controls: 8/8 PASS; synthetic
+runtime-package checks: 8/8 OK; runtime package prepared but not executed.
+Delphi/VCL/FireDAC/LAN/physical qualification remains deferred; production
+remains disabled. See `P05F-R3B-exit-review.md` and
+`P05F-R3B-runtime-handover.md`.

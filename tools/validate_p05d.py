@@ -164,7 +164,7 @@ expected = {
     'RL.PrintAgentLifecycleTests.pas': ('TPrintAgentLifecycleTests', 14),
     'RL.PrintAgentQueueContractTests.pas': ('TPrintAgentQueueContractTests', 16),
     'RL.PrintAgentDiagnosticsStatusTests.pas': ('TPrintAgentDiagnosticsStatusTests', 14),
-    'RL.PrintAgentRuntimeTests.pas': ('TPrintAgentRuntimeTests', 33),
+    'RL.PrintAgentRuntimeTests.pas': ('TPrintAgentRuntimeTests', 35),
 }
 new_methods = 0
 for file, (fixture, count) in expected.items():
@@ -175,13 +175,13 @@ for file, (fixture, count) in expected.items():
         assert text.count(f'procedure {fixture}.{name};') == 1, (file, name)
     assert 'Sleep(' not in text, file
     new_methods += count
-assert new_methods == 92
+assert new_methods == 94
 dpr_tests = read('tests/unit/RadheFoundationTests.dpr')
 for file in expected:
     assert file in dpr_tests, file
 for fixture, _ in expected.values():
     assert f'RegisterTestFixture({fixture})' in dpr_tests, fixture
-assert 'Results.PassCount <> 723' in dpr_tests
+assert 'Results.PassCount <> 733' in dpr_tests
 for name in ('RL.AgentTestDoubles in', 'RL.PrintAgentRuntime in',
              'RL.PrintAgentQueueContract in'):
     assert name in dpr_tests, name
@@ -191,7 +191,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (723, 57, 780), (unit, integration, total)
+assert (unit, integration, total) == (733, 57, 790), (unit, integration, total)
 # All test DPR source references resolve.
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))

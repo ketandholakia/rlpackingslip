@@ -95,3 +95,35 @@ integration), zero executed**, preserving 732 prior methods. Isolated Firebird
 Production policy remains disabled; authoritative submission procedures are
 unchanged; Delphi/VCL/FireDAC runtime, LAN, physical printing, P05-G and P06
 remain deferred. See [P05F-R2 exit review](P05F-R2-exit-review.md).
+
+
+## P05-F-R3 consolidated source audit remediation (2026-12-22)
+
+P05-F-R3 is a source-only hardening pass over P05-F/R1/R2 with no new business
+features or migrations. It fixes Print Center async worker startup, bounded
+agent shutdown timeout handling and thread-safe diagnostics, prepared
+replacement binding/queue-hold/authorization checks, queue controller refresh
+authorization and token invalidation, FireDAC parameter-name and read-only
+session mappings, and worker joins before VCL/startup teardown. **8 new authored
+unit methods** raise inventory to **788 authored (731 unit/57 integration), zero
+executed**, preserving all 780 prior methods. No Delphi compiler/DUnitX/runtime,
+LAN, printer or production activation occurred; production policy remains
+disabled. See [P05F-R3 exit review](P05F-R3-exit-review.md).
+
+## P05-F-R3B final stabilization review and runtime handover (2026-12-22)
+
+R3B preserved all R3 work and migrations 001-015, audited every production
+worker/WaitFor path, verified agent timeout ownership, compiled a complete
+FireDAC contract matrix across 44 mapped procedures, reviewed prepared-request
+authorization/idempotency failure paths, added FoundationForm close-query
+protection plus deterministic prepared-handle invalidation, and added two
+regression methods (**790 authored = 733 unit/57 integration, zero executed**).
+Eight isolated validator negative controls and eight synthetic runtime-package
+orchestration checks passed without compiler/database/printer execution.
+`tools/qualify_p05f_r3b_runtime.py` and
+[P05F-R3B runtime handover](P05F-R3B-runtime-handover.md) prepare explicit
+verified-BDS Win64 clean builds for all 10 DPR targets, unit/integration
+runners, logic checks, disposable scenario safeguards, VCL checklist and
+cleanup. Delphi/VCL/FireDAC/LAN/physical qualification remains deferred by
+authorization; production remains disabled. See
+[P05F-R3B exit review](P05F-R3B-exit-review.md).

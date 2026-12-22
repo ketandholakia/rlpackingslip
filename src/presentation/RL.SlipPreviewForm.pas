@@ -133,7 +133,11 @@ end;
 destructor TSlipPreviewForm.Destroy;
 begin
   if FTimer <> nil then FTimer.Enabled := False;
-  FWorker.Free;
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   inherited;
 end;
 

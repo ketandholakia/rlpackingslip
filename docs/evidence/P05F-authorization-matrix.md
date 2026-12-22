@@ -60,3 +60,36 @@ and revoked binding rejected by both discovery and existing enqueue validation.
 Native authenticated qualification verified operator/supervisor allowed,
 agent/admin/ordinary no permission, disabled actor denied, invalid input
 rejected, direct table access denied and no secret/epoch/binding-hash exposure.
+
+
+## P05-F-R3 authorization enforcement update (2026-12-22)
+
+- Queue refresh/list/detail controller entry points now require
+  `CanSearch` or `CanPreview` before invoking the protected reader; unsupported
+  roles (including `RL_ADMIN`) return `pqoPermissionDenied` with zero reader
+  calls.
+- Queue authorization changes increment the request generation and clear cached
+  page/detail state, so in-flight results are rejected as stale.
+- Controller authorization changes cancel in-flight request tokens and
+  invalidate any locally prepared replacement; binding selection changes are
+  rejected while a prepared request exists; failed binding revalidation during
+  final submission clears the prepared handle and forces recovery readback.
+- FireDAC Print Center readers open a verified read-only transport/transaction;
+  Print Request sessions set `ReadOnly` for read-only operations. No production
+  enablement or physical printing authority was added.
+
+## P05-F-R3B prepared-submission and worker-close authorization update (2026-12-22)
+
+- `SubmitPrepared` now invalidates its local prepared handle and enters
+  recovery-required for deterministic gate/binding/authorization/validation
+  failures (including superseded dispatch, cancellation, duplicate-original,
+  fingerprint conflict and permission denial), while preserving durable pending
+  evidence for readback; only pre-submit database-unavailable/queue-hold
+  outcomes may retry the same prepared token.
+- Authorization changes still cancel tokens and invalidate prepared handles;
+  binding changes while prepared are rejected; recovery allowlist and
+  controller/queue role boundaries are unchanged and re-verified by R3B
+  validators/negative controls.
+- `TFoundationForm` refuses interactive close while the database-check worker
+  is `dsChecking`; no worker can access destroyed form state. Production
+  policy remains disabled and no physical/print authority was added.

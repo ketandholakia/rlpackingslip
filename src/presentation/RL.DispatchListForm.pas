@@ -206,7 +206,11 @@ end;
 destructor TDispatchListForm.Destroy;
 begin
   if FTimer <> nil then FTimer.Enabled := False;
-  FreeAndNil(FWorker);
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   FComplete := nil;
   if FList <> nil then FList.OnSelectItem := nil;
   inherited;

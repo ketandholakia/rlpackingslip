@@ -82,6 +82,7 @@ uses
   RL.PrintCenterQueueReaderTests in 'RL.PrintCenterQueueReaderTests.pas',
   RL.PrintCenterSearchProductTests in 'RL.PrintCenterSearchProductTests.pas',
   RL.PrintCenterBindingTests in 'RL.PrintCenterBindingTests.pas',
+  RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas',
   RL.PrintOperationalStatusTests in 'RL.PrintOperationalStatusTests.pas',
   RL.PrintStatusControllerTests in 'RL.PrintStatusControllerTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
@@ -161,6 +162,7 @@ begin
     TDUnitX.RegisterTestFixture(TPrintCenterQueueReaderTests);
     TDUnitX.RegisterTestFixture(TPrintCenterSearchProductTests);
     TDUnitX.RegisterTestFixture(TPrintCenterBindingTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterRemediationTests);
     TDUnitX.RegisterTestFixture(TPrintOperationalStatusTests);
     TDUnitX.RegisterTestFixture(TPrintStatusControllerTests);
     Runner := TDUnitX.CreateRunner;
@@ -169,7 +171,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 723) then
+    if not Results.AllPassed or (Results.PassCount <> 733) then
       ExitCode := 1;
   except
     on E: Exception do

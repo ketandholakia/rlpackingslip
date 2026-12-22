@@ -155,12 +155,21 @@ destructor TPrintAgentRuntime.Destroy;
 begin
   try
     Stop;
-  finally
-    FProcessor.Free;
-    FLifecycle.Free;
-    FStatus.Free;
-    inherited;
+  except
+    // Destructor cleanup must not surface a shutdown reporting error.
   end;
+  if FThread <> nil then
+  begin
+    // A bounded shutdown timed out while the worker still owns runtime state.
+    // Do not free memory or OS handles that the worker may still access; the
+    // process reclaims them and a later explicit Stop can still join if the
+    // worker eventually settles. Never forcibly terminate the worker here.
+    Exit;
+  end;
+  FProcessor.Free;
+  FLifecycle.Free;
+  FStatus.Free;
+  inherited;
 end;
 
 procedure TPrintAgentRuntime.SetState(ToState: TAgentLifecycleState);
@@ -584,7 +593,7 @@ var
 begin
   Result := Default(TAgentIterationResult);
   Result.State := FLifecycle.State;
-  if FStopping or not FStarted then
+  if FStopping or not FStarted or FCancellation.IsRequested then
   begin
     Result.Outcome := aioStopped;
     Exit;
@@ -726,7 +735,7 @@ end;
 
 procedure TPrintAgentRuntime.StartBackground;
 begin
-  if FThread <> nil then Exit;
+  if FStopping or (FThread <> nil) then Exit;
   if not (FLifecycle.State in [alsReady, alsPolling, alsPaused]) then Exit;
   if FWorkerDone = nil then
     FWorkerDone := TEvent.Create(True, False, '');
@@ -745,24 +754,31 @@ var
   WasStarted: Boolean;
   Waited: TWaitResult;
 begin
-  if FStopping then Exit;
+  if FStopping and (FThread = nil) then Exit;
   WasStarted := FStarted;
   FStopping := True;
   FCancellation.Request;
-  FShutdownTimeout := False;
   if FThread <> nil then
   begin
-    if FWorkerDone <> nil then
+    if FWorkerDone = nil then
     begin
-      Waited := FWorkerDone.WaitFor(FConfiguration.ShutdownTimeoutMs);
-      if Waited <> wrSignaled then
-      begin
-        FShutdownTimeout := True;
-        Publish(adkShutdown, 'SHUTDOWN_TIMEOUT',
-          'The worker did not settle within the approved shutdown window; it was not forcibly terminated.');
-      end;
+      FShutdownTimeout := True;
+      Publish(adkShutdown, 'SHUTDOWN_TIMEOUT',
+        'The worker completion signal is unavailable; shutdown was not forced.');
+      Exit;
     end;
-    // Let an active backend call settle; never terminate the worker during I/O.
+    Waited := FWorkerDone.WaitFor(FConfiguration.ShutdownTimeoutMs);
+    if Waited <> wrSignaled then
+    begin
+      FShutdownTimeout := True;
+      Publish(adkShutdown, 'SHUTDOWN_TIMEOUT',
+        'The worker did not settle within the approved shutdown window; it was not forcibly terminated.');
+      // Return within the approved window. Keep thread and runtime resources
+      // owned so the worker can settle safely; a later Stop may join it.
+      Exit;
+    end;
+    // The completion event is set in RunLoop's finally block immediately
+    // before the thread exits, so this join is no longer an unbounded wait.
     FThread.WaitFor;
     FThread.Free;
     FThread := nil;

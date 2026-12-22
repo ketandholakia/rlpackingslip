@@ -47,3 +47,34 @@ activation occurred.
   Windows backend/spooler/USB/physical output, P05-G and P06. Process-only
   stock/backend/printer qualification remains unavailable/unknown and
   production policy remains disabled; no runtime or hardware PASS is claimed.
+
+
+## P05-F-R3 update (2026-12-22)
+
+- No migration or production authorization change; migrations 001-015 remain
+  byte-identical and production policy remains disabled.
+- Delphi authored inventory is now **788 methods (731 unit + 57 integration),
+  zero executed**; all prior 780 preserved plus 8 R3 source-hardening
+  regressions (7 Print Center remediation, 1 agent shutdown timeout/retry).
+- **Still deferred:** Delphi 12 Win64 Debug/Release compile, DUnitX execution,
+  FireDAC parameter/read-only/runtime adapter validation, VCL async/status/
+  visual/DPI/theme/keyboard accessibility, worker/timer runtime, real LAN/
+  restore, TSC TTP-384MT Windows backend/spooler/USB/physical output, P05-G and
+  P06. No runtime or hardware PASS is claimed.
+
+## P05-F-R3B update (2026-12-22)
+
+- Authored inventory is **790 methods (733 unit + 57 integration), zero
+  executed**; all 788 prior methods preserved plus 2 R3B regressions.
+- `tools/qualify_p05f_r3b_runtime.py` prepared explicit verified Delphi 12
+  Win64 clean Debug/Release builds for all 10 DPR targets, per-project logs,
+  compiler warning/error inventory, unit/integration exact-case NUnit checks,
+  disposable scenario/client safeguards, VCL smoke checklist and safe cleanup;
+  `tools/test_qualify_p05f_r3b_runtime.py` 8 synthetic Python checks OK.
+- **Still deferred by authorization:** Delphi compiler/build, DUnitX execution,
+  actual x64 `fbclient.dll` loaded-module telemetry, FireDAC/null/BLOB/UTF8/
+  timestamp/error/read-only runtime behavior, live migration 001-015 through
+  Delphi, VCL visual/DPI/theme/accessibility/worker-close scenarios, real LAN/
+  restore rehearsal, TSC TTP-384MT Windows backend/spooler/USB/physical output,
+  P05-G hardware and P06 import. Production policy remains disabled; no
+  physical/runtime PASS is claimed.

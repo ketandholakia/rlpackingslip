@@ -73,3 +73,51 @@ in their registers; this register focuses on Print Center UI/controller risks.
 - Backend, measured stock and physical printer qualification remain
   process-only/unpersisted and are reported unavailable/unknown; production
   printing remains disabled until separately approved qualification.
+
+
+## P05-F-R3 consolidated source-audit risk update (2026-12-22)
+
+- **F-RISK-19 async UI worker not started:** `TPrintCenterForm.RunAsync` now
+  starts the background worker with failure cleanup and disables status
+  buttons before configuration; Print Center async operations no longer remain
+  silently pending.
+- **F-RISK-20 agent shutdown deadlock/use-after-free:** timeout returns without
+  unbounded joins or forced termination, retains worker-owned resources for a
+  later safe join, destructor avoids freeing runtime state while the worker
+  exists, and diagnostics ring buffer is lock-protected.
+- **F-RISK-21 prepared/stale authorization bypass:** prepared submission
+  revalidates binding, production gate, dispatch binding match and queue hold;
+  authorization/binding changes invalidate request tokens and prepared handles;
+  idempotent replay clears prepared state; queue refresh enforces role checks.
+- **F-RISK-22 FireDAC mapping/read-only drift:** exact 013/006/008 procedure
+  parameter names and read-only reader/request transaction flags are restored;
+  existing worker waits occur before VCL/startup teardown.
+- These are static source remediations only; Delphi/VCL/FireDAC runtime,
+  visual/DPI/theme, heartbeat/runtime, LAN and physical printer qualification
+  remain deferred and are not claimed as PASS.
+
+## P05-F-R3B stabilization risk update (2026-12-22)
+
+- **R3B-01 Foundation worker close race (confirmed, corrected):**
+  `TFoundationForm` now blocks close while `FCheck.Status = dsChecking`,
+  preventing `RunFoundation` WaitFor after interactive form destruction; worker
+  remains bounded by profile connect/command timeouts. Runtime close-during-
+  unresponsive-database acceptance remains deferred.
+- **R3B-02 stale prepared handle after deterministic rejection (confirmed,
+  corrected):** controller invalidates prepared state for gate/binding/
+  authorization/validation/service failures other than pre-submit DB-outage/
+  queue-hold; regression added. Durable recovery journal remains fail-closed.
+- **R3B-03 validator negative-control evidence gap (confirmed, corrected):**
+  8 isolated controls now prove checksum/fixture/reference/mapping/mock/
+  policy-bypass/inventory/broken-link rejection with baseline acceptance.
+- **R3B-04 runtime handover gap (confirmed, prepared):** explicit-BDS all-10
+  DPR clean build/test/integration package, warning/error inventory, synthetic
+  orchestration tests, scenario credentials/x64 client safeguards, VCL smoke
+  checklist and safe cleanup prepared; no runtime execution or PASS claimed.
+- **R3B-05 agent timeout/destruction regression gap (confirmed, corrected):**
+  added destructor-after-timeout release/join regression; startup recovery and
+  unknown non-replay coverage preserved.
+- **R3B-06 FireDAC contract matrix absence (documented):** 44 mapped procedures
+  reviewed against migrations 001-015; no additional static mismatch confirmed.
+  FireDAC runtime parameter/null/BLOB/UTF-8/transaction behavior remains open.
+- Production printing/physical hardware/LAN/restore remain deferred/disabled.

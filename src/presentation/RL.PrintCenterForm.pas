@@ -787,6 +787,8 @@ procedure TPrintCenterForm.Configure(const Controller: TPrintCenterController;
 begin
   FController := Controller;
   FQueueController := QueueController;
+  if (FStatusController <> nil) and (FStatusController <> StatusController) then
+    FStatusController.Free;
   FStatusController := StatusController;
   if FController <> nil then
   begin
@@ -895,9 +897,18 @@ begin
         on E: Exception do FailureText := E.Message;
       end;
     end);
-  FWorker.FreeOnTerminate := False;
-  FTimer.Enabled := True;
-  UpdateControls;
+  try
+    FWorker.FreeOnTerminate := False;
+    FTimer.Enabled := True;
+    UpdateControls;
+    FWorker.Start;
+  except
+    FTimer.Enabled := False;
+    FreeAndNil(FWorker);
+    FComplete := nil;
+    ShowStatus('The background operation could not be started.');
+    UpdateControls;
+  end;
 end;
 
 procedure TPrintCenterForm.CheckWorker(Sender: TObject);
@@ -943,6 +954,8 @@ begin
   if FController = nil then
   begin
     if RefreshButton <> nil then RefreshButton.Enabled := False;
+    if StatusRefreshButton <> nil then StatusRefreshButton.Enabled := False;
+    if StatusDetailsButton <> nil then StatusDetailsButton.Enabled := False;
     Exit;
   end;
   CanAct := (FWorker = nil) and FAuth.CanPrepare;

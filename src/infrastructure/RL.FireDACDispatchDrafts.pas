@@ -732,10 +732,10 @@ begin
         Stage := TFDQuery.Create(nil);
         Query.Connection := Connection;
         Query.FetchOptions.Mode := fmOnDemand;
-        Query.SQL.Text := 'select * from RL_ISSUE_CANDIDATES(:UUID,:REV,:CONTEXT_ID)';
-        Query.ParamByName('UUID').AsString := DatabaseUUID(Prepared.DraftID);
-        Query.ParamByName('REV').AsInteger := Prepared.DraftRevision;
-        Query.ParamByName('CONTEXT_ID').AsLargeInt := Prepared.ApprovedContextID;
+        Query.SQL.Text := 'select * from RL_ISSUE_CANDIDATES(:P_DRAFT_UUID,:P_REVISION,:P_CONTEXT_ID)';
+        Query.ParamByName('P_DRAFT_UUID').AsString := DatabaseUUID(Prepared.DraftID);
+        Query.ParamByName('P_REVISION').AsInteger := Prepared.DraftRevision;
+        Query.ParamByName('P_CONTEXT_ID').AsLargeInt := Prepared.ApprovedContextID;
         Stage.Connection := Connection;
         Stage.SQL.Text := 'insert into RL_STAGE_ISSUE_PROOF (BOX_ID,FIELDS_HASH,PROOF_BYTES) values (:ID,:HASH,:PROOF)';
         Query.Open;
@@ -808,8 +808,8 @@ begin
       Query := TFDQuery.Create(nil);
       try
         Query.Connection := Connection;
-        Query.SQL.Text := 'select * from RL_LIST_ISSUED_SLIP_ITEMS(:UUID)';
-        Query.ParamByName('UUID').AsString := UUID;
+        Query.SQL.Text := 'select * from RL_LIST_ISSUED_SLIP_ITEMS(:P_UUID)';
+        Query.ParamByName('P_UUID').AsString := UUID;
         Query.Open;
         while not Query.Eof do
         begin
@@ -846,10 +846,10 @@ begin
       Query := TFDQuery.Create(nil);
       try
         Query.Connection := Connection;
-        Query.SQL.Text := 'select * from RL_READ_ISSUED_SLIP(:UUID,:ITEM,:BOX)';
-        Query.ParamByName('UUID').AsString := UUID;
-        Query.ParamByName('ITEM').AsLargeInt := ItemID;
-        Query.ParamByName('BOX').AsInteger := BoxNumber;
+        Query.SQL.Text := 'select * from RL_READ_ISSUED_SLIP(:P_UUID,:P_ITEM_ID,:P_BOX_NO)';
+        Query.ParamByName('P_UUID').AsString := UUID;
+        Query.ParamByName('P_ITEM_ID').AsLargeInt := ItemID;
+        Query.ParamByName('P_BOX_NO').AsInteger := BoxNumber;
         Query.Open;
         if Query.Eof then
           raise EIssuedSlipMissingProof.Create('This box has no usable immutable issued proof.');

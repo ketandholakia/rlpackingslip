@@ -51,6 +51,7 @@ end;
 procedure TRequestSession.Run(const Work:TProc<TFDConnection>; WriteOperation:Boolean);
 begin
  PrintRequire(not FConnection.InTransaction,poTransactionConflict);
+ FConnection.TxOptions.ReadOnly:=not WriteOperation;
  FConnection.TxOptions.AutoCommit:=False; FConnection.TxOptions.AutoStart:=False;
  FConnection.TxOptions.AutoStop:=False; FConnection.TxOptions.EnableNested:=False;
  FConnection.TxOptions.Isolation:=xiReadCommitted; FConnection.StartTransaction;
