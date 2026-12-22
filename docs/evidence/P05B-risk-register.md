@@ -71,6 +71,16 @@ Additional risks: filesystem journal durability/ACL/concurrent-process qualifica
 
 # P05-B risk register
 
+## P05-E update (2026-12-22)
+
+P05-E source implements the Windows driver/GDI backend behind injectable Windows
+API ports with production activation disabled (`BackendUnavailable` nil backend
+and `QualificationRequired` unqualified gate), qualification-only fake API,
+109 new authored tests (589 total = 532 unit/57 integration, zero executed).
+Windows driver/DEVMODE/spooler/USB/physical printing, Delphi runtime and LAN/
+restore qualification remain deferred. See `P05E-risk-register.md` and
+`P05E-exit-review.md`.
+
 | ID | Risk / evidence | Required handling |
 |---|---|---|
 | B-DB-01 | Protected issued readers lack PRODUCT_ID; draft product reader refuses issued state | Blocking architecture gate. Review forward protected issued catalog; do not invent port/results, use names as IDs, or read base tables without grants. |

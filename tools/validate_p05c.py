@@ -119,7 +119,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(423,57,480),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(532,57,589),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',
@@ -127,7 +127,7 @@ for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRec
     assert unit_ref in dpr,unit_ref
 for fixture in ('TPrintBackendTests','TPrintRecoveryTests','TPrintBatchTests'):
     assert f'RegisterTestFixture({fixture})' in dpr,fixture
-assert 'Results.PassCount <> 423' in dpr
+assert 'Results.PassCount <> 532' in dpr
 for file in list((root/'tests').rglob('*.dpr')):
     text=read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'",text,re.I):

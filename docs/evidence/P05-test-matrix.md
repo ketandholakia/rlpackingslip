@@ -2,6 +2,19 @@
 
 All cases are planned and unexecuted. Use synthetic issue snapshots and isolated resources until separately approved. Keep actual LAN, Windows driver and physical outcomes as separate evidence.
 
+## P05-E Windows backend mapping (2026-12-22)
+
+P05-E adds **109 authored unit test methods** across profile (20), platform/
+capability/DEVMODE (17), geometry/ink mapping (18), submission/spool/cancellation
+(19) and Windows backend failure/cleanup/isolation (35), preserving prior 480 ->
+**589 authored (532 unit/57 integration), zero executed**. Qualification fake API
+and fixtures are test-only; production remains disabled. Source covers
+T05-U03/U04/U05 and T05-L02/H01/H02 preparation, but Delphi runtime, live spooler,
+TSC TTP-384MT measurement/physical proof remain unqualified. See
+[P05E test matrix](P05E-test-matrix.md),
+[hardware qualification plan](P05E-hardware-qualification-plan.md) and
+[P05E exit review](P05E-exit-review.md).
+
 ## P05-D-R1 remediation mapping (2026-12-21)
 
 P05-D-R1 adds forward migration 013 native qualification (fresh 001-013,

@@ -54,3 +54,15 @@ base-table grants or migration patch are introduced. Resolve by separately
 approved protected contract change plus runtime qualification. See
 [P05-D queue adapter mapping](P05D-queue-adapter-mapping.md) and
 [P05-D exit review](P05D-exit-review.md).
+
+## P05-E source update (2026-12-22)
+
+P05-E now supplies source-only Windows driver/GDI backend units behind injectable
+`IWindowsPrintApi`/`IWindowsPrintJobSession` ports and a qualification-only fake
+API under `tests/qualification/`. `RadhePrintAgent.dpr --agent` still passes no
+backend and reports `BackendUnavailable`; the backend qualification gate defaults
+to `QualificationRequired` and performs no Windows API call. Production printing
+remains disabled pending operator review and separately approved Delphi/runtime
+and TSC TTP-384MT/USB/stock/physical qualification. See
+[P05E architecture](P05E-windows-backend-architecture.md) and
+[P05E exit review](P05E-exit-review.md).

@@ -12,6 +12,18 @@ All work below is proposed. The implementation gate requires separate operator a
 
 Use Delphi 12 Athens Win64, VCL, FireDAC, the already accepted isolated official x64 client, Windows GDI/spool APIs, native Windows task/credential facilities and DUnitX. No new third-party dependency or service is proposed for the primary path.
 
+**P05-E source status (2026-12-22):** Windows driver/GDI printer backend source
+is authored behind injectable Windows API ports: profile/qualification model,
+queue/port/driver/capability discovery, private per-job DEVMODE validation,
+physical geometry/ink clip planning, explicit document state machine, failure
+classification, read-only spool observation, best-effort verified cancellation
+and exception-safe resource ownership. A qualification-only fake API and 109
+new authored tests bring inventory to **589 (532 unit/57 integration), zero
+executed**; production remains `BackendUnavailable`/`QualificationRequired`
+with no automatic activation, real printer/spooler calls, physical print or
+service registration. TSPL, VCL Print Center and hardware/runtime qualification
+remain deferred. See `P05E-exit-review.md`.
+
 **P05-D-R1 source status (2026-12-21):** forward migration 013 implements
 protected agent queue identity/read/state/recovery contract; FireDAC adapter
 completion and startup recovery integration authored and isolated native

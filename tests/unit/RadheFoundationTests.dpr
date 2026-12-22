@@ -48,6 +48,21 @@ uses
   RL.PrintAgentQueueContract in '..\..\src\application\RL.PrintAgentQueueContract.pas',
   RL.PrintAgentRuntime in '..\..\src\application\RL.PrintAgentRuntime.pas',
   RL.PrintAgentStatus in '..\..\src\application\RL.PrintAgentStatus.pas',
+  RL.PrinterProfile in '..\..\src\application\RL.PrinterProfile.pas',
+  RL.PrinterPlatform in '..\..\src\application\RL.PrinterPlatform.pas',
+  RL.PrinterFailure in '..\..\src\application\RL.PrinterFailure.pas',
+  RL.PrinterGeometry in '..\..\src\application\RL.PrinterGeometry.pas',
+  RL.PrinterSubmission in '..\..\src\application\RL.PrinterSubmission.pas',
+  RL.PrinterSpool in '..\..\src\application\RL.PrinterSpool.pas',
+  RL.WindowsPrintBackend in '..\..\src\infrastructure\RL.WindowsPrintBackend.pas',
+  RL.WindowsPrintApi in '..\..\src\infrastructure\RL.WindowsPrintApi.pas',
+  RL.FakeWindowsPrintApi in '..\qualification\RL.FakeWindowsPrintApi.pas',
+  RL.WindowsPrinterTestFixtures in '..\qualification\RL.WindowsPrinterTestFixtures.pas',
+  RL.PrinterProfileTests in 'RL.PrinterProfileTests.pas',
+  RL.PrinterPlatformTests in 'RL.PrinterPlatformTests.pas',
+  RL.PrinterGeometryTests in 'RL.PrinterGeometryTests.pas',
+  RL.PrinterSpoolTests in 'RL.PrinterSpoolTests.pas',
+  RL.WindowsPrintBackendTests in 'RL.WindowsPrintBackendTests.pas',
   RL.Masters in '..\..\src\application\RL.Masters.pas',
   RL.PackingPlanner in '..\..\src\application\RL.PackingPlanner.pas',
   RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
@@ -120,13 +135,18 @@ begin
     TDUnitX.RegisterTestFixture(TPrintAgentRuntimeTests);
     TDUnitX.RegisterTestFixture(TPrintAgentV2ContractTests);
     TDUnitX.RegisterTestFixture(TPrintAgentStartupV2Tests);
+    TDUnitX.RegisterTestFixture(TPrinterProfileTests);
+    TDUnitX.RegisterTestFixture(TPrinterPlatformTests);
+    TDUnitX.RegisterTestFixture(TPrinterGeometryTests);
+    TDUnitX.RegisterTestFixture(TPrinterSpoolTests);
+    TDUnitX.RegisterTestFixture(TWindowsPrintBackendTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 423) then
+    if not Results.AllPassed or (Results.PassCount <> 532) then
       ExitCode := 1;
   except
     on E: Exception do

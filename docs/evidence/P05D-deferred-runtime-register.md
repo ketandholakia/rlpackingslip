@@ -1,5 +1,17 @@
 # P05-D deferred runtime qualification register
 
+## P05-E update (2026-12-22)
+
+P05-E Windows printer backend source is complete but unqualified. Production
+submission remains disabled (`BackendUnavailable` with nil backend; unqualified
+backend gate reports `QualificationRequired`). Current authored inventory is
+**589 Delphi methods (532 unit/57 integration), zero executed**, including 109
+new P05-E methods preserving prior 480. Real Windows enumeration/OpenPrinter/DC/
+DEVMODE/GDI/spool/cancel behavior, TSC TTP-384MT model/300 DPI/stock/driver,
+physical fiducials/labels, LAN/restore, VCL Print Center and TSPL remain
+deferred. See `P05E-deferred-runtime-register.md` and
+`P05E-hardware-qualification-plan.md`.
+
 ## P05-D-R1 update (2026-12-21)
 
 - Protected agent queue identity/state/recovery contract gap: **REMEDIATED in

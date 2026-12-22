@@ -1,5 +1,17 @@
 # P05-D risk register
 
+## P05-E update (2026-12-22)
+
+P05-E adds the source-only Windows driver/GDI backend behind injectable
+`IWindowsPrintApi`/`IWindowsPrintJobSession` ports, with a qualification-only
+fake API under `tests/qualification/`. Production `RadhePrintAgent.dpr` still
+passes nil backend and reports `BackendUnavailable`; unqualified backend
+construction defaults to `QualificationRequired` with no Windows API calls.
+Production printing remains disabled; 109 new authored tests (589 total =
+532 unit/57 integration) remain unexecuted. See
+`P05E-risk-register.md`, `P05E-deferred-runtime-register.md` and
+`P05E-exit-review.md`; no hardware/runtime PASS is claimed.
+
 ## P05-D-R1 update (2026-12-21)
 
 | ID | Updated disposition | Required handling |

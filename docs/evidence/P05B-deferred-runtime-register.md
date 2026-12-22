@@ -1,3 +1,15 @@
+# P05-B deferred runtime register
+
+## P05-E update (2026-12-22)
+
+P05-E Windows printer backend source is complete and unexecuted: current authored
+inventory is **589 Delphi methods (532 unit/57 integration), zero executed**
+(109 new P05-E methods preserving prior 480), with production submission
+disabled. Actual Windows API/driver/DEVMODE/GDI/spooler/USB/printer behavior,
+TSC TTP-384MT 300 DPI/stock/physical proof, Delphi 12 runtime, LAN/restore and
+VCL Print Center remain deferred. See `P05E-deferred-runtime-register.md` and
+`P05E-hardware-qualification-plan.md`.
+
 # Current P05-D-R1 disposition - 2026-12-21
 
 Protected agent queue contract gap is remediated in source by forward migration

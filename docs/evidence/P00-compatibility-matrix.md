@@ -117,6 +117,23 @@ native contract verification executed 28 outcomes PASS on disposable 001-012
 (no migration changes). Real Windows driver/USB/spooler/LAN/physical and Delphi
 runtime qualification remain deferred. Details: P05C-exit-review.md.
 
+## P05-E Windows printer backend source
+
+P05-E adds source-only Windows driver/GDI backend units
+(`RL.PrinterProfile`, `RL.PrinterPlatform`, `RL.PrinterFailure`,
+`RL.PrinterGeometry`, `RL.PrinterSubmission`, `RL.PrinterSpool`,
+`RL.WindowsPrintBackend`, `RL.WindowsPrintApi`) reusing `IPrinterBackend` and
+immutable proof contracts. Queue/capability discovery, private per-job DEVMODE,
+one-for-one geometry/blank-margin clip, document boundary state machine,
+read-only spool observation and best-effort verified cancellation are authored;
+qualification-only fake API/unit tests add **109 methods = 589 total authored
+(532 unit/57 integration), zero executed**. Production remains disabled:
+`RadhePrintAgent.dpr` passes nil backend and reports `BackendUnavailable`;
+unqualified backend gate reports `QualificationRequired` and performs no real
+Windows API call. Actual TSC TTP-384MT model/300 DPI/stock/driver/USB queue,
+physical print, Delphi runtime, LAN/restore and TSPL remain deferred. Details:
+`P05E-exit-review.md` and `P05E-hardware-qualification-plan.md`.
+
 ## P05-D-R1 protected agent contract remediation
 
 Forward migration **013** (`database/013_protected_agent_queue_contract.sql`,
