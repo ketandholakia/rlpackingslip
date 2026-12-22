@@ -8,12 +8,15 @@ def digest(p):return hashlib.sha256((root/p).read_bytes()).hexdigest()
 
 # Migrations 001-012 preserved against the accepted R2 catalog; no P05-C migration.
 r2=json.loads(read('database/baseline-p05b-r2.json'))
-assert len(r2['migrations'])==12
+r1=json.loads(read('database/baseline-p05d-r1.json'))
+assert len(r2['migrations'])==12 and len(r1['migrations'])==13
+assert r1['migrations'][:12]==r2['migrations']
+assert digest(r1['migrations'][-1]['active_file'])==r1['migrations'][-1]['active_sha256']
 for n,row in enumerate(r2['migrations'],1):
     p=row['active_file']
     assert Path(p).name.startswith(f'{n:03}_')
     assert digest(p)==row['active_sha256'],p
-assert sorted(p.name for p in (root/'database').glob('0[0-9][0-9]_*.sql') if not p.name.startswith('000_'))==[Path(r['active_file']).name for r in r2['migrations']]
+assert sorted(p.name for p in (root/'database').glob('0[0-9][0-9]_*.sql') if not p.name.startswith('000_'))==[Path(r['active_file']).name for r in r1['migrations']]
 
 # Application contract units are hardware/FireDAC/VCL independent.
 backend=read('src/application/RL.PrintBackend.pas')
@@ -116,7 +119,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(299,57,356),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(423,57,480),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',
@@ -124,7 +127,7 @@ for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRec
     assert unit_ref in dpr,unit_ref
 for fixture in ('TPrintBackendTests','TPrintRecoveryTests','TPrintBatchTests'):
     assert f'RegisterTestFixture({fixture})' in dpr,fixture
-assert 'Results.PassCount <> 299' in dpr
+assert 'Results.PassCount <> 423' in dpr
 for file in list((root/'tests').rglob('*.dpr')):
     text=read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'",text,re.I):
@@ -164,5 +167,5 @@ for path in required:
     assert (root/path).is_file(),path
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
-print('PASS P05-C contract/isolation: migrations 001-012 unchanged; hardware-independent backend/clock/failure/barrier/recovery interfaces; 13 named failure points; mock backend/queue only in tests/qualification; 356 authored Delphi methods (279 preserved +77 P05-C; 299 unit/57 integration); required deliverables present.')
+print('PASS P05-C contract/isolation: migrations 001-012 unchanged (active 001-013 pinned); hardware-independent backend/clock/failure/barrier/recovery interfaces; 13 named failure points; mock backend/queue only in tests/qualification; 480 authored Delphi methods (448 preserved +32 P05-D-R1; 423 unit/57 integration); required deliverables present.')
 print('Source inspection only; no Delphi compilation, DUnitX or physical/runtime execution.')

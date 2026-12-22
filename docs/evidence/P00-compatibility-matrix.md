@@ -116,3 +116,38 @@ methods = 356 total (299 unit/57 integration), all unexecuted; optional isolated
 native contract verification executed 28 outcomes PASS on disposable 001-012
 (no migration changes). Real Windows driver/USB/spooler/LAN/physical and Delphi
 runtime qualification remain deferred. Details: P05C-exit-review.md.
+
+## P05-D-R1 protected agent contract remediation
+
+Forward migration **013** (`database/013_protected_agent_queue_contract.sql`,
+SHA-256 `4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039`)
+adds protected `RL_PRINT_CLAIM_V2`, `RL_PRINT_READ_V2`,
+`RL_PRINT_ATTEMPT_STATE` and bounded `RL_PRINT_RECOVERY_LIST`; migrations
+001-012 remain byte-identical. FireDAC adapter verifies 013 checksum/capability,
+maps the new procedures and fails closed on missing schema/capabilities/
+inconsistent responses. Isolated Firebird 5.0.4 native qualification: **76
+new013 outcomes + 9 separately counted P05-B-R2/P05-C regression outcomes PASS**,
+including fresh 001-013, genuine 012->013 upgrade/rollback/injected failure,
+authenticated grants/denials, complete identity/read, cross-agent isolation,
+recovery lists/pagination, supersession, cancellation/claim races and lost-ack
+no-replay. Delphi authored inventory **480 methods (423 unit/57 integration)**,
+zero executed; Delphi/FireDAC runtime, P05-E Windows backend, LAN and physical
+printing remain deferred; production submission disabled. Details:
+`P05D-R1-exit-review.md`, `P05D-R1-native-qualification.md`.
+
+Historical P05-D pre-remediation section preserved below:
+
+## P05-D background print agent (blocked contract gap)
+
+P05-D adds source-only explicit lifecycle, validated agent configuration, host
+lease ownership, FireDAC adapter mapping to real 009/012 procedures, cancellable
+single-iteration/background worker, heartbeat scheduling/ownership checks,
+startup inspection, graceful shutdown, diagnostics/status and qualification
+doubles. **BLOCKED:** 009/012 agent-role procedures do not expose
+JOB_ID/DISPATCH_ID/COPY_NUMBER/DISPATCH_REVISION, AttemptState-by-ID or stale
+in-flight inspection; the adapter reports missing capabilities and refuses Claim
+with `qekContractGap` before mutation. Production `--agent` has no Windows backend
+(P05-E) and reports explicit `BackendUnavailable`; no mock enters production.
+92 new unit methods = 448 authored total (391 unit/57 integration), all
+unexecuted; no new migration/native/physical execution. Details:
+`P05D-exit-review.md` and `P05D-queue-adapter-mapping.md`.

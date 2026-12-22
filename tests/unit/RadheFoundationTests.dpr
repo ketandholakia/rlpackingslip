@@ -22,9 +22,17 @@ uses
   RL.MockPrinterBackend in '..\qualification\RL.MockPrinterBackend.pas',
   RL.MockPrintQueue in '..\qualification\RL.MockPrintQueue.pas',
   RL.PrintTestFixtures in '..\qualification\RL.PrintTestFixtures.pas',
+  RL.AgentTestDoubles in '..\qualification\RL.AgentTestDoubles.pas',
   RL.PrintBackendTests in 'RL.PrintBackendTests.pas',
   RL.PrintRecoveryTests in 'RL.PrintRecoveryTests.pas',
   RL.PrintBatchTests in 'RL.PrintBatchTests.pas',
+  RL.PrintAgentConfigTests in 'RL.PrintAgentConfigTests.pas',
+  RL.PrintAgentLifecycleTests in 'RL.PrintAgentLifecycleTests.pas',
+  RL.PrintAgentQueueContractTests in 'RL.PrintAgentQueueContractTests.pas',
+  RL.PrintAgentDiagnosticsStatusTests in 'RL.PrintAgentDiagnosticsStatusTests.pas',
+  RL.PrintAgentRuntimeTests in 'RL.PrintAgentRuntimeTests.pas',
+  RL.PrintAgentV2ContractTests in 'RL.PrintAgentV2ContractTests.pas',
+  RL.PrintAgentStartupV2Tests in 'RL.PrintAgentStartupV2Tests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
@@ -33,6 +41,13 @@ uses
   RL.RecoveryEvidence in '..\..\src\application\RL.RecoveryEvidence.pas',
   RL.PackagedMigrationSql in '..\..\src\application\RL.PackagedMigrationSql.pas',
   RL.PrintAgent in '..\..\src\application\RL.PrintAgent.pas',
+  RL.PrintAgentConfig in '..\..\src\application\RL.PrintAgentConfig.pas',
+  RL.PrintAgentDiagnostics in '..\..\src\application\RL.PrintAgentDiagnostics.pas',
+  RL.PrintAgentLifecycle in '..\..\src\application\RL.PrintAgentLifecycle.pas',
+  RL.PrintAgentPorts in '..\..\src\application\RL.PrintAgentPorts.pas',
+  RL.PrintAgentQueueContract in '..\..\src\application\RL.PrintAgentQueueContract.pas',
+  RL.PrintAgentRuntime in '..\..\src\application\RL.PrintAgentRuntime.pas',
+  RL.PrintAgentStatus in '..\..\src\application\RL.PrintAgentStatus.pas',
   RL.Masters in '..\..\src\application\RL.Masters.pas',
   RL.PackingPlanner in '..\..\src\application\RL.PackingPlanner.pas',
   RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
@@ -98,13 +113,20 @@ begin
     TDUnitX.RegisterTestFixture(TPrintBackendTests);
     TDUnitX.RegisterTestFixture(TPrintRecoveryTests);
     TDUnitX.RegisterTestFixture(TPrintBatchTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentConfigTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentLifecycleTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentQueueContractTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentDiagnosticsStatusTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentRuntimeTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentV2ContractTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentStartupV2Tests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 299) then
+    if not Results.AllPassed or (Results.PassCount <> 423) then
       ExitCode := 1;
   except
     on E: Exception do

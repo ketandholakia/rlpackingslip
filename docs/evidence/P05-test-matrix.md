@@ -2,14 +2,44 @@
 
 All cases are planned and unexecuted. Use synthetic issue snapshots and isolated resources until separately approved. Keep actual LAN, Windows driver and physical outcomes as separate evidence.
 
-## P05-C implementation mapping (2026-12-21)
+## P05-D-R1 remediation mapping (2026-12-21)
+
+P05-D-R1 adds forward migration 013 native qualification (fresh 001-013,
+012->013 upgrade/rollback/injected-failure, authenticated grants, identity/read/
+state/recovery, cross-agent isolation, pagination, supersession, races and
+regression cases) and 32 new unit test-source methods (22 contract +10 startup
+runtime) preserving prior 448 -> **480 authored (423 unit/57 integration), zero
+executed**. Native outcome evidence is separate from Delphi mock/unit results;
+P05-E Windows backend/LAN/physical acceptance remain deferred. See
+[P05D-R1 test matrix/evidence](P05D-R1-exit-review.md) and
+[P05D-R1 native qualification](P05D-R1-native-qualification.md).
+
+Historical P05-D mapping preserved below:
+
+## P05-D implementation mapping (2026-12-21)
+
+P05-D adds source-only background agent lifecycle/configuration, host ownership,
+FireDAC adapter mapping, cancellable worker/heartbeat/startup/shutdown,
+diagnostics/status and deterministic qualification doubles/tests. 92 new unit
+methods = 448 authored total (391 unit/57 integration), all unexecuted; no new
+native script executed. Full queue processing is **BLOCKED** by protected
+009-012 agent identity/state/in-flight contract gaps and P05-E Windows backend
+absence; production path explicitly reports `BackendUnavailable`, adapter
+refuses Claim with `qekContractGap` before mutation. See
+[P05D test matrix](P05D-test-matrix.md),
+[queue adapter mapping](P05D-queue-adapter-mapping.md) and
+[P05D exit review](P05D-exit-review.md). T05-L01/L02, hardware H01/H02, VCL
+Print Center P05-E and actual Windows backend remain deferred/unauthorized.
+
+## Preserved P05-C implementation mapping (2026-12-21)
 
 P05-C implements the mock/failure/recovery test source for T05-U01..U05 and
 isolated native checks for relevant queue invariants; see
 [P05C test matrix](P05C-test-matrix.md) and
 [P05C implementation report](P05C-implementation-report.md). 77 new authored
-methods (356 total) remain unexecuted. T05-L01/L02, hardware H01/H02, VCL Print
-Center P05-E and P05-D Windows backend remain deferred/unauthorized.
+methods (356 total at that checkpoint) remain unexecuted. T05-L01/L02, hardware
+H01/H02, VCL Print Center P05-E and P05-D Windows backend remain
+deferred/unauthorized.
 
 | ID / requirements | Test class | Setup, action and expected evidence |
 |---|---|---|

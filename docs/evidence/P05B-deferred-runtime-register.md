@@ -1,4 +1,34 @@
-# Current P05-C disposition - 2026-12-21
+# Current P05-D-R1 disposition - 2026-12-21
+
+Protected agent queue contract gap is remediated in source by forward migration
+013 and isolated native qualification passed (76 new013 +9 separate regression
+outcomes, disposable Firebird 5.0.4, cleanup verified). Active migrations are
+001-013; 001-012 bytes preserved. Current Delphi inventory: **480 authored,
+zero executed** = prior 448 preserved +32 P05-D-R1 unit methods (423 unit/57
+integration). Remaining deferred: Delphi Win64 build/DUnitX/FireDAC adapter
+runtime, Windows mutex/worker/event behavior, P05-E Windows backend, LAN,
+restore rehearsal, VCL Print Center and approved physical printing. Production
+remains disabled. See [P05-D deferred register](P05D-deferred-runtime-register.md) and
+[P05D-R1 native qualification](P05D-R1-native-qualification.md).
+
+---
+
+# Historical P05-D disposition - 2026-12-21
+
+Current database contract: migrations 001-012 unchanged; P05-D adds no migration.
+P05-D source adds background agent lifecycle/worker/heartbeat/shutdown/status and
+a fail-closed FireDAC adapter mapped to real 009/012 procedures, but full queue
+processing is **BLOCKED** by missing protected agent identity/state/in-flight
+outputs; production `--agent` also reports `BackendUnavailable` because P05-E
+Windows backend does not exist. Current Delphi inventory: **448 authored, zero
+executed** = prior 356 preserved +92 P05-D unit methods (391 unit /57
+integration). Static checks only; no Delphi/FireDAC/native/physical execution.
+See [P05D deferred runtime register](P05D-deferred-runtime-register.md) and
+[exit review](P05D-exit-review.md).
+
+---
+
+# Preserved P05-C disposition - 2026-12-21
 
 Current database contract: migrations 001-012 unchanged; P05-C adds no migration.
 Isolated native P05-C contract verification: 28 PASS outcomes on disposable 001-012

@@ -4,6 +4,7 @@ interface
 
 uses
   System.SysUtils,
+  RL.PrintAgent,
   RL.SlipGeometry,
   RL.PrintBackend,
   RL.PrintFailureInjection;
@@ -23,10 +24,11 @@ type
     qekCancelled,
     qekSuperseded,
     qekDuplicateOriginal,
-    qekNotFound
+    qekNotFound,
+    qekContractGap
   );
 
-  EPrintQueueError = class(Exception)
+  EPrintQueueError = class(EPrintAgentError)
   private
     FKind: TQueueErrorKind;
   public
@@ -44,12 +46,13 @@ type
   );
 
   TQueueClaim = record
-    JobID, AttemptID, DispatchID, LabelID: Int64;
+    JobID, JobItemID, AttemptID, DispatchID, LabelID: Int64;
+    AgentID, AgentGeneration: Int64;
     CopyNumber: Integer;
     DispatchRevision: Integer;
     ProfileID: Int64;
     ProfileRevision: Integer;
-    Epoch, BindingHash, FenceToken, QueueName: string;
+    Epoch, BindingHash, FenceToken, QueueName, SubmissionState: string;
   end;
 
   TQueuedPrintMaterial = record
@@ -149,6 +152,7 @@ type
     BackendInvoked: Boolean;
     HasFailure: Boolean;
     FailurePoint: TPrintFailurePoint;
+    QueueErrorKind: TQueueErrorKind;
     ErrorText: string;
   end;
 
@@ -233,7 +237,8 @@ const
   Codes: array[TQueueErrorKind] of string = (
     'CONFLICT', 'PERMISSION_DENIED', 'HELD', 'INVALID_INPUT', 'NOT_ELIGIBLE',
     'COMMIT_UNKNOWN', 'UNAVAILABLE', 'STALE_FENCE', 'STALE_GENERATION',
-    'STALE_EPOCH', 'CANCELLED', 'SUPERSEDED', 'DUPLICATE_ORIGINAL', 'NOT_FOUND'
+    'STALE_EPOCH', 'CANCELLED', 'SUPERSEDED', 'DUPLICATE_ORIGINAL', 'NOT_FOUND',
+    'CONTRACT_GAP'
   );
 begin
   Result := Codes[Kind];
@@ -397,6 +402,7 @@ begin
     on E: EPrintQueueError do
     begin
       Result.Outcome := paoClaimRejected;
+      Result.QueueErrorKind := E.Kind;
       Result.ErrorText := E.Message;
       Exit;
     end;
@@ -417,6 +423,7 @@ begin
     on E: EPrintQueueError do
     begin
       Result.Outcome := paoClaimRejected;
+      Result.QueueErrorKind := E.Kind;
       Result.ErrorText := E.Message;
       Result.PersistedState := FQueue.AttemptState(AttemptID);
       Exit;

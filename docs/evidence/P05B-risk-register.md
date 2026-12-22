@@ -1,4 +1,44 @@
-# Current P05-C disposition - 2026-12-21
+# Current P05-D-R1 disposition - 2026-12-21
+
+**P05-D-R1 PROTECTED AGENT CONTRACT REMEDIATED - SOURCE READY FOR CHECKPOINT
+REVIEW - DELPHI RUNTIME QUALIFICATION DEFERRED.** Forward migration 013 adds
+protected agent claim-V2/read-V2/attempt-state/recovery-list contract and the
+FireDAC adapter completion + startup recovery integration are source-authored.
+Isolated native Firebird 5.0.4: **76 new013 +9 separate P05-B-R2/P05-C
+regression outcomes PASS, 0 failed/skipped**; 001-012 preserved; grants
+authenticated-denied as designed. Delphi inventory **480 authored (423 unit/57
+integration), zero executed** (32 new methods preserve 448). Production remains
+disabled (`BackendUnavailable` without P05-E Windows backend). See
+[P05-D risk register](P05D-risk-register.md),
+[migration 013](P05D-R1-migration-013.md),
+[security matrix](P05D-R1-security-grant-matrix.md) and
+[ADR-021](../../adr/ADR-021-protected-agent-queue-contract.md). Historical P05-D
+blocked under P05-D-R1 is superseded; prior P05-C/P05-B dispositions preserved
+below.
+
+---
+
+# Historical P05-D disposition - 2026-12-21
+
+**P05-D BLOCKED - protected agent queue identity/state contract gap.** P05-D
+adds source-only explicit lifecycle, validated configuration, host-lock ownership,
+FireDAC adapter mapping, cancellable worker/single-iteration sequence, heartbeat,
+startup inspection, graceful shutdown, diagnostics/status and 92 new unit tests
+(448 authored total; 0 executed). Existing 009/012 role-permitted procedures do
+not expose job/dispatch/copy/revision identity, attempt state by ID or stale
+in-flight inspection to `RL_AGENT`; the adapter reports missing capabilities and
+refuses `Claim` with `qekContractGap` before mutation. Production `--agent`
+passes nil backend and explicitly reports `BackendUnavailable`. No migration,
+mock in production, fabricated identity, automatic replay or physical output is
+claimed. See [P05D risk register](P05D-risk-register.md),
+[queue adapter mapping](P05D-queue-adapter-mapping.md),
+[ADR-020](../../adr/ADR-020-background-agent-lifecycle-and-queue-contract-gap.md)
+and [exit review](P05D-exit-review.md). Prior P05-C/P05-B risks remain
+historical; all runtime qualifications remain open.
+
+---
+
+# Preserved P05-C disposition - 2026-12-21
 
 P05-C adds hardware-neutral printer backend/clock/failure/barrier/recovery ports
 and test-only deterministic mock printer/queue infrastructure; no production

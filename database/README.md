@@ -116,6 +116,26 @@ CurrentMigrationManifest now requires migrations 001–010. The accepted R2B nin
 
 The current package catalog is baseline-p05b-r1.json, extending the preserved R3 ten-version prefix. 011_protected_issued_label_catalog.sql adds protected versioned issued identity, approval observation and requester receipt readers plus issued item/box guards. Exact SHA-256: f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f. Migrations 001-010 remain byte-identical. Apply 011 and ledger atomically after verified backup/copy rehearsal. Native fresh/upgrade/rollback/recovery and permissions passed; Delphi adapter through 011 remains deferred. See ../docs/evidence/P05B-R1-migration-011.md and P05B-R1-native-qualification.md.
 
-## P05B-R2 current extension through 012
+## P05D-R1 current extension through 013
+
+The current package catalog is `database/baseline-p05d-r1.json`, extending the
+preserved twelve-entry `baseline-p05b-r2.json` prefix. `013_protected_agent_queue_contract.sql`
+(SHA-256 `4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039`)
+adds protected `RL_PRINT_CLAIM_V2`, `RL_PRINT_READ_V2`,
+`RL_PRINT_ATTEMPT_STATE` and bounded `RL_PRINT_RECOVERY_LIST`, with procedure-
+scoped grants and agent-role execute grants only; migrations 001-012 are
+byte-identical and legacy signatures/grants remain compatible.
+`CurrentMigrationManifest` and `PackagedMigrationSource` now require/map
+version 13. Apply 013 with its bound ledger row in one ordinary transaction
+after verified backup and copy rehearsal; rollback/failure leaves ledger 12 and
+prior procedures. Fresh 001-013, genuine 012->013 upgrade/rollback/injected-
+failure, authenticated grants and 76 new013 +9 separate regression isolated
+native outcomes passed on Firebird 5.0.4. Delphi adapter through 013 and
+Windows/runtime/physical qualification remain deferred; production submission
+is disabled. See `docs/evidence/P05D-R1-migration-013.md`,
+`P05D-R1-native-qualification.md`, `P05D-R1-exit-review.md` and
+`adr/ADR-021-protected-agent-queue-contract.md`.
+
+## Historical P05B-R2 extension through 012
 
 The current package catalog is `database/baseline-p05b-r2.json`, extending the preserved eleven-entry `baseline-p05b-r1.json` prefix. `012_print_request_supersession_guard.sql` (SHA-256 `be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a`) replaces only `RL_PRINT_VALIDATE` to lock source and successor dispatch rows and reject enqueue/claim/ARM after committed successor issuance, and adds one module-only `UPDATE (REVISION)` lock grant to `RL_RESOLVE_DISPATCH_TRANSITION` (closing the pre-existing 007 `WITH LOCK` authenticated lifecycle gap). No role/user/PUBLIC grant is added; migrations 001-011 are byte-identical. `CurrentMigrationManifest` and `PackagedMigrationSource` now require/map version 12. Apply 012 with its bound ledger row in one ordinary transaction after verified backup and copy rehearsal; rollback/failure leaves ledger 11 and the prior procedure body. Fresh/upgrade/rollback/recovery and 168 native outcomes (134 existing +34 new) passed on isolated Firebird 5.0.4; Delphi adapter through 012 and Windows/runtime qualification remain deferred. See ../docs/evidence/P05B-R2-supersession-review.md, P05B-R2-native-regression-results.md and [ADR-018](../adr/ADR-018-print-request-supersession-and-recovery-harden.md).

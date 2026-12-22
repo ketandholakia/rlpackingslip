@@ -43,6 +43,9 @@ const
   PrintSupersessionMigrationFile = 'database/012_print_request_supersession_guard.sql';
   PrintSupersessionMigrationSHA256 = 'be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a';
 
+  ProtectedAgentQueueContractFile = 'database/013_protected_agent_queue_contract.sql';
+  ProtectedAgentQueueContractSHA256 = '4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -71,7 +74,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 12);
+  SetLength(Result, 13);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -88,6 +91,8 @@ begin
   Result[10].Checksum := IssuedCatalogMigrationSHA256;
   Result[11].Version := 12;
   Result[11].Checksum := PrintSupersessionMigrationSHA256;
+  Result[12].Version := 13;
+  Result[12].Checksum := ProtectedAgentQueueContractSHA256;
 end;
 
 end.
