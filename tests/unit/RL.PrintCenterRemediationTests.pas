@@ -129,7 +129,7 @@ begin
     Assert.IsFalse(QueueController.IsCurrentRequest(Token));
     Page := QueueController.ApplyJobs(Token, FQueueReader.Page);
     Assert.AreEqual(Ord(pqoStaleResult), Ord(Page.Outcome));
-    Assert.AreEqual(0, Length(QueueController.LastPage.Jobs));
+    Assert.AreEqual(0, Integer(Length(QueueController.LastPage.Jobs)));
   finally
     QueueController.Free;
   end;

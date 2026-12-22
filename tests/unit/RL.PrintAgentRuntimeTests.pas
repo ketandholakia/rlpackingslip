@@ -112,8 +112,8 @@ type
 constructor TBlockingAgentDelay.Create;
 begin
   inherited Create;
-  Started := TEvent.Create(True, False, '');
-  ReleaseGate := TEvent.Create(True, False, '');
+  Started := TEvent.Create(nil, True, False, '');
+  ReleaseGate := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TBlockingAgentDelay.Destroy;
@@ -609,7 +609,7 @@ begin
   ResetRuntime(False, Delay);
   Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
   FRuntime.StartBackground;
-  Assert.IsTrue(Blocking.Started.WaitFor(1000), 'Worker did not reach idle delay.');
+  Assert.IsTrue(Blocking.Started.WaitFor(1000) = wrSignaled, 'Worker did not reach idle delay.');
   FRuntime.Stop;
   Assert.AreEqual(Ord(alsStopped), Ord(FRuntime.State));
   Assert.IsTrue(Blocking.WaitCount >= 1);
@@ -720,7 +720,7 @@ begin
   ResetRuntime(False, DelayIntf);
   Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
   FRuntime.StartBackground;
-  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000), 'Worker did not reach blocking delay.');
+  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000) = wrSignaled, 'Worker did not reach blocking delay.');
   FRuntime.Stop;
   Assert.IsTrue(FRuntime.ShutdownTimeout);
   Assert.IsTrue(FHostLockImpl.LeaseHeld);
@@ -744,7 +744,7 @@ begin
   ResetRuntime(False, DelayIntf);
   Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
   FRuntime.StartBackground;
-  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000), 'Worker did not reach blocking delay.');
+  Assert.IsTrue(BlockingDelay.Started.WaitFor(1000) = wrSignaled, 'Worker did not reach blocking delay.');
   FRuntime.Stop;
   Assert.IsTrue(FRuntime.ShutdownTimeout);
   Assert.IsTrue(FHostLockImpl.LeaseHeld);

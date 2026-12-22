@@ -111,7 +111,7 @@ begin
   Criteria := Default(TDispatchSearchCriteria);
   Criteria.DispatchNumber := '  D-123  ';
   Assert.AreEqual(Ord(pcoSuccess), Ord(FController.SearchDispatches(Criteria, False, Rows)));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual('D-123', FWorkflowStore.LastCriteria.DispatchNumber);
   Assert.AreEqual(1, FWorkflowStore.SearchCalls);
 end;
@@ -149,7 +149,7 @@ begin
   Criteria := Default(TDispatchSearchCriteria);
   Criteria.DispatchNumber := 'D-123';
   Assert.AreEqual(Ord(pcoSuccess), Ord(FController.SearchDispatches(Criteria, False, Rows)));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual('D-999', Rows[0].DispatchNumber);
   Assert.AreEqual('D-123', FWorkflowStore.LastCriteria.DispatchNumber);
 end;
@@ -245,7 +245,7 @@ begin
   SetSnapshot(3, 'REP-CODE', 'Repeated label');
   LoadDefault;
   Products := FController.Products;
-  Assert.AreEqual(3, Length(Products));
+  Assert.AreEqual(3, Integer(Length(Products)));
   Assert.AreEqual('REP-CODE', Products[0].ProductCode);
   Assert.AreEqual('REP-CODE', Products[1].ProductCode);
   Assert.AreEqual('Repeated label', Products[0].ProductName);

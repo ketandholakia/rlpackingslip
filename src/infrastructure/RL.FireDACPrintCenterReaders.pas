@@ -347,8 +347,7 @@ begin
       Job.IsReplacement := ReadBoolean(Query, 'IS_REPLACEMENT');
       Job.ReplacementCount := ReadInteger(Query, 'REPLACEMENT_COUNT');
       Job.FirstPriorAttemptID := ReadInt64(Query, 'FIRST_PRIOR_ATTEMPT_ID');
-      Job.RequestedLabelCount := ReadInteger(Query, 'REQUESTED_LABEL_COUNT');
-      Job.LabelCount := Job.RequestedLabelCount;
+      Job.LabelCount := ReadInteger(Query, 'REQUESTED_LABEL_COUNT');
       Job.CopyCount := ReadInteger(Query, 'EXPANDED_COPY_COUNT');
       Job.PreparedCount := ReadInteger(Query, 'PREPARED_COUNT');
       Job.ProcessingCount := ReadInteger(Query, 'PROCESSING_COUNT');
@@ -466,8 +465,7 @@ begin
     Job.IsReplacement := ReadBoolean(Header, 'IS_REPLACEMENT');
     Job.ReplacementCount := ReadInteger(Header, 'REPLACEMENT_COUNT');
     Job.FirstPriorAttemptID := ReadInt64(Header, 'FIRST_PRIOR_ATTEMPT_ID');
-    Job.RequestedLabelCount := ReadInteger(Header, 'REQUESTED_LABEL_COUNT');
-    Job.LabelCount := Job.RequestedLabelCount;
+    Job.LabelCount := ReadInteger(Header, 'REQUESTED_LABEL_COUNT');
     Job.CopyCount := ReadInteger(Header, 'EXPANDED_COPY_COUNT');
     Job.PreparedCount := ReadInteger(Header, 'PREPARED_COUNT');
     Job.ProcessingCount := ReadInteger(Header, 'PROCESSING_COUNT');

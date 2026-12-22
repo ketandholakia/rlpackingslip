@@ -35,7 +35,6 @@ type
   private
     FQueue: TMockPrintQueue;
     FCapabilities: TAgentQueueCapabilities;
-    FStartup: TAgentStartupInspection;
     FNextAttemptError, FClaimError, FArmError, FHeartbeatError: TQueueErrorKind;
     FHasNextAttemptError, FHasClaimError, FHasArmError, FHasHeartbeatError: Boolean;
     FInspectGeneration: Int64;
@@ -43,10 +42,11 @@ type
     FHeartbeatCount, FInspectCount, FNextAttemptCount, FClaimCount, FArmCount,
     FFinishCount, FReadCount: Integer;
   public
+    Startup: TAgentStartupInspection;
     constructor Create(Queue: TMockPrintQueue);
+
     property Queue: TMockPrintQueue read FQueue;
     property Capabilities: TAgentQueueCapabilities read FCapabilities write FCapabilities;
-    property Startup: TAgentStartupInspection read FStartup write FStartup;
     property HeartbeatCount: Integer read FHeartbeatCount;
     property InspectCount: Integer read FInspectCount;
     property NextAttemptCount: Integer read FNextAttemptCount;
@@ -162,9 +162,9 @@ begin
   FQueue := Queue;
   FCapabilities := [aqcHeartbeat, aqcGateInspection, aqcAgentRegistration,
     aqcAttemptStatus, aqcOwnershipRelease, aqcSubmissionIdentity];
-  FStartup := Default(TAgentStartupInspection);
-  FStartup.Status := assClean;
-  FStartup.Detail := 'clean';
+  Startup := Default(TAgentStartupInspection);
+  Startup.Status := assClean;
+  Startup.Detail := 'clean';
 end;
 
 procedure TFakeAgentQueueConnection.FailHeartbeat(Kind: TQueueErrorKind);
@@ -213,7 +213,7 @@ function TFakeAgentQueueConnection.InspectStartup(Generation: Int64): TAgentStar
 begin
   Inc(FInspectCount);
   FInspectGeneration := Generation;
-  Result := FStartup;
+  Result := Startup;
 end;
 
 function TFakeAgentQueueConnection.SupportedCapabilities: TAgentQueueCapabilities;
@@ -308,7 +308,7 @@ constructor TDeterministicDelay.Create(Blocking: Boolean);
 begin
   inherited Create;
   BlockOnCancellation := Blocking;
-  if Blocking then Started := TEvent.Create(True, False, '');
+  if Blocking then Started := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TDeterministicDelay.Destroy;

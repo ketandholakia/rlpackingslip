@@ -237,7 +237,7 @@ begin
     Assert.IsTrue(Pos(';' + Code + ';', Seen) = 0);
     Seen := Seen + Code + ';';
   end;
-  Assert.AreEqual(13, Length(Seen) - Length(StringReplace(Seen, ';', '', [rfReplaceAll])) - 1);
+  Assert.AreEqual(13, Integer(Length(Seen) - Length(StringReplace(Seen, ';', '', [rfReplaceAll])) - 1));
 end;
 
 procedure TPrintRecoveryTests.NoCandidateReturnsUnprocessed;
@@ -591,12 +591,12 @@ begin
     '10000000-0000-4000-8000-000000000001', Claim.FenceToken, 'isolated host');
   Assert.IsTrue(RecoverResult.Succeeded);
   Assert.AreEqual(Ord(qasUnknown), Ord(RecoverResult.AfterState));
-  Assert.AreEqual(8, FQueueImpl.CurrentGeneration);
+  Assert.AreEqual(Int64(8), FQueueImpl.CurrentGeneration);
   ExpectQueueErrorKind(
     procedure
     begin
       FQueueImpl.Finish(Claim, 7, Authorization, qasUnknown, Claim.QueueName,
-        Claim.DocumentTag, 0, 0, 'late');
+        Authorization.DocumentTag, 0, 0, 'late');
     end, qekStaleGeneration);
   Assert.AreEqual(0, FBackendImpl.InvocationCount);
 end;
@@ -667,7 +667,7 @@ begin
   HoldResult := FCoordinator.HoldQueue('restore rehearsal');
   Assert.IsTrue(HoldResult.Succeeded);
   FSupervisor.RotateEpoch('10000000-0000-4000-8000-000000000009', 7);
-  Assert.AreEqual(8, FQueueImpl.CurrentGeneration);
+  Assert.AreEqual(Int64(8), FQueueImpl.CurrentGeneration);
   Assert.AreEqual('10000000-0000-4000-8000-000000000009', FQueueImpl.CurrentEpoch);
   ResultValue := FProcessor.ProcessNext(7, '10000000-0000-4000-8000-000000000001');
   Assert.AreEqual(Ord(paoClaimRejected), Ord(ResultValue.Outcome));
@@ -798,7 +798,7 @@ begin
   Replay := SeedRequest('10000000-0000-4000-8000-000000000401', 'same-fp',
     OneLabelFixture(9004), FMaterial);
   Assert.AreEqual(Seed.JobID, Replay.JobID);
-  Assert.AreEqual(Length(Seed.AttemptIDs), Length(Replay.AttemptIDs));
+  Assert.AreEqual(Integer(Length(Seed.AttemptIDs)), Integer(Length(Replay.AttemptIDs)));
   Assert.AreEqual(Seed.AttemptIDs[0], Replay.AttemptIDs[0]);
   Assert.AreEqual(1, FQueueImpl.JobAttemptCount(Seed.JobID));
 end;
@@ -831,7 +831,7 @@ begin
         OneLabelFixture(9006), FMaterial);
     end, qekDuplicateOriginal);
   Assert.AreEqual(1, FQueueImpl.JobAttemptCount(Seed.JobID));
-  Assert.AreEqual(1, Length(FQueueImpl.AttemptIDs));
+  Assert.AreEqual(1, Integer(Length(FQueueImpl.AttemptIDs)));
 end;
 
 procedure TPrintRecoveryTests.MultipleConfirmedCopiesExpand;
@@ -850,7 +850,7 @@ begin
     end, qekInvalidInput);
   Request.Confirmed := True;
   Receipt := FQueueImpl.Enqueue(Request);
-  Assert.AreEqual(2, Length(Receipt.AttemptIDs));
+  Assert.AreEqual(2, Integer(Length(Receipt.AttemptIDs)));
   ResultValue := FProcessor.ProcessNext(7, '10000000-0000-4000-8000-000000000001');
   Assert.AreEqual(Ord(paoSubmitted), Ord(ResultValue.Outcome));
   ResultValue := FProcessor.ProcessNext(7, '10000000-0000-4000-8000-000000000001');

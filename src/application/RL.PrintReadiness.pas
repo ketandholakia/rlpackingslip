@@ -321,7 +321,6 @@ begin
 
   // Agent heartbeat and authorization validity, using DB server observation time.
   AgentConflict := False;
-  HasAge := False;
   Result.HeartbeatAgeKnown := False;
   TimeoutSeconds := Snapshot.HeartbeatTimeoutSeconds;
   if not Snapshot.AgentConfigured then

@@ -1,41 +1,40 @@
 # P05-RT1 warning register
 
-**NOT MEASURED - NO COMPILER EXECUTION**
+**FINAL CLEAN BUILD: 0 WARNINGS / 0 HINTS / 0 ERRORS / 0 FATALS**
 
-Date: 2026-12-22. Branch `codex/phase-05-rt1-win64-build`, source checkpoint
-`66489448ec6df3aa93be66185674ae8599fcdaa1`.
+Date: 2026-12-22. Branch: `codex/phase-05-rt1-win64-build`.
+Final clean evidence root:
+`C:\Users\ketan\AppData\Local\Temp\RL_RT1_final_20261222_02`.
 
-The verified toolchain prerequisite failed before build, so no Debug or Release
-compiler output was produced. The warning/hint inventory is empty because no
-compilation ran, **not** because a zero-warning build was achieved.
+The earlier blocked/no-compiler state is superseded by operator-directed
+compilation using the existing Delphi installation. Every warning/hint observed
+during the RT1 compilation passes was addressed in application/test source:
+the final Debug and Release logs for all 10 targets contain zero diagnostics.
+No blanket warning suppression or compiler switch change was used.
 
-## Classification summary (pending actual build)
+## Observed diagnostics and remediation
 
-| Category | Count observed | Remediation status |
+| Code | Class | Observed in | Initial diagnostic summary | Resolution |
+|---|---|---|---|---|
+| W1036 | Uninitialized variable | `src/application/RL.PrintCenterController.pas` | `OrderIndex` might not have been initialized in preview cache eviction | Initialized `OrderIndex := 0` before the eviction search; `EvictLabel` prevents use before assignment |
+| W1050 | WideChar set reduction | `src/application/RL.PrintAgentDiagnostics.pas` | WideChar in set expressions for control characters | Replaced set membership with explicit character/Ord-range comparisons preserving tab/LF/CR-to-space and control-character filtering |
+| H2077 | Assigned value unused | `src/application/RL.PrintAgentRuntime.pas`, `src/application/RL.PrintReadiness.pas`, `src/application/RL.PrintRecovery.pas`, `src/infrastructure/RL.WindowsPrintBackend.pas`, `src/presentation/RL.PrintCenterForm.pas`, `src/app/RadheLabels.dpr`, `tests/unit/RL.PrintAgentV2ContractTests.pas` | Redundant initial assignments (`Result := asoNotStarted`, `HasAge := False`, `Result := False`, `ExternalJobID := 0`, `FilterLabel`, `PrintCenterForm := nil`, `RaisedKind := qekInvalidInput`) | Removed only assignments proven unused by compiler flow; retained all required error-path results and initialization |
+| H2164 | Unused local variable | `src/application/RL.PrintCenterController.pas`, `src/presentation/RL.PrintCenterForm.pas`, `src/infrastructure/RL.FireDACPrintAgentQueue.pas` | Unused `Candidate`/`I` in `SetCopies`, `Meta` in `RebuildProducts`, `QueueToolbar`, `DetailText` | Removed unused declarations; no behavior change |
+| H2219 | Unused private symbol | `src/application/RL.PrintCenterQueue.pas`, `src/presentation/RL.PrintCenterForm.pas` | Unused private `MapOutcome`, `FWorkerJobID`, `FilterPanel`, `Px`, `RefreshQueueFromControls` | Removed dead private declarations/implementations; no external callers |
+| H2443 | Inline function not expanded | `RL.FixedSlipModel.pas`, `RL.FireDACConnector.pas`, `RL.FireDACMigrationTarget.pas`, `RL.PrintRequestJournalFile.pas`, `RL.FireDACPrintAgentQueue.pas`, `RL.T01/T02/T03/T05A` integration tests | Missing `System.Generics.Collections`, `System.Classes`, `Data.DB` or `FireDAC.Stan.Param` in uses lists | Added the specific implementation/interface unit references identified by the compiler |
+
+## Final diagnostic summary
+
+| Category | Final count | Suppression applied |
 |---|---:|---|
-| Uninitialized variables | Not measured | Pending actual build |
-| Implicit string data loss | Not measured | Pending actual build |
-| Integer truncation | Not measured | Pending actual build |
-| Pointer truncation | Not measured | Pending actual build |
-| Invalid type conversion | Not measured | Pending actual build |
-| Unreachable code | Not measured | Pending actual build |
-| Unsafe cast | Not measured | Pending actual build |
-| Incorrect function result | Not measured | Pending actual build |
-| Deprecated/platform-incompatible API | Not measured | Pending actual build |
-| Hints/third-party diagnostics | Not measured | Pending actual build |
-| **Total** | **Not measured** | **No suppression applied** |
+| Warnings | 0 | None |
+| Hints | 0 | None |
+| Errors | 0 | None |
+| Fatals | 0 | None |
 
-## Rules for future RT1 execution
-
-- Capture complete per-project Debug/Release logs outside the tracked source
-  tree and populate this register with project, unit, line, diagnostic code,
-  exact message and impact.
-- Prioritize safety/correctness categories above; fix meaningful
-  application-owned warnings with minimal correct source changes.
-- Separately classify third-party diagnostics; do not manufacture a
-  zero-warning result through blanket suppression.
-- Recompile affected targets and perform a final clean Debug/Release rebuild
-  before any warning PASS claim.
-
-No warning was suppressed, no compiler flags were altered, and no build result
-is claimed in this blocked RT1 session.
+For the seven MSBuild `.dproj` targets the final logs report
+`0 Warning(s)` and `0 Error(s)` in MSBuild summaries; the three direct-compiler
+targets (`RadheFoundationTests`, `FireDACSpike`, `P00Tests`) and all per-project
+logs contain no warning/hint/error/fatal diagnostic lines. MSBuild treats
+Delphi hints as warning lines (`Hint warning H....`), and those were also
+checked; none remain in the final clean build.

@@ -99,7 +99,7 @@ constructor TPrintAgentCancellation.Create;
 begin
   inherited Create;
   FLock := TCriticalSection.Create;
-  FSignal := TEvent.Create(True, False, '');
+  FSignal := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TPrintAgentCancellation.Destroy;
@@ -149,7 +149,7 @@ begin
     Exit;
   end;
   // Wait on a non-signaled event rather than using a Sleep loop.
-  Timer := TEvent.Create(True, False, '');
+  Timer := TEvent.Create(nil, True, False, '');
   try
     Result := Timer.WaitFor(Milliseconds) = wrTimeout;
   finally

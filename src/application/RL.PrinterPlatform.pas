@@ -168,6 +168,10 @@ function NativeResultFailure(ErrorCode: Cardinal; const Detail: string):
 
 implementation
 
+uses
+  System.Math,
+  System.StrUtils;
+
 function IsUsbPortName(const PortName: string): Boolean;
 begin
   Result := (Length(PortName) >= 4) and StartsText('USB', PortName) and

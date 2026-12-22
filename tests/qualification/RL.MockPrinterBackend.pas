@@ -245,8 +245,8 @@ end;
 constructor TMockBarrierEntry.Create;
 begin
   inherited Create;
-  Arrived := TEvent.Create(True, False, '');
-  Release := TEvent.Create(True, False, '');
+  Arrived := TEvent.Create(nil, True, False, '');
+  Release := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TMockBarrierEntry.Destroy;

@@ -8,6 +8,7 @@ uses
   DUnitX.TestFramework,
   RL.PrintBackend,
   RL.PrintFailureInjection,
+  RL.PrintRecovery,
   RL.SlipGeometry,
   RL.FixedSlipModel,
   RL.MockPrinterBackend,

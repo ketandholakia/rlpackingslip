@@ -176,7 +176,7 @@ var
 begin
   Text := SafeOperationalText('  line1'#13#10'line2'#9'tab  ', 12);
   Assert.AreEqual('line1 line2', Text);
-  Assert.AreEqual(5, Length(SafeOperationalText('abcdefghij', 5)));
+  Assert.AreEqual(5, Integer(Length(SafeOperationalText('abcdefghij', 5))));
   Assert.IsTrue(SafeOperationalText('', 10) = '');
 end;
 
@@ -214,7 +214,7 @@ begin
   Hash := HashOf('a');
   Readiness := EvaluateBase(QualifiedSnapshot(Hash), Hash);
   Assert.IsTrue(Readiness.SubmissionPreflightAvailable);
-  Assert.AreEqual(0, Length(Readiness.BlockingCodes));
+  Assert.AreEqual(0, Integer(Length(Readiness.BlockingCodes)));
   Assert.AreEqual('PREFLIGHT_CHECKS_SATISFIED', Readiness.PrimaryBlockingCode);
   Assert.IsTrue(Readiness.HeartbeatAgeKnown);
   Assert.AreEqual(Int64(5), Readiness.HeartbeatAgeSeconds);

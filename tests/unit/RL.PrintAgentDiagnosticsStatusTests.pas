@@ -105,7 +105,7 @@ begin
   Assert.IsTrue(Pos(#127, Text) = 0);
   Text := SafeDiagnosticText('abcdefghij', 5);
   Assert.AreEqual('abcde', Text);
-  Assert.AreEqual(5, Length(Text));
+  Assert.AreEqual(5, Integer(Length(Text)));
   Assert.AreEqual('', SafeDiagnosticText('x', 0));
 end;
 

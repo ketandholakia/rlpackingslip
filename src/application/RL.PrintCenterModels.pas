@@ -4,6 +4,7 @@ interface
 
 uses
   System.SysUtils,
+  RL.IssuedLabelCatalog,
   RL.PrintRequestTypes,
   RL.FixedSlipModel,
   RL.SlipGeometry,

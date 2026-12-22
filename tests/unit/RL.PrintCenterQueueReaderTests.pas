@@ -107,7 +107,7 @@ begin
   Filter.MaxRows := 2;
   Page := FReader.ListJobs(Filter);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Page.Outcome));
-  Assert.AreEqual(2, Length(Page.Jobs));
+  Assert.AreEqual(2, Integer(Length(Page.Jobs)));
   Assert.AreEqual(Int64(702), Page.Jobs[0].JobID);
   Assert.AreEqual('D-70', FQueueRepo.LastFilter.DispatchNumber);
   Assert.AreEqual('30000000-0000-4000-8000-000000000001', FQueueRepo.LastFilter.RequestUUID);
@@ -187,7 +187,7 @@ begin
   Filter.MaxRows := 100;
   Page := FReader.ListJobs(Filter);
   Assert.AreEqual(Ord(pqoContractGap), Ord(Page.Outcome));
-  Assert.AreEqual(0, Length(Page.Jobs));
+  Assert.AreEqual(0, Integer(Length(Page.Jobs)));
 end;
 
 procedure TPrintCenterQueueReaderTests.ReaderListRejectsInconsistentOrdering;
@@ -203,7 +203,7 @@ begin
   Filter := Default(TPrintCenterQueueFilter);
   Page := FReader.ListJobs(Filter);
   Assert.AreEqual(Ord(pqoContractGap), Ord(Page.Outcome));
-  Assert.AreEqual(0, Length(Page.Jobs));
+  Assert.AreEqual(0, Integer(Length(Page.Jobs)));
 end;
 
 procedure TPrintCenterQueueReaderTests.ReaderListMapsDatabaseFailure;
@@ -231,7 +231,7 @@ begin
   Assert.AreEqual(Int64(700), FQueueRepo.LastJobID);
   Assert.AreEqual(Int64(10), FQueueRepo.LastAfterAttempt);
   Assert.AreEqual(PrintCenterMaxQueueRows, FQueueRepo.LastMaxRows);
-  Assert.AreEqual(2, Length(Detail.Attempts));
+  Assert.AreEqual(2, Integer(Length(Detail.Attempts)));
   Assert.IsTrue(Detail.Job.Known);
 end;
 
@@ -256,7 +256,7 @@ begin
   FQueueRepo.Detail.Attempts[1] := MakeQueueAttempt(700, 11, 801, 'UNKNOWN');
   Detail := FReader.ReadJobDetail(700, 0);
   Assert.AreEqual(Ord(pqoContractGap), Ord(Detail.Outcome));
-  Assert.AreEqual(0, Length(Detail.Attempts));
+  Assert.AreEqual(0, Integer(Length(Detail.Attempts)));
   SetLength(FQueueRepo.Detail.Attempts, 101);
   for I := 0 to 100 do
     FQueueRepo.Detail.Attempts[I] := MakeQueueAttempt(700, 1000 - I, 800, 'SUBMITTED');
@@ -347,7 +347,7 @@ begin
   FQueueRepo.Page.Jobs[0] := MakeQueueJob(700, 'D1', 'Customer');
   Page := FQueueController.RefreshJobs(Filter);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Page.Outcome));
-  Assert.AreEqual(1, Length(Page.Jobs));
+  Assert.AreEqual(1, Integer(Length(Page.Jobs)));
 end;
 
 procedure TPrintCenterQueueReaderTests.QueueListPreservesCompleteHeaderAndSeparatePhysicalCount;

@@ -80,9 +80,9 @@ begin
   for C in Text do
   begin
     if Length(Result) >= MaxLength then Break;
-    if C in [#0..#31, #127] then
+    if (C < #32) or (C = #127) then
     begin
-      if C in [#9, #10, #13] then Result := Result + ' ';
+      if (C = #9) or (C = #10) or (C = #13) then Result := Result + ' ';
     end
     else Result := Result + C;
   end;

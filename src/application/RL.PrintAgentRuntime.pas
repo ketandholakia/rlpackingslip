@@ -83,6 +83,7 @@ type
     procedure ApplyAttemptResult(const Attempt: TPrintAttemptResult;
       var Result: TAgentIterationResult);
     procedure RunLoop;
+    function GetState: TAgentLifecycleState;
   public
     constructor Create(const Configuration: TAgentConfiguration;
       const HostLock: IPrintAgentHostLock; const QueueFactory: IPrintAgentQueueConnectionFactory;
@@ -94,7 +95,7 @@ type
     function RunSingleIteration: TAgentIterationResult;
     procedure Stop;
     function StatusSnapshot: TAgentStatusSnapshot;
-    property State: TAgentLifecycleState read FLifecycle.State;
+    property State: TAgentLifecycleState read GetState;
     property StartOutcome: TAgentStartOutcome read FStartOutcome;
     property ShutdownTimeout: Boolean read FShutdownTimeout;
   end;
@@ -170,6 +171,11 @@ begin
   FLifecycle.Free;
   FStatus.Free;
   inherited;
+end;
+
+function TPrintAgentRuntime.GetState: TAgentLifecycleState;
+begin
+  Result := FLifecycle.State;
 end;
 
 procedure TPrintAgentRuntime.SetState(ToState: TAgentLifecycleState);
@@ -249,7 +255,6 @@ var
   Inspect: TAgentStartupInspection;
   Missing: TAgentQueueCapabilities;
 begin
-  Result := asoNotStarted;
   if FStarted then Exit(FStartOutcome);
   FStarted := True;
   FStopping := False;
@@ -738,7 +743,7 @@ begin
   if FStopping or (FThread <> nil) then Exit;
   if not (FLifecycle.State in [alsReady, alsPolling, alsPaused]) then Exit;
   if FWorkerDone = nil then
-    FWorkerDone := TEvent.Create(True, False, '');
+    FWorkerDone := TEvent.Create(nil, True, False, '');
   FWorkerDone.ResetEvent;
   FThread := TThread.CreateAnonymousThread(
     procedure

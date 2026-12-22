@@ -55,7 +55,6 @@ type
     FWorkerToken: Int64;
     FWorkerDispatch: TGUID;
     FWorkerLabelID: Int64;
-    FWorkerJobID: Int64;
     FClosing, FCancelRequested, FFirstShow: Boolean;
     FInitialDispatch: TGUID;
     FDispatchRows: TArray<TDispatchListRow>;
@@ -66,7 +65,7 @@ type
     FUpdating: Boolean;
     Pages: TPageControl;
     PrintTab, QueueTab: TTabSheet;
-    TitleLabel, AgentLabel, PrinterLabel, QueueStatusLabel: TLabel;
+    TitleLabel, AgentLabel, PrinterLabel, QueueLabel: TLabel;
     StatusPanel: TPanel;
     StatusHeaderLabel, StatusDatabaseLabel, StatusAgentLabel, StatusHeartbeatLabel: TLabel;
     StatusQueueLabel, StatusBindingLabel, StatusProfileStockLabel, StatusBackendPrinterLabel: TLabel;
@@ -74,7 +73,7 @@ type
     StatusDetailsMemo: TMemo;
     StatusRefreshButton, StatusDetailsButton: TButton;
     RefreshButton: TButton;
-    FilterPanel, MainPanel, SummaryPanel, PreviewPanel, PreviewToolbar: TPanel;
+    MainPanel, SummaryPanel, PreviewPanel, PreviewToolbar: TPanel;
     DispatchFilterPanel: TPanel;
     DispatchNumberEdit, CustomerEdit, POEdit, ProductEdit, FromEdit, ToEdit: TEdit;
     StateCombo: TComboBox;
@@ -110,7 +109,6 @@ type
     RecoveryReasonEdit, RecoveryEvidenceEdit, RecoveryPriorEdit: TEdit;
     CancelQueueButton, ReconcileButton, ConfirmPhysicalButton, VoidWasteButton,
     ResolveJournalButton, PrepareReplacementButton, SubmitPreparedButton: TButton;
-    procedure Px;
     function DpiValue(Value: Integer): Integer;
     function AddLabel(Parent: TWinControl; const Caption: string; X, Y, W, H: Integer): TLabel;
     function AddButton(Parent: TWinControl; const Caption: string; X, Y, W: Integer;
@@ -141,7 +139,6 @@ type
     procedure UpdateQueueDetail;
     procedure UpdateBindingDisplay;
     function ReadQueueFilter(out Filter: TPrintCenterQueueFilter): Boolean;
-    procedure RefreshQueueFromControls;
     procedure ShowStatus(const Text: string);
     procedure SearchClick(Sender: TObject);
     procedure HistoryClick(Sender: TObject);
@@ -189,8 +186,7 @@ uses
   Winapi.Windows,
   System.Math,
   System.UITypes,
-  Vcl.Dialogs,
-  RL.DispatchWorkflow;
+  Vcl.Dialogs;
 
 constructor TPrintCenterConfirmForm.CreateForConfirmation(AOwner: TComponent;
   const Confirmation: TPrintCenterConfirmation);
@@ -304,11 +300,6 @@ begin
   Result := MulDiv(Value, CurrentPPI, 96);
 end;
 
-procedure TPrintCenterForm.Px;
-begin
-  // Kept as a named hook for DPI-aware layout readability.
-end;
-
 function TPrintCenterForm.AddLabel(Parent: TWinControl; const Caption: string;
   X, Y, W, H: Integer): TLabel;
 begin
@@ -345,7 +336,7 @@ var
   FilterLabel: TLabel;
   GridCol: Integer;
   Toolbar: TPanel;
-  QueueToolbar, RecoveryRow: TPanel;
+  RecoveryRow: TPanel;
 begin
   Toolbar := TPanel.Create(Self);
   Toolbar.Parent := Self;
@@ -358,7 +349,7 @@ begin
   RefreshButton := AddButton(Toolbar, '&Refresh status', 178, 8, 116, RefreshClick);
   AgentLabel := AddLabel(Toolbar, 'Agent: unavailable (no fabricated status)', 306, 5, 300, 20);
   PrinterLabel := AddLabel(Toolbar, 'Printer: unavailable', 306, 25, 300, 20);
-  QueueStatusLabel := AddLabel(Toolbar, 'Queue: unavailable', 616, 5, 380, 20);
+  QueueLabel := AddLabel(Toolbar, 'Queue: unavailable', 616, 5, 380, 20);
   StatusLabel := AddLabel(Toolbar, 'Ready', 616, 25, 680, 20);
 
   Pages := TPageControl.Create(Self);
@@ -613,7 +604,7 @@ begin
   QueueRequesterEdit := AddEdit(QueueFilterPanel, 620, 22, 140);
   QueueRequesterEdit.MaxLength := 80;
   FilterLabel.FocusControl := QueueRequesterEdit;
-  FilterLabel := AddLabel(QueueFilterPanel, 'Queue state', 768, 4, 130, 18);
+  AddLabel(QueueFilterPanel, 'Queue state', 768, 4, 130, 18);
   QueueStatusCombo := TComboBox.Create(Self);
   QueueStatusCombo.Parent := QueueFilterPanel;
   QueueStatusCombo.Style := csDropDownList;
@@ -997,7 +988,7 @@ begin
   VoidWasteButton.Enabled := (FWorker = nil) and FAuth.CanObservePhysical;
   ResolveJournalButton.Enabled := CanRecover;
   PrepareReplacementButton.Enabled := CanRecover and (FController.SelectedLabelCount > 0);
-  SubmitPreparedButton.Enabled := FWorker = nil and
+  SubmitPreparedButton.Enabled := (FWorker = nil) and
     (not IsEqualGUID(FController.PreparedUUID, TGUID.Empty)) and
     (not FController.RecoveryRequired);
 end;
@@ -1021,10 +1012,10 @@ begin
   else PrinterLabel.Caption := 'Printer: no approved binding explicitly selected';
   if Status.QueueHoldKnown then
   begin
-    if Status.QueueHeld then QueueStatusLabel.Caption := 'Queue: HELD | ' + Status.BackendState
-    else QueueStatusLabel.Caption := 'Queue: not held | ' + Status.BackendState;
+    if Status.QueueHeld then QueueLabel.Caption := 'Queue: HELD | ' + Status.BackendState
+    else QueueLabel.Caption := 'Queue: not held | ' + Status.BackendState;
   end
-  else QueueStatusLabel.Caption := 'Queue: status unavailable | ' + Status.BackendState;
+  else QueueLabel.Caption := 'Queue: status unavailable | ' + Status.BackendState;
   if not Status.BackendAvailable then
     ShowStatus(Status.BackendState);
   UpdateBindingDisplay;
@@ -1137,8 +1128,8 @@ begin
   StatusLastRefreshLabel.Caption := LastRefreshText;
   if AgentLabel <> nil then
     AgentLabel.Caption := 'Agent: ' + AgentOperationalStateCode(Readiness.AgentState);
-  if QueueStatusLabel <> nil then
-    QueueStatusLabel.Caption := 'Queue: ' + QueueOperationalStateCode(Readiness.QueueState);
+  if QueueLabel <> nil then
+    QueueLabel.Caption := 'Queue: ' + QueueOperationalStateCode(Readiness.QueueState);
   if PrinterLabel <> nil then
     PrinterLabel.Caption := 'Printer: ' + BindingOperationalStateCode(Readiness.BindingState) +
       ' / ' + PrinterOperationalStateCode(Readiness.PrinterState);
@@ -1328,8 +1319,6 @@ end;
 procedure TPrintCenterForm.BindingRefreshClick(Sender: TObject);
 var
   BindingOutcome: TPrintCenterBindingOutcome;
-  I: Integer;
-  Item: TPrintCenterBindingRecord;
 begin
   if (FWorker <> nil) or (FController = nil) then Exit;
   if not FController.BindingReaderAvailable then
@@ -1350,9 +1339,9 @@ begin
       SetLength(FBindingHashes, 0);
       if BindingOutcome = pboSuccess then
       begin
-        for I := 0 to High(FController.Bindings) do
+        for var I := 0 to High(FController.Bindings) do
         begin
-          Item := FController.Bindings[I];
+          var Item := FController.Bindings[I];
           if Item.Active then
             BindingCombo.Items.Add(Format('%s | profile %s rev %d | %s | %s...',
               [Item.QueueName, Item.ProfileName, Item.ProfileRevision,
@@ -2031,18 +2020,6 @@ begin
   Filter.MaxRows := PrintCenterMaxQueueRows;
   Filter.AfterID := 0;
   Result := True;
-end;
-
-procedure TPrintCenterForm.RefreshQueueFromControls;
-var
-  Filter: TPrintCenterQueueFilter;
-begin
-  if not ReadQueueFilter(Filter) then Exit;
-  if FQueueController <> nil then
-  begin
-    FQueuePage := FQueueController.RefreshJobs(Filter);
-    UpdateQueueGrid;
-  end;
 end;
 
 procedure TPrintCenterForm.QueueRefreshClick(Sender: TObject);

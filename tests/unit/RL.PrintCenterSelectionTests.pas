@@ -13,6 +13,7 @@ uses
   RL.PrintCenterModels,
   RL.PrintCenterController,
   RL.PrintCenterQueue,
+  RL.PrintProofValidation,
   RL.PrintCenterTestDoubles;
 
 type
@@ -153,7 +154,7 @@ begin
   FWorkflowStore.Rows[0] := Row;
   Assert.AreEqual(Ord(pcoSuccess),
     Ord(FController.SearchDispatches(Criteria, False, Rows)));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual(Ord(dsIssued), Ord(FWorkflowStore.LastCriteria.State));
   Assert.AreEqual(1, FWorkflowStore.SearchCalls);
 end;
@@ -196,13 +197,13 @@ begin
   Assert.AreEqual(100000, FController.Header.HeightUm);
   Assert.AreEqual(Ord(pceEligible), Ord(FController.Header.Eligibility));
   Products := FController.Products;
-  Assert.AreEqual(3, Length(Products));
+  Assert.AreEqual(3, Integer(Length(Products)));
   Assert.AreEqual(Int64(100), Products[0].ProductID);
   Assert.AreEqual(2, Products[0].BoxCount);
   Assert.AreEqual(Int64(12000), Products[0].TotalQuantity);
   Assert.AreEqual(Int64(22), Products[2].ItemID);
   Boxes := FController.Boxes;
-  Assert.AreEqual(5, Length(Boxes));
+  Assert.AreEqual(5, Integer(Length(Boxes)));
   Assert.AreEqual(2, Boxes[0].BoxTotal);
   Assert.AreEqual(Int64(6000), Boxes[0].Quantity);
   Assert.AreEqual('4 ROLL X 1500', Boxes[0].PackingText);
@@ -214,7 +215,7 @@ var
 begin
   SetLength(FCatalog.Rows, 0);
   LoadDefault;
-  Assert.AreEqual(0, Length(FController.Boxes));
+  Assert.AreEqual(0, Integer(Length(FController.Boxes)));
   Assert.AreEqual(0, FController.SelectedLabelCount);
   Assert.AreEqual(Ord(pcoEmptySelection),
     Ord(FController.BuildSummary(Summary)));

@@ -222,8 +222,9 @@ function WinEndDoc(hdc: HDC): Integer; stdcall;
   external 'gdi32.dll' name 'EndDoc';
 function WinAbortDoc(hdc: HDC): Integer; stdcall;
   external 'gdi32.dll' name 'AbortDoc';
-function WinStretchDIBits(hdc: HDC; xDest, yDest, xSrc, ySrc, Width, Height: Integer;
-  lpBits, lpbmi: Pointer; iUsage: UINT; dwRop: DWORD): Integer; stdcall;
+function WinStretchDIBits(hdc: HDC; xDest, yDest, wDest, hDest,
+  xSrc, ySrc, wSrc, hSrc: Integer; lpBits, lpbmi: Pointer;
+  iUsage: UINT; dwRop: DWORD): Integer; stdcall;
   external 'gdi32.dll' name 'StretchDIBits';
 function WinSetStretchBltMode(hdc: HDC; Mode: Integer): Integer; stdcall;
   external 'gdi32.dll' name 'SetStretchBltMode';

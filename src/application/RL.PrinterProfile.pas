@@ -194,7 +194,7 @@ begin
   try
     Result := MakeSlipGeometry(Template, PrinterProfileStock(Profile));
   except
-    on E: EPrinterProfileError then raise;
+    on E: EPrinterProfileError do raise;
     on E: Exception do
       raise EPrinterProfileError.Create('Printer profile geometry is invalid: ' + E.Message);
   end;

@@ -76,7 +76,7 @@ type
   [Test] procedure JournalClearWrongUuidPreserved;
  end;
 implementation
-uses System.IOUtils, RL.FixedSlipModel;
+uses System.IOUtils, RL.FixedSlipModel, RL.PrintRequestJournalFile;
 function THardeningMock.ReadCatalog(const Dispatch:TGUID):TArray<TIssuedLabelRow>;
 begin Result:=Copy(Catalog); end;
 function THardeningMock.ReadProof(const Dispatch:TGUID; const Row:TIssuedLabelRow):TIssuedSlipSnapshot;

@@ -11,6 +11,7 @@ uses
   RL.PrintRequestTypes,
   RL.PrintRequests,
   RL.PrintCenterModels,
+  RL.PrintProofValidation,
   RL.PrintCenterController,
   RL.PrintCenterQueue,
   RL.PrintCenterTestDoubles;
@@ -120,7 +121,7 @@ begin
   Assert.IsFalse(Preview.Valid);
   Assert.IsFalse(Preview.Printable);
   Assert.AreEqual('PREVIEW_MISSING_BITMAP', Preview.ErrorCode);
-  Assert.AreEqual(0, Length(Preview.BitmapBytes));
+  Assert.AreEqual(0, Integer(Length(Preview.BitmapBytes)));
 end;
 
 procedure TPrintCenterPreviewTests.PreviewInvalidChecksumError;
@@ -303,7 +304,7 @@ begin
   Assert.AreEqual(Ord(pcoSuccess), Ord(FController.ReleasePreviewResources));
   Assert.AreEqual(0, FController.CachedPreviewCount);
   Assert.IsFalse(FController.CurrentPreview.Valid);
-  Assert.AreEqual(0, FController.CurrentPreviewLabelID);
+  Assert.AreEqual(Int64(0), FController.CurrentPreviewLabelID);
 end;
 
 procedure TPrintCenterPreviewTests.StalePreviewResultRejected;
@@ -332,7 +333,7 @@ begin
   FController.CancelRequests;
   Assert.AreEqual(Ord(pcoStaleResult), Ord(FController.ApplyDispatchSnapshot(Token, Snapshot)));
   Assert.IsTrue(IsEqualGUID(FController.CurrentDispatch, TGUID.Empty));
-  Assert.AreEqual(0, Length(FController.Boxes));
+  Assert.AreEqual(0, Integer(Length(FController.Boxes)));
 end;
 
 procedure TPrintCenterPreviewTests.DispatchChangeClearsSelectionAndCache;
@@ -357,7 +358,7 @@ begin
   Assert.AreEqual(0, FController.SelectedLabelCount);
   Assert.AreEqual(0, FController.CachedPreviewCount);
   Assert.IsFalse(FController.CurrentPreview.Valid);
-  Assert.AreEqual(5, Length(FController.Boxes));
+  Assert.AreEqual(5, Integer(Length(FController.Boxes)));
   Assert.IsTrue(IsEqualGUID(NewDispatch, FController.CurrentDispatch));
 end;
 

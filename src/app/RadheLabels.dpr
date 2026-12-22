@@ -83,7 +83,7 @@ begin
     end;
 end;
 
-procedure RunPrintCenter(const ProfileFile: string; const InitialDispatch: TGUID = TGUID.Empty);
+procedure RunPrintCenter(const ProfileFile: string; const InitialDispatch: TGUID);
 var
   Profile: TDatabaseProfile;
   Catalog: IIssuedLabelCatalog;
@@ -115,7 +115,6 @@ begin
   QueueController := nil;
   StatusReader := nil;
   StatusController := nil;
-  PrintCenterForm := nil;
   OwnedByForm := False;
   try
     Profile := ReadDatabaseProfile(ProfileFile);
@@ -148,7 +147,6 @@ begin
       PrintCenterForm.RequestDispatch(InitialDispatch);
     PrintCenterForm.ShowModal;
     PrintCenterForm.Free;
-    PrintCenterForm := nil;
   except
     on E: EDatabaseConnection do
       MessageDlg(E.Message, mtError, [mbOK], 0);
@@ -261,7 +259,7 @@ begin
   else if (ParamCount = 2) and SameText(ParamStr(1), '--dispatch') then
     RunDispatch(ParamStr(2))
   else if (ParamCount = 2) and SameText(ParamStr(1), '--print-center') then
-    RunPrintCenter(ParamStr(2))
+    RunPrintCenter(ParamStr(2), TGUID.Empty)
   else
     RunFoundation;
 end.

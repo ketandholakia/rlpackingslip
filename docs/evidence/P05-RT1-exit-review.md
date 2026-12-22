@@ -1,102 +1,121 @@
 # P05-RT1 exit review
 
-**P05-RT1 BLOCKED — SPECIFIC TOOLCHAIN OR BUILD REMEDIATION REQUIRED**
+**P05-RT1 WIN64 BUILD QUALIFICATION PASSED - READY FOR DUNITX EXECUTION**
 
 Date: 2026-12-22. Repository: `D:\github\RLpackingslip`.
 Branch: `codex/phase-05-rt1-win64-build`.
-Source checkpoint: `66489448ec6df3aa93be66185674ae8599fcdaa1`
-(`feat(p05f-r3): consolidate source hardening, stabilization and runtime handover`),
-created as authorized from R3/R3B verification on the prior branch.
+Checkpoint HEAD at RT1 start:
+`5ada5d77fc12c3ce567c810727dbbcad723edb25` (after R3/R3B source checkpoint
+`66489448ec6df3aa93be66185674ae8599fcdaa1`).
+RT1 compiler corrections and the six RT1 evidence documents remain
+**uncommitted** for operator review; no push, merge or tag occurred.
 
-## 1. Authorized checkpoint completed
+## 1. Toolchain qualification caveat
 
-Task 1 was completed independently of compiler availability:
+The earlier targeted toolchain review found the existing installation
+`C:\Program Files (x86)\Embarcadero\Studio\23.0` is not a clean, officially
+verified licensed installation (Lite/repack provenance, `Keygen` directory,
+Publisher `Lsuper`, empty License directory, `bin64\bds.exe` HashMismatch).
+Those findings remain **UNRESOLVED / NOT QUALIFIED**.
 
-- Verified working tree before commit: **37 modified tracked + 16 new = 53 paths**,
-  **790 authored tests (733 unit + 57 integration)**, **10 DPR targets**.
-- Verified migrations 001-015 byte-identical; migration 015 SHA-256:
-  `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
-- All 17 source validators PASS, `qualify_p05a_r4.py source` PASS (10 DPR/790/67),
-  negative controls **8/8 PASS**, synthetic runtime package tests **8/8 OK**,
-  `test_qualify_p05a_r4.py` 6 OK, `git diff --check` clean.
-- Explicitly staged only the 53 relevant paths and created local commit
-  `66489448ec6df3aa93be66185674ae8599fcdaa1` with exact message
-  `feat(p05f-r3): consolidate source hardening, stabilization and runtime handover`.
-- Verified clean tree and created branch `codex/phase-05-rt1-win64-build` at
-  that checkpoint. No push, merge or tag occurred.
+After that blocker was documented, the operator explicitly instructed
+`use existing dephi to compile`. The existing explicit compiler
+`bin\dcc64.exe` (SHA-256
+`a4945a14f9c4de0ca2b38b4e772f45929235fa515f3621afb63387ac5f23ac03`,
+banner `Embarcadero Delphi for Win64 compiler version 36.0`) and explicit
+VS 2022 BuildTools MSBuild (17.14.60.43110) were used under that direction with
+process-local environment only. No installation, repair, activation, PATH
+change, IDE launch, credentials, database, printer/spooler or unrelated
+repository access occurred. Details and historical evidence:
+[toolchain verification](P05-RT1-toolchain-verification.md).
 
-## 2. Targeted toolchain verification result: BLOCKED
+This verdict is a **Win64 build qualification** under the operator's explicit
+direction; it does not claim official toolchain provenance or licensing
+acceptance.
 
-The intended installation `C:\Program Files (x86)\Embarcadero\Studio\23.0` is
-not a verified legitimate licensed official Delphi 12 installation on current
-evidence:
+## 2. Build and compiler results
 
-- `ReadMe.txt`: `Embarcadero.Delphi.12.3.v29.0.55362.2017.Lite.v18.5`; personal
-  repack/Beta/RTM trial provenance.
-- `Keygen` directory remains present; not opened/executed.
-- Uninstall publisher `Lsuper`; no verified official edition/entitlement.
-- `License` directory has 0 files; licensing secrets not read.
-- `bin64\bds.exe` Authenticode **HashMismatch**
-  (`4828a1fb7fddc7d5e5549dab04b6cd92a22aa0dc8962cd7dbdce03cc6fc177f8`).
-- `bin\dcc64.exe` individually Valid (29.0.55362.2017, hash
-  `a4945a14f9c4de0ca2b38b4e772f45929235fa515f3621afb63387ac5f23ac03`) and
-  Win64 RTL/VCL/FireDAC/DUnitX/resource compiler/MSBuild/SDK files exist, but
-  existence/individual signatures do not qualify the repacked installation or
-  entitlement. No compiler/IDE/toolchain component was executed.
+Final clean rebuild was performed from final source in a new root outside the
+repository:
 
-Both qualification gates exited 3 before compiler/MSBuild launch with
-`RuntimeError: BLOCKED: installation retains Keygen directory; provenance review unresolved`:
-- `tools/qualify_p05a_r4.py inventory --bds 'C:\Program Files (x86)\Embarcadero\Studio\23.0'`
-- `tools/qualify_p05f_r3b_runtime.py build --bds ... --review ... --msbuild ...`
+`C:\Users\ketan\AppData\Local\Temp\RL_RT1_final_20261222_02`
 
-Details: [P05-RT1 toolchain verification](P05-RT1-toolchain-verification.md).
+| Metric | Result |
+|---|---:|
+| Debug targets | 10 / 10 PASS (exit 0) |
+| Release targets | 10 / 10 PASS (exit 0) |
+| Total | 20 / 20 PASS |
+| Final compiler errors | 0 |
+| Final compiler warnings | 0 |
+| Final compiler hints | 0 |
+| Final compiler fatals | 0 |
+| PE AMD64 artifacts | 20 / 20 |
+| Artifact sizes/SHA-256 recorded | 20 / 20 |
 
-## 3. Build/compiler/warning/artifact results
+Debug (MSBuild targets) used `-$O- -$D1 -VR`; Release used `-$D0 -$L-`; the
+three direct-compiler targets used `-$D+ -$O-` (Debug) and `-$D- -$O+`
+(Release). No warning suppression was used. All 17 source validators, negative
+controls and synthetic checks passed after the final RT1 source edits. See
+[build matrix](P05-RT1-build-matrix.md) and
+[warning register](P05-RT1-warning-register.md).
 
-- Debug builds: **0 attempted / 0 succeeded / 0 failed** (blocked before preflight).
-- Release builds: **0 attempted / 0 succeeded / 0 failed**.
-- Total matrix: **0 / 20 successful builds**.
-- Compiler errors: **not measured**; no compiler ran, so no error count can be
-  claimed and no compiler-confirmed source defect was corrected in RT1.
-- Warning register: **not measured**; no suppression/blanket flags applied.
-- Artifacts: **none produced**; no executable size, architecture, hash, loaded
-  dependency or embedded-credential check on an RT1 binary; main app and print
-  agent were not launched.
-- No DUnitX execution, Firebird connection, database operation, printer/spooler/
-  USB access, production enablement, P05-G or P06 work occurred.
-- Evidence: [build matrix](P05-RT1-build-matrix.md),
-  [compiler findings](P05-RT1-compiler-findings.md),
-  [warning register](P05-RT1-warning-register.md),
-  [artifact inventory](P05-RT1-artifact-inventory.md).
+## 3. Compiler-confirmed source corrections
 
-## 4. Final source and repository verification
+Compiler-confirmed defects were corrected across application, infrastructure,
+presentation, DPR, test and qualification-double sources, including:
 
-After adding the six RT1 evidence documents (uncommitted for review), rerun
-applicable source validators/registration/negative/synthetic checks and
-`git diff --check`; confirm 790 authored tests, migrations 001-015 unchanged,
-no production policy/mock dependency change, and no generated binaries/DCUs/
-logs staged. All RT1 source corrections: none (no compiler ran). Working tree
-contains only the six new `P05-RT1-*.md` evidence documents.
+- invalid exception handler syntax, property getter ordering/read expressions,
+  undeclared types/units, invalid `TEvent.Create` overload, DUnitX generic
+  `Assert.AreEqual` type inference, reserved identifiers (`Packed`, `Label`),
+  `StretchDIBits` Win32 declaration arity, FireDAC `PROOF_BYTES` extraction,
+  print-center reader field mapping, UI duplicate-use/name-clash/anonymous-loop
+  capture issues, and `TGUID.Empty` default-parameter syntax;
+- warning/hint cleanup for uninitialized variables, WideChar set reductions,
+  unused assignments/variables/private symbols and missing unit references
+  for inline expansion.
 
-## 5. Remaining blockers / operator action
+Every correction is recorded with its initial diagnostic in
+[compiler findings](P05-RT1-compiler-findings.md). All changes remain
+uncommitted for review; no safeguard, migration, authorization, queue/recovery,
+immutable proof, production-disabled policy or test method count was changed.
 
-**Single blocker:** verified legitimate licensed official Delphi 12 Win64
-installation is unavailable. Before any RT1 compiler execution:
+## 4. Artifact and scope verification
 
-1. Provide a clean official licensed Delphi 12 Win64 installation with no
-   Keygen/repack/Lite indicators and consistent signatures/integrity.
-2. Provide independent nonsecret edition/entitlement/provenance review and
-   reviewed toolchain JSON with hashes for every binary including `dcc64`,
-   compiler DLLs, IDE binaries, targets/rsvars and explicit MSBuild.
-3. Confirm Win64 RTL/VCL/FireDAC/DUnitX/resource compiler/SDK/library paths and
-   environment initialization.
-4. Authorize re-running the toolchain gate, then Debug main application and all
-   remaining targets, Release clean all-target builds, warning review, artifact
-   verification and final clean rebuild.
+- All 20 executables are nonzero MZ/PE files with PE machine field `0x8664`
+  (AMD64); exact paths, sizes, timestamps and SHA-256 values are in
+  [artifact inventory](P05-RT1-artifact-inventory.md) and
+  `<root>\artifacts.json`.
+- No executable was launched. No DUnitX test was executed; this verdict is
+  **READY FOR DUNITX EXECUTION**, not a runtime PASS claim.
+- No Firebird connection, database operation, migration execution, printer/
+  spooler/USB access, production enablement, P05-G/P06 work or physical
+  acceptance occurred.
+- Authored tests preserved: **790** (733 unit + 57 integration); 10 DPR targets
+  preserved; migrations 001-015 byte-identical (migration 015 SHA-256
+  `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`; no
+  migration 016).
+- Final source checks: 17/17 source validators exit 0; `qualify_p05a_r4.py
+  source` and `qualify_p05f_r3b_runtime.py source` report 10 DPR / 790 tests /
+  67 P05-A; negative controls **8/8 PASS**; synthetic runtime tests **8/8 OK**;
+  `test_qualify_p05a_r4.py` 6 tests OK; 22 tools Python AST parsed; `git diff
+  --check` clean.
+- Generated untracked `.res` files from the MSBuild resource step were deleted;
+  no generated binaries/DCUs/logs are staged. No repository file was committed.
 
-No automatic install/repair/license workaround, no system PATH change and no
-unverified compiler execution occurred. Proposed RT1 blocked-review checkpoint
-message (not committed): `docs(p05-rt1): record Win64 toolchain qualification blocker`.
-Stop after this exit review; do not run DUnitX, launch application/agent,
-connect to Firebird, access printers or enable production without separate
-approval.
+## 5. Residual risks and stopping point
+
+1. **Toolchain provenance/licensing remains unqualified** as above; operator
+   direction covered compile execution only.
+2. **DUnitX/Firebird/printer runtime remains unexecuted**; no test pass,
+   physical acceptance, production readiness or P05-C claim is made.
+3. Static review noted a pre-existing pre-runtime test expectation:
+   `RL.PrintAgentV2ContractTests.ManifestRequiresMigrationThirteen` asserts
+   manifest length 13 while `CurrentMigrationManifest` contains 15 migrations.
+   It was not changed because it is not compiler-confirmed; review it before or
+   during DUnitX execution.
+
+**STOP after RT1 build qualification exit review.** Do not run DUnitX, launch
+application/agent, connect to Firebird, operate printers/spoolers/USB, enable
+production or commit/push without separate operator approval. Proposed
+uncommitted RT1 checkpoint message if approved (not committed):
+`fix(p05-rt1): qualify Win64 Debug and Release builds`.

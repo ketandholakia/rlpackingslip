@@ -6,6 +6,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   RL.MigrationManifest,
+  RL.SchemaCompatibility,
   RL.PrintAgentPorts,
   RL.PrintAgentQueueContract,
   RL.PrintRecovery,
@@ -95,10 +96,10 @@ var
   Manifest: TArray<TMigrationStamp>;
 begin
   Manifest := CurrentMigrationManifest;
-  Assert.AreEqual(13, Length(Manifest));
+  Assert.AreEqual(13, Integer(Length(Manifest)));
   Assert.AreEqual(13, Manifest[12].Version);
   Assert.AreEqual(ProtectedAgentQueueContractSHA256, Manifest[12].Checksum);
-  Assert.AreEqual(64, Length(Manifest[12].Checksum));
+  Assert.AreEqual(64, Integer(Length(Manifest[12].Checksum)));
   Assert.IsTrue(Pos('013_protected_agent_queue_contract.sql', ProtectedAgentQueueContractFile) > 0);
 end;
 
@@ -400,7 +401,6 @@ procedure TPrintAgentV2ContractTests.ContractGapErrorKindRemainsAvailable;
 var
   RaisedKind: TQueueErrorKind;
 begin
-  RaisedKind := qekInvalidInput;
   try
     raise EPrintQueueError.Create(qekContractGap, 'MIGRATION_013_REQUIRED');
   except

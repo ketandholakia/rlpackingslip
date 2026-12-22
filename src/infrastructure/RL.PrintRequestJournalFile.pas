@@ -16,7 +16,7 @@ type
   procedure ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
  end;
 implementation
-uses Winapi.Windows, System.Classes, System.IOUtils, System.JSON,
+uses Winapi.Windows, System.Classes, System.Generics.Collections, System.IOUtils, System.JSON,
  RL.FixedSlipModel, RL.DatabaseProfileFile, RL.PrintQueue, RL.PrintRequestFingerprint;
 type
  TPrintJournalLease=class(TInterfacedObject)

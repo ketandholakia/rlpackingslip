@@ -15,7 +15,9 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Data.DB,
   FireDAC.Comp.Client,
+  FireDAC.Stan.Param,
   RL.FireDACConnector,
   RL.SchemaCompatibility,
   RL.PackagedMigrationSql, RL.StagedMigrations, RL.MigrationManifest, FireDAC.Stan.Option;

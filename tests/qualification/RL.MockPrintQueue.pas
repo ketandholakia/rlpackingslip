@@ -232,7 +232,7 @@ var
   NormalizedUUID, Purpose, ReasonText, Decision: string;
   I, J, K, TotalCopies, CopyIndex: Integer;
   Copies: TArray<Integer>;
-  Label: Int64;
+  LabelID: Int64;
   JobIndex, PriorIndex: Integer;
   Attempt: TMockQueueAttempt;
   Existing: TMockQueueJob;
@@ -343,7 +343,7 @@ begin
 
   for I := 0 to High(Request.Labels) do
   begin
-    Label := Request.Labels[I];
+    LabelID := Request.Labels[I];
     for CopyIndex := 1 to Copies[I] do
     begin
       Attempt := Default(TMockQueueAttempt);
@@ -351,7 +351,7 @@ begin
       Inc(FNextAttemptID);
       Attempt.JobID := Result.JobID;
       Attempt.DispatchID := Request.DispatchID;
-      Attempt.LabelID := Label;
+      Attempt.LabelID := LabelID;
       Attempt.PriorAttemptID := Request.PriorAttemptID;
       Attempt.CopyNumber := CopyIndex;
       Attempt.AttemptNo := 1;

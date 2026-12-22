@@ -104,7 +104,7 @@ var
 begin
   Fixture := BatchA;
   SeedBatch(Fixture, '10000000-0000-4000-8000-000000000501', JobID, AttemptIDs);
-  Assert.AreEqual(17, Length(AttemptIDs));
+  Assert.AreEqual(17, Integer(Length(AttemptIDs)));
   Batch := FProcessor.ProcessBatch(7, '10000000-0000-4000-8000-000000000001', 100);
   Assert.AreEqual(17, Batch.AttemptsProcessed);
   Assert.AreEqual(17, Batch.Submitted);
@@ -133,7 +133,7 @@ var
 begin
   Fixture := BatchB;
   SeedBatch(Fixture, '10000000-0000-4000-8000-000000000502', JobID, AttemptIDs);
-  Assert.AreEqual(6, Length(AttemptIDs));
+  Assert.AreEqual(6, Integer(Length(AttemptIDs)));
   Assert.AreEqual(Fixture.BoxNumbers[0], Fixture.BoxNumbers[3]);
   Batch := FProcessor.ProcessBatch(7, '10000000-0000-4000-8000-000000000001', 100);
   Assert.AreEqual(6, Batch.Submitted);
@@ -162,7 +162,7 @@ var
 begin
   Fixture := BatchC;
   SeedBatch(Fixture, '10000000-0000-4000-8000-000000000503', JobID, AttemptIDs);
-  Assert.AreEqual(5, Length(AttemptIDs));
+  Assert.AreEqual(5, Integer(Length(AttemptIDs)));
   Batch := FProcessor.ProcessBatch(7, '10000000-0000-4000-8000-000000000001', 100);
   Assert.AreEqual(5, Batch.Submitted);
   Assert.AreEqual(5, FBackendImpl.ExternalAcceptanceCount);
@@ -196,7 +196,7 @@ begin
   Assert.IsTrue(Pos('9 ROLL X 1500 + 1 ROLL X 1000 (PARTIAL)',
     Fixture.PackingTexts[0]) > 0);
   Assert.AreEqual(MaterialBefore.ProofSHA256, FMaterial.ProofSHA256);
-  Assert.AreEqual(Length(MaterialBefore.ProofBytes), Length(FMaterial.ProofBytes));
+  Assert.AreEqual(Integer(Length(MaterialBefore.ProofBytes)), Integer(Length(FMaterial.ProofBytes)));
   for I := 0 to 2 do
   begin
     Assert.AreEqual(MaterialBefore.ProofSHA256,
@@ -204,8 +204,8 @@ begin
     Assert.AreEqual(Ord(pssAccepted),
       Ord(FBackendImpl.SubmissionAt(I).ResultReturned));
   end;
-  Assert.AreEqual(Length(MaterialBefore.ProofBytes),
-    Length(FQueueImpl.AttemptMaterial(AttemptIDs[0]).ProofBytes));
+  Assert.AreEqual(Integer(Length(MaterialBefore.ProofBytes)),
+    Integer(Length(FQueueImpl.AttemptMaterial(AttemptIDs[0]).ProofBytes)));
 end;
 
 procedure TPrintBatchTests.ScenarioDPrinterFailureAfterBox8PreservesState;
@@ -331,9 +331,9 @@ begin
   SeedBatch(Fixture, '10000000-0000-4000-8000-000000000510', JobID, AttemptIDs);
   SeedBatch(Fixture, '10000000-0000-4000-8000-000000000510', ReplayJobID, ReplayAttempts);
   Assert.AreEqual(JobID, ReplayJobID);
-  Assert.AreEqual(Length(AttemptIDs), Length(ReplayAttempts));
+  Assert.AreEqual(Integer(Length(AttemptIDs)), Integer(Length(ReplayAttempts)));
   Assert.AreEqual(6, FQueueImpl.JobAttemptCount(JobID));
-  Assert.AreEqual(6, Length(FQueueImpl.AttemptIDs));
+  Assert.AreEqual(6, Integer(Length(FQueueImpl.AttemptIDs)));
 end;
 
 end.

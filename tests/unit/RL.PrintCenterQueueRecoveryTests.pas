@@ -234,7 +234,7 @@ begin
   Filter := Default(TPrintCenterQueueFilter);
   Page := Reader.ListJobs(Filter);
   Assert.AreEqual(Ord(pqoContractGap), Ord(Page.Outcome));
-  Assert.AreEqual(0, Length(Page.Jobs));
+  Assert.AreEqual(0, Integer(Length(Page.Jobs)));
   Assert.IsTrue(Pos('contract gap', LowerCase(Page.ContractGapDetail)) > 0);
   Assert.AreEqual(1, Repo.ListCalls);
 end;
@@ -259,7 +259,7 @@ begin
   Detail := Reader.ReadJobDetail(700, 0);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Detail.Outcome));
   Assert.AreEqual(1, Repo.DetailCalls);
-  Assert.AreEqual(3, Length(Detail.Attempts));
+  Assert.AreEqual(3, Integer(Length(Detail.Attempts)));
   Assert.IsTrue(Detail.Job.Known);
   Assert.AreEqual(2, Detail.Job.LabelCount);
   Assert.AreEqual(1, Detail.Job.UnknownCount);
@@ -298,9 +298,9 @@ begin
   Filter := Default(TPrintCenterQueueFilter);
   Page := FQueueController.RefreshJobs(Filter);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Page.Outcome));
-  Assert.AreEqual(1, Length(Page.Jobs));
+  Assert.AreEqual(1, Integer(Length(Page.Jobs)));
   Assert.AreEqual(1, FQueueReader.ListCalls);
-  Assert.AreEqual(700, FQueueController.LastPage.Jobs[0].JobID);
+  Assert.AreEqual(Int64(700), FQueueController.LastPage.Jobs[0].JobID);
 end;
 
 procedure TPrintCenterQueueRecoveryTests.QueueControllerRefreshJobDetailReturnsAttempts;
@@ -313,9 +313,9 @@ begin
   FQueueReader.Detail.Job := MakeQueueJob(700, 'D1', 'Frozen customer');
   Detail := FQueueController.RefreshJobDetail(700, 0);
   Assert.AreEqual(Ord(pqoSuccess), Ord(Detail.Outcome));
-  Assert.AreEqual(1, Length(Detail.Attempts));
+  Assert.AreEqual(1, Integer(Length(Detail.Attempts)));
   Assert.AreEqual(1, FQueueReader.DetailCalls);
-  Assert.AreEqual(11, FQueueController.LastJobDetail.Attempts[0].AttemptID);
+  Assert.AreEqual(Int64(11), FQueueController.LastJobDetail.Attempts[0].AttemptID);
 end;
 
 procedure TPrintCenterQueueRecoveryTests.QueueControllerStaleRefreshRejected;
@@ -327,7 +327,7 @@ begin
   FQueueController.CancelRequests;
   Page := FQueueController.ApplyJobs(Token, FQueueReader.Page);
   Assert.AreEqual(Ord(pqoStaleResult), Ord(Page.Outcome));
-  Assert.AreEqual(0, Length(FQueueController.LastPage.Jobs));
+  Assert.AreEqual(0, Integer(Length(FQueueController.LastPage.Jobs)));
 end;
 
 procedure TPrintCenterQueueRecoveryTests.QueueControllerStaleDetailRejected;
@@ -339,7 +339,7 @@ begin
   FQueueController.CancelRequests;
   Detail := FQueueController.ApplyJobDetail(Token, FQueueReader.Detail);
   Assert.AreEqual(Ord(pqoStaleResult), Ord(Detail.Outcome));
-  Assert.AreEqual(0, Length(FQueueController.LastJobDetail.Attempts));
+  Assert.AreEqual(0, Integer(Length(FQueueController.LastJobDetail.Attempts)));
 end;
 
 procedure TPrintCenterQueueRecoveryTests.QueueControllerCancelRequiresSupervisor;

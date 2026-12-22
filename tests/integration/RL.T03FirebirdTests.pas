@@ -51,6 +51,7 @@ type
 implementation
 
 uses
+  System.Classes,
   System.IniFiles,
   System.Variants,
   System.JSON,
@@ -91,8 +92,8 @@ begin
   if Calls = FailAt then raise EDispatchDraftInvalid.Create('Synthetic field-fit rejection.');
   Assert.IsTrue((Candidate.BoxID > 0) and (Candidate.TemplateVersionID = 73003) and
     (Candidate.ProfileID = 73004) and (Candidate.ProfileRevision = 1));
-  Assert.AreEqual(64, Length(Candidate.FieldsHash));
-  Assert.AreEqual(64, Length(Candidate.LogoHash));
+  Assert.AreEqual(64, Integer(Length(Candidate.FieldsHash)));
+  Assert.AreEqual(64, Integer(Length(Candidate.LogoHash)));
   Assert.IsTrue(Length(Candidate.LogoBytes) > 0);
   Fields := TJSONObject.ParseJSONValue(Candidate.SnapshotFieldsJSON);
   try
@@ -120,7 +121,7 @@ begin
   try
     Query.Connection := Connection;
     Query.SQL.Text := SQL;
-    Assert.AreEqual(Length(Values), Query.Params.Count);
+    Assert.AreEqual(Integer(Length(Values)), Query.Params.Count);
     for Index := 0 to High(Values) do
       Query.Params[Index].Value := Values[Index];
     Query.Open;
@@ -424,7 +425,7 @@ begin
       Native.Commit;
       Assert.IsTrue(FSupervisor.TryLoadDraft(Draft.DraftID, Loaded));
       Assert.AreEqual(Draft.Revision, Loaded.Revision);
-      Assert.AreEqual(2, Length(Loaded.Lines));
+      Assert.AreEqual(2, Integer(Length(Loaded.Lines)));
       Assert.AreEqual(Draft.Notes, Loaded.Notes);
       Assert.AreEqual<Int64>(1, Int64(Scalar(FObserver,
         'select count(*) from AUDIT_EVENT where EVENT_CODE = ''DISPATCH_DRAFT_SAVED'' and CORRELATION_ID = :UUID', [UUIDText(Draft.DraftID)])));
@@ -655,7 +656,7 @@ begin
   Criteria := Default(TDispatchSearchCriteria);
   Criteria.ExactUUID := DraftID;
   Rows := Service.Search(Criteria);
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Result := Rows[0];
 end;
 
@@ -677,7 +678,7 @@ begin
   Draft.HasPODate := True;
   Draft.PODate := EncodeDate(2026, 12, 17);
   Draft := FOperator.SaveDraft(Draft);
-  Assert.AreEqual(0, Length(Reader.ListItems(Draft.DraftID)));
+  Assert.AreEqual(0, Integer(Length(Reader.ListItems(Draft.DraftID))));
 
   Layout := TSyntheticLayoutValidator.Create;
   Service := TDispatchIssueService.Create(FOperator,
@@ -688,7 +689,7 @@ begin
     Service.Free;
   end;
   Items := Reader.ListItems(Draft.DraftID);
-  Assert.AreEqual(2, Length(Items));
+  Assert.AreEqual(2, Integer(Length(Items)));
   Assert.AreEqual(1, Items[0].BoxCount);
   Assert.AreEqual(1, Items[1].BoxCount);
   Assert.IsTrue(Items[0].ItemID <> Items[1].ItemID);
@@ -698,8 +699,8 @@ begin
   Assert.AreEqual<Int64>(73004, Snapshot.ProfileID);
   Assert.AreEqual(1, Snapshot.ProfileRevision);
   Assert.IsTrue(Pos('"poNo":"000001"', Snapshot.FieldsJSON) > 0);
-  Assert.AreEqual(3, Length(Snapshot.ProofBytes));
-  Assert.AreEqual(64, Length(Snapshot.ProofSHA256));
+  Assert.AreEqual(3, Integer(Length(Snapshot.ProofBytes)));
+  Assert.AreEqual(64, Integer(Length(Snapshot.ProofSHA256)));
   OtherDraft := NewDraft(FOperator);
   OtherDraft := FOperator.SaveDraft(OtherDraft);
   Assert.WillRaise(procedure begin Reader.ReadBox(OtherDraft.DraftID, Items[0].ItemID, 1); end,
@@ -752,18 +753,18 @@ begin
     Criteria.Product := Draft.Lines[0].ProductCode;
     Criteria.State := dsDraft;
     Rows := OperatorWorkflow.Search(Criteria);
-    Assert.AreEqual(1, Length(Rows));
+    Assert.AreEqual(1, Integer(Length(Rows)));
     Assert.IsTrue(IsEqualGUID(Draft.DraftID, Rows[0].DraftID));
     Assert.AreEqual(Draft.PONumber, Rows[0].PONumber);
     Assert.IsFalse(Rows[0].HasPODate);
     Criteria.Customer := '';
     Criteria.Product := '';
     Rows := OperatorWorkflow.Search(Criteria);
-    Assert.AreEqual(2, Length(Rows));
+    Assert.AreEqual(2, Integer(Length(Rows)));
     Assert.IsTrue(Rows[0].ID > Rows[1].ID);
     Criteria.BeforeID := Rows[0].ID;
     Rows := OperatorWorkflow.Search(Criteria);
-    Assert.AreEqual(1, Length(Rows));
+    Assert.AreEqual(1, Integer(Length(Rows)));
     Assert.IsTrue(IsEqualGUID(Rows[0].DraftID, Draft.DraftID));
     Row := ExactDispatch(OperatorWorkflow, Draft.DraftID);
     Request := SupervisorWorkflow.Prepare(Row, dtCancel, 'Synthetic cancellation');
@@ -803,7 +804,7 @@ begin
     Criteria.BeforeID := 0;
     Criteria.State := dsCancelled;
     Rows := OperatorWorkflow.Search(Criteria);
-    Assert.AreEqual(1, Length(Rows));
+    Assert.AreEqual(1, Integer(Length(Rows)));
     Assert.IsTrue(IsEqualGUID(Rows[0].DraftID, Draft.DraftID));
     Assert.AreEqual<Int64>(2, Int64(Scalar(FObserver, 'select count(*) from DISPATCH_ITEM where DISPATCH_ID = :ID', [Row.ID])));
     Assert.AreEqual<Int64>(1, Int64(Scalar(FObserver, 'select count(*) from AUDIT_EVENT where EVENT_CODE = ''DISPATCH_CANCELLED'' ' +

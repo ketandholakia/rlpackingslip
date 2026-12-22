@@ -17,6 +17,7 @@ implementation
 
 uses
   System.SysUtils,
+  Data.DB,
   FireDAC.Comp.Client,
   FireDAC.Stan.Error,
   FireDAC.Stan.Option,
@@ -546,7 +547,7 @@ begin
         ReadQueue := ReadTextParam(Command, 'QUEUE_NAME');
         SnapshotJSON := Command.ParamByName('SNAPSHOT_JSON').AsWideString;
         Param := Command.ParamByName('PROOF_BYTES');
-        ProofBytes := Copy(Param.AsBytes);
+        ProofBytes := BytesOf(Param.AsBlob);
         ProfileJSON := Command.ParamByName('PROFILE_JSON').AsWideString;
         ContentHash := ReadTextParam(Command, 'CONTENT_HASH');
         ProofHash := ReadTextParam(Command, 'PROOF_HASH');
@@ -764,7 +765,7 @@ function TFireDACPrintAgentQueue.InspectStartup(
   Generation: Int64): TAgentStartupInspection;
 var
   RowCount, AttemptRows, HoldRows: Integer;
-  Classes, DetailText: string;
+  Classes: string;
 begin
   if Generation <= 0 then
     raise EPrintQueueError.Create(qekInvalidInput, 'An approved generation is required.');

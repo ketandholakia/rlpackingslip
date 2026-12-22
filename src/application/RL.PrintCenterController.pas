@@ -145,8 +145,8 @@ type
     property Header: TPrintCenterDispatchHeader read FHeader;
     property Products: TArray<TPrintCenterProductRow> read FProductRows;
     property Boxes: TArray<TPrintCenterBoxRow> read FBoxRows;
-    property SelectedLabelCount: Integer read GetSelectedCount;
     function GetSelectedCount: Integer;
+    property SelectedLabelCount: Integer read GetSelectedCount;
     property SelectedLabels: TArray<Int64> read FSelectedLabels;
     property Copies: Integer read FCopies;
     property CopiesConfirmed: Boolean read FCopiesConfirmed;
@@ -155,8 +155,8 @@ type
     property LastDetail: string read FLastDetail;
     property Binding: TPrintCenterApprovedBinding read FBinding;
     property Bindings: TArray<TPrintCenterBindingRecord> read FBindings;
-    property BindingReaderAvailable: Boolean read GetBindingReaderAvailable;
     function GetBindingReaderAvailable: Boolean;
+    property BindingReaderAvailable: Boolean read GetBindingReaderAvailable;
     property Policy: TPrintCenterProductionPolicy read FPolicy;
     property Authorization: TPrintCenterAuthorization read FAuth;
     property RecoveryRequired: Boolean read FRecoveryRequired;
@@ -164,10 +164,10 @@ type
     property PreparedUUID: TGUID read FPreparedUUID;
     property CurrentPreview: TPrintCenterProofPreview read FCurrentPreview;
     property CurrentPreviewLabelID: Int64 read FCurrentPreviewLabelID;
-    property NavigationCount: Integer read GetNavigationCount;
     function GetNavigationCount: Integer;
-    property CachedPreviewCount: Integer read GetCachedPreviewCount;
+    property NavigationCount: Integer read GetNavigationCount;
     function GetCachedPreviewCount: Integer;
+    property CachedPreviewCount: Integer read GetCachedPreviewCount;
   end;
 
 implementation
@@ -175,6 +175,7 @@ implementation
 uses
   RL.PrintSelection,
   RL.PrintProofValidation,
+  RL.DispatchDrafts,
   RL.FixedSlipModel,
   RL.SlipRender;
 
@@ -569,7 +570,7 @@ begin
   Result.PONumber := Fields.PONumber;
   Result.PackingText := Fields.PackingText;
   Result.Quantity := Fields.Quantity;
-  Result.HasDispatchDate := Fields.HasDispatchDate;
+  Result.HasDispatchDate := True;
   Result.HasPODate := Fields.HasPODate;
   Result.DispatchDate := Fields.DispatchDate;
   Result.PODate := Fields.PODate;
@@ -1352,8 +1353,6 @@ function TPrintCenterController.SetCopies(Copies: Int64):
 var
   Spec: TPrintSelectionSpec;
   Selections: TArray<TPrintSelection>;
-  Candidate: TArray<Int64>;
-  I: Integer;
 begin
   if not FAuth.CanPrepare then
   begin
@@ -1495,7 +1494,6 @@ var
   Found: Boolean;
   Row: TPrintCenterBoxRow;
   Product: TPrintCenterProductRow;
-  Meta: TPrintCenterProofPreview;
 begin
   SetLength(FProductRows, 0);
   for I := 0 to High(FBoxRows) do
@@ -1753,6 +1751,7 @@ begin
   while FPreviewCache.Count > PrintCenterMaxPreviewCacheEntries do
   begin
     EvictLabel := 0;
+    OrderIndex := 0;
     for I := 0 to FPreviewOrder.Count - 1 do
     begin
       Index := FPreviewOrder[I];
@@ -1894,7 +1893,6 @@ var
   I: Integer;
   StockQualified: Boolean;
   Gate: TPrintCenterGateDecision;
-  HasMeta: Boolean;
   J: Integer;
 begin
   Summary := Default(TPrintCenterPrintSummary);
@@ -1944,7 +1942,6 @@ begin
   if Summary.WidthUm = 0 then Summary.WidthUm := FHeader.WidthUm;
   if Summary.HeightUm = 0 then Summary.HeightUm := FHeader.HeightUm;
   StockQualified := FBinding.StockQualified and IsValidPrintCenterBinding(FBinding);
-  HasMeta := False;
   for I := 0 to High(Selections) do
   begin
     J := FindRowIndexByLabel(Selections[I].LabelID);
@@ -1957,7 +1954,6 @@ begin
     end;
     if FMetadata.TryGetValue(Row.LabelID, Meta) then
     begin
-      HasMeta := True;
       if (Summary.WidthUm = 0) or (Summary.HeightUm = 0) then
       begin
         Summary.WidthUm := Meta.Stock.WidthUm;

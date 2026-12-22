@@ -120,7 +120,7 @@ begin
   FReader.Bindings[0] := MakeCenterBindingRecord(HashOf('a'));
   Outcome := FController.RefreshBindings(False, '', 100);
   Assert.AreEqual(Ord(pboSuccess), Ord(Outcome));
-  Assert.AreEqual(1, Length(FController.Bindings));
+  Assert.AreEqual(1, Integer(Length(FController.Bindings)));
   Assert.AreEqual('', FController.Binding.BindingHash);
   Assert.AreEqual(Ord(pcoSuccess), Ord(FController.SelectBinding(HashOf('a'))));
   Binding := FController.Binding;
@@ -140,7 +140,7 @@ begin
   FReader.Bindings[2] := MakeCenterBindingRecord(HashOf('c'));
   Outcome := FController.RefreshBindings(False, '', 100);
   Assert.AreEqual(Ord(pboSuccess), Ord(Outcome));
-  Assert.AreEqual(3, Length(FController.Bindings));
+  Assert.AreEqual(3, Integer(Length(FController.Bindings)));
   Assert.AreEqual('', FController.Binding.BindingHash);
   Assert.AreEqual(Ord(pcoSuccess), Ord(FController.SelectBinding(HashOf('b'))));
   Assert.AreEqual(HashOf('b'), FController.Binding.BindingHash);
@@ -160,11 +160,11 @@ begin
   FReader.Bindings[1].ApprovalStatus := 'REVOKED';
   Outcome := FController.RefreshBindings(False, '', 100);
   Assert.AreEqual(Ord(pboSuccess), Ord(Outcome));
-  Assert.AreEqual(1, Length(FController.Bindings));
+  Assert.AreEqual(1, Integer(Length(FController.Bindings)));
   Assert.IsFalse(FReader.LastIncludeInactive);
   Outcome := FController.RefreshBindings(True, HashOf('a'), 100);
   Assert.AreEqual(Ord(pboSuccess), Ord(Outcome));
-  Assert.AreEqual(1, Length(FController.Bindings));
+  Assert.AreEqual(1, Integer(Length(FController.Bindings)));
   Assert.AreEqual(HashOf('b'), FController.Bindings[0].BindingHash);
   Assert.IsTrue(FReader.LastIncludeInactive);
   Assert.AreEqual(HashOf('a'), FReader.LastAfterHash);

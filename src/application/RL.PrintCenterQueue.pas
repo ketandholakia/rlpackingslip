@@ -44,7 +44,6 @@ type
     FLastDetail: string;
     FLastPage: TPrintCenterQueuePage;
     FLastJobDetail: TPrintCenterQueueDetail;
-    function MapOutcome(Outcome: TPrintOutcome): TPrintCenterQueueOutcome;
   public
     constructor Create(const Requests: TPrintRequestService;
       const Reader: IPrintCenterQueueReader;
@@ -253,24 +252,6 @@ begin
         [Result.Job.JobID, Length(Result.Attempts)])
     else
       Result.Detail := 'Job not found or not visible to this account.';
-  end;
-end;
-
-function TPrintCenterQueueController.MapOutcome(Outcome: TPrintOutcome):
-  TPrintCenterQueueOutcome;
-begin
-  case Outcome of
-    poSuccess, poIdempotentReplay: Result := pqoSuccess;
-    poValidationFailed, poEmptySelection, poInvalidRange, poInvalidCopyCount,
-    poDuplicateOriginal, poFingerprintConflict, poMissingImmutableProof,
-    poInvalidBitmap, poUnqualifiedPrinterProfile, poIncompatibleStock,
-    poDispatchCancelled, poDispatchSuperseded: Result := pqoValidationFailed;
-    poPermissionDenied, poSupervisorApprovalRequired: Result := pqoPermissionDenied;
-    poRecoveryRequired, poCommitOutcomeUnknown, poTransactionConflict,
-    poOperationInProgress, poProductionPrintingDisabled, poBackendUnavailable,
-    poQualificationRequired, poBindingUnavailable: Result := pqoRecoveryRequired;
-  else
-    Result := pqoDatabaseUnavailable;
   end;
 end;
 

@@ -2,6 +2,9 @@ unit RL.PrintFailureInjection;
 
 interface
 
+uses
+  System.SysUtils;
+
 type
   TPrintFailurePoint = (
     fpBeforeQueueClaim,
@@ -40,9 +43,6 @@ type
 function PrintFailurePointCode(Point: TPrintFailurePoint): string;
 
 implementation
-
-uses
-  System.SysUtils;
 
 constructor EInjectedPrintFailure.Create(Point: TPrintFailurePoint; const Detail: string);
 const

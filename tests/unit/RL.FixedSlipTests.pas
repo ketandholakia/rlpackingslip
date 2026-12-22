@@ -277,7 +277,7 @@ begin
     Assert.AreEqual(Border[Count,3], Bounds.Bottom);
     Inc(Count);
   end;
-  Assert.AreEqual(Length(Border), Count);
+  Assert.AreEqual(Integer(Length(Border)), Count);
   Assert.AreEqual(1, LogoCount);
   for Slot in Slots do Assert.IsTrue(SlotText(Proof.Scene, Slot) <> '', Slot);
 end;
@@ -493,7 +493,7 @@ begin
   First := RenderFixture(Data, TMockFactory.Create);
   Second := RenderFixture(Data, TMockFactory.Create);
   Assert.AreEqual(First.SHA256, Second.SHA256);
-  Assert.AreEqual(Length(First.Scene.Primitives), Length(Second.Scene.Primitives));
+  Assert.AreEqual(Integer(Length(First.Scene.Primitives)), Integer(Length(Second.Scene.Primitives)));
   for Index := 0 to High(First.Scene.Primitives) do
   begin
     A := First.Scene.Primitives[Index];

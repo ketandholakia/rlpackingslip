@@ -1,6 +1,6 @@
 # P05-RT1 toolchain verification
 
-**BLOCKED - VERIFIED DELPHI 12 WIN64 INSTALLATION NOT AVAILABLE**
+**PROVENANCE NOT QUALIFIED - OPERATOR-DIRECTED EXISTING DELPHI COMPILE EXECUTED**
 
 Date: 2026-12-22. Repository: `D:\github\RLpackingslip`.
 Branch: `codex/phase-05-rt1-win64-build`.
@@ -123,3 +123,78 @@ bypasses). The operator must supply/confirm:
 diagnostics, warnings, or executable artifacts can be reported from this
 session without an unverified toolchain execution, which is explicitly
 forbidden.
+
+## 6. Resumed targeted verification attempt (2026-12-22)
+
+After the operator reported that the Delphi installation environment had been
+updated, the same explicit intended root
+`C:\Program Files (x86)\Embarcadero\Studio\23.0` was rechecked read-only and
+through the prepared gates. No new installation root was present under
+`C:\Program Files (x86)\Embarcadero`, `C:\Program Files\Embarcadero`, the
+user program directories, or PATH environment variables; PATH still resolved
+`dcc64.exe` to the old Studio 23.0 path. The existing installation still has
+the `Keygen` directory, `ReadMe.txt` Lite/repack metadata, uninstall Publisher
+`Lsuper`, empty License directory and `bin64\bds.exe` HashMismatch; `bin\dcc64.exe`
+was not executed.
+
+Fresh gate commands and results:
+
+| Command | Exit | Result / evidence |
+|---|---:|---|
+| `.\.venv\Scripts\python.exe -X utf8 -B tools\qualify_p05a_r4.py inventory --bds 'C:\Program Files (x86)\Embarcadero\Studio\23.0'` | 3 | `RuntimeError: BLOCKED: installation retains Keygen directory; provenance review unresolved`; `%TEMP%/RL_R4_r3_5hs8a` |
+| `.\.venv\Scripts\python.exe -X utf8 -B tools\qualify_p05f_r3b_runtime.py build --bds 'C:\Program Files (x86)\Embarcadero\Studio\23.0' --review 'C:\Users\ketan\AppData\Local\Temp\missing-toolchain-review.json' --msbuild 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe'` | 3 | `RuntimeError: BLOCKED: installation retains Keygen directory; provenance review unresolved`; `%TEMP%/RL_R3B_r_rwkl1d` |
+
+The reported environment update did not supply a verifiable installation at
+the intended root or another targeted location. No compiler/MSBuild
+execution, build, DUnitX, database or printer operation occurred. The operator
+must provide the clean official licensed installation and reviewed toolchain
+JSON before RT1 can proceed.
+
+## 7. Operator-directed compile execution (2026-12-22)
+
+After the blocker above was reported, the operator explicitly instructed:
+`use existing dephi to compile`. This direction authorized using the existing
+installation at `C:\Program Files (x86)\Embarcadero\Studio\23.0` to
+compile the RT1 targets; it did not install, repair, license, replace or
+re-qualify the installation. The historical provenance, entitlement and
+integrity findings in sections 1-6 remain disclosed and unresolved; toolchain
+provenance is still **NOT QUALIFIED**. No unrelated repository, credential,
+Firebird/database, printer/spooler/USB or application/agent runtime operation
+was performed.
+
+Actual build tool identities and flags:
+
+- Compiler: explicit
+  `C:\Program Files (x86)\Embarcadero\Studio\23.0\bin\dcc64.exe`,
+  SHA-256 `a4945a14f9c4de0ca2b38b4e772f45929235fa515f3621afb63387ac5f23ac03`,
+  file version 29.0.55362.2017, banner
+  `Embarcadero Delphi for Win64 compiler version 36.0`
+  (`Copyright (c) 1983,2025 Embarcadero Technologies, Inc.`). No PATH-selected
+  compiler was used.
+- Explicit MSBuild:
+  `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe`
+  (17.14.60.43110 / banner `17.14.60+43b635718 for .NET Framework`), with
+  process-local environment only. No system PATH or machine configuration was
+  changed.
+- No Delphi IDE, `bin64\bds.exe`, keygen content, license secret or unrelated
+  tool was opened or executed.
+- The prepared package gate was not altered or staged into the repository.
+  A temporary build driver outside the repository at
+  `C:\Users\ketan\AppData\Local\Temp\opencode\rt1_build.py` invoked the
+  explicit compiler/MSBuild paths and wrote fresh outputs outside the
+  repository. No source tree output was reused.
+
+The final clean evidence root is
+`C:\Users\ketan\AppData\Local\Temp\RL_RT1_final_20261222_02` with
+per-project logs, `results-Debug.json`, `results-Release.json` and
+`artifacts.json`. Debug and Release builds of all 10 DPR targets succeeded
+(20/20, exit code 0) with zero compiler errors, warnings, hints or fatals in
+the final logs. Details are in [build matrix](P05-RT1-build-matrix.md),
+[compiler findings](P05-RT1-compiler-findings.md),
+[warning register](P05-RT1-warning-register.md),
+[artifact inventory](P05-RT1-artifact-inventory.md) and
+[exit review](P05-RT1-exit-review.md).
+
+This compile result is a Win64 build qualification under the operator's
+explicit direction, not an official licensed-installation qualification. The
+provenance/licensing caveat must remain attached to any acceptance decision.

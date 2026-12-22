@@ -57,7 +57,7 @@ begin
 end;
 procedure TIssuedLabelCatalogTests.ValidIssuedCatalog;
 begin
- ValidateIssuedCatalog(U,Rows); Assert.AreEqual(2,Length(Rows));
+ ValidateIssuedCatalog(U,Rows); Assert.AreEqual(2,Integer(Length(Rows)));
 end;
 procedure TIssuedLabelCatalogTests.OriginalProduct;
 begin
@@ -125,7 +125,7 @@ begin
 end;
 procedure TIssuedLabelCatalogTests.EmptyCatalog;
 begin
- SetLength(Rows,0); ValidateIssuedCatalog(U,Rows); Assert.AreEqual(0,Length(Rows));
+ SetLength(Rows,0); ValidateIssuedCatalog(U,Rows); Assert.AreEqual(0,Integer(Length(Rows)));
 end;
 procedure TIssuedLabelCatalogTests.DeterministicOrder;
 begin

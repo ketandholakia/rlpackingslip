@@ -1,4 +1,4 @@
-﻿unit RL.T02FirebirdTests;
+unit RL.T02FirebirdTests;
 
 interface
 
@@ -48,9 +48,11 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IniFiles,
   System.Variants,
   FireDAC.Stan.Error,
+  FireDAC.Stan.Param,
   FireDAC.Stan.Option,
   RL.DatabaseProfileFile,
   RL.FireDACMasters,
@@ -79,7 +81,7 @@ begin
   try
     Query.Connection := Connection;
     Query.SQL.Text := SQL;
-    Assert.AreEqual(Length(Args), Query.Params.Count, 'Unexpected fixture parameter count.');
+    Assert.AreEqual(Integer(Length(Args)), Query.Params.Count, 'Unexpected fixture parameter count.');
     for Index := 0 to High(Args) do
       Query.Params[Index].Value := Args[Index];
     Query.Open;
@@ -331,11 +333,11 @@ begin
   Customer := CreateCustomer(Admin, FTag);
   Address := CreateAddress(Admin, Customer.State.Key.ID);
   Customers := Admin.SearchCustomers(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Customers));
+  Assert.AreEqual(1, Integer(Length(Customers)));
   Assert.AreEqual(FTag, Customers[0].Code);
   Assert.AreEqual('ગ્રાહક', Customers[0].Name);
   Addresses := Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Addresses));
+  Assert.AreEqual(1, Integer(Length(Addresses)));
   Assert.AreEqual(Address.AddressText, Addresses[0].AddressText);
   Assert.AreEqual<Int64>(Customer.State.Key.ID, Addresses[0].CustomerID);
 
@@ -347,8 +349,8 @@ begin
   Assert.AreEqual(2, Address.State.Key.Revision);
   Customers := Admin.SearchCustomers(SearchTerm(FTag));
   Addresses := Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Customers));
-  Assert.AreEqual(1, Length(Addresses));
+  Assert.AreEqual(1, Integer(Length(Customers)));
+  Assert.AreEqual(1, Integer(Length(Addresses)));
   Assert.AreEqual(Customer.Name, Customers[0].Name);
   Assert.AreEqual(Address.AddressText, Addresses[0].AddressText);
 
@@ -364,16 +366,16 @@ begin
 
   Address.State.Active := False;
   Address.State.Key := Admin.SaveDeliveryAddress(Address);
-  Assert.AreEqual(0, Length(Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag)))));
   Addresses := Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag, True));
-  Assert.AreEqual(1, Length(Addresses));
+  Assert.AreEqual(1, Integer(Length(Addresses)));
   Assert.AreEqual<Int64>(Address.State.Key.ID, Addresses[0].State.Key.ID);
   Assert.IsFalse(Addresses[0].State.Active);
   Customer.State.Active := False;
   Customer.State.Key := Admin.SaveCustomer(Customer);
-  Assert.AreEqual(0, Length(Admin.SearchCustomers(SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchCustomers(SearchTerm(FTag)))));
   Customers := Admin.SearchCustomers(SearchTerm(FTag, True));
-  Assert.AreEqual(1, Length(Customers));
+  Assert.AreEqual(1, Integer(Length(Customers)));
   Assert.AreEqual<Int64>(Customer.State.Key.ID, Customers[0].State.Key.ID);
   Assert.IsFalse(Customers[0].State.Active);
 
@@ -416,9 +418,9 @@ begin
   Companies := Admin.SearchCompanies(SearchTerm(FTag));
   Profiles := Admin.SearchPackingProfiles(SearchTerm(FTag));
   Products := Admin.SearchProducts(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Companies));
-  Assert.AreEqual(1, Length(Profiles));
-  Assert.AreEqual(1, Length(Products));
+  Assert.AreEqual(1, Integer(Length(Companies)));
+  Assert.AreEqual(1, Integer(Length(Profiles)));
+  Assert.AreEqual(1, Integer(Length(Products)));
   Assert.AreEqual(Company.Name, Companies[0].Name);
   Assert.AreEqual(Company.Location, Companies[0].Location);
   Assert.AreEqual<Int64>(High(Int64), Profiles[0].UnitsPerRoll);
@@ -457,9 +459,9 @@ begin
   Companies := Admin.SearchCompanies(SearchTerm(FTag));
   Profiles := Admin.SearchPackingProfiles(SearchTerm(FTag));
   Products := Admin.SearchProducts(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Companies));
-  Assert.AreEqual(1, Length(Profiles));
-  Assert.AreEqual(1, Length(Products));
+  Assert.AreEqual(1, Integer(Length(Companies)));
+  Assert.AreEqual(1, Integer(Length(Profiles)));
+  Assert.AreEqual(1, Integer(Length(Products)));
   Assert.AreEqual(Company.Location, Companies[0].Location);
   Assert.AreEqual<Int64>(1500, Profiles[0].UnitsPerRoll);
   Assert.AreEqual<Int64>(4, Profiles[0].RollsPerBox);
@@ -471,15 +473,15 @@ begin
   Product.State.Key := Admin.SaveProduct(Product);
   Profile.State.Active := False;
   Profile.State.Key := Admin.SavePackingProfile(Profile);
-  Assert.AreEqual(0, Length(Admin.SearchCompanies(SearchTerm(FTag))));
-  Assert.AreEqual(0, Length(Admin.SearchProducts(SearchTerm(FTag))));
-  Assert.AreEqual(0, Length(Admin.SearchPackingProfiles(SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchCompanies(SearchTerm(FTag)))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchProducts(SearchTerm(FTag)))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchPackingProfiles(SearchTerm(FTag)))));
   Companies := Admin.SearchCompanies(SearchTerm(FTag, True));
   Products := Admin.SearchProducts(SearchTerm(FTag, True));
   Profiles := Admin.SearchPackingProfiles(SearchTerm(FTag, True));
-  Assert.AreEqual(1, Length(Companies));
-  Assert.AreEqual(1, Length(Products));
-  Assert.AreEqual(1, Length(Profiles));
+  Assert.AreEqual(1, Integer(Length(Companies)));
+  Assert.AreEqual(1, Integer(Length(Products)));
+  Assert.AreEqual(1, Integer(Length(Profiles)));
   Assert.AreEqual<Int64>(Company.State.Key.ID, Companies[0].State.Key.ID);
   Assert.AreEqual<Int64>(Product.State.Key.ID, Products[0].State.Key.ID);
   Assert.AreEqual<Int64>(Profile.State.Key.ID, Profiles[0].State.Key.ID);
@@ -523,8 +525,8 @@ begin
   Product.State.Active := True;
   Product.Code := FTag;
   Product.LabelName := 'Denied fixture product';
-  Assert.AreEqual(1, Length(OperatorService.SearchCustomers(SearchTerm(FTag))));
-  Assert.AreEqual(1, Length(Supervisor.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag))));
+  Assert.AreEqual(1, Integer(Length(OperatorService.SearchCustomers(SearchTerm(FTag)))));
+  Assert.AreEqual(1, Integer(Length(Supervisor.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag)))));
   Before := AuditCount;
 
   Assert.WillRaise(
@@ -588,9 +590,9 @@ begin
 
   Customer.State.Active := False;
   Customer.State.Key := Admin.SaveCustomer(Customer);
-  Assert.AreEqual(0, Length(OperatorService.SearchCustomers(SearchTerm(FTag))));
-  Assert.AreEqual(0, Length(Supervisor.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag))));
-  Assert.AreEqual(1, Length(Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag, True))));
+  Assert.AreEqual(0, Integer(Length(OperatorService.SearchCustomers(SearchTerm(FTag)))));
+  Assert.AreEqual(0, Integer(Length(Supervisor.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag)))));
+  Assert.AreEqual(1, Integer(Length(Admin.SearchDeliveryAddresses(Customer.State.Key.ID, SearchTerm(FTag, True)))));
 end;
 
 procedure TT02FirebirdTests.AddressOwnershipAndInactiveCustomer;
@@ -607,7 +609,7 @@ begin
   Address := CreateAddress(Admin, Parent.State.Key.ID);
 
   Before := AuditCount;
-  Assert.AreEqual(0, Length(Admin.SearchDeliveryAddresses(OtherParent.State.Key.ID, SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchDeliveryAddresses(OtherParent.State.Key.ID, SearchTerm(FTag)))));
   Proposed := Address;
   Proposed.CustomerID := OtherParent.State.Key.ID;
   Assert.WillRaise(
@@ -617,7 +619,7 @@ begin
     end, EMastersConflict);
   Assert.AreEqual<Int64>(Before, AuditCount);
   Rows := Admin.SearchDeliveryAddresses(Parent.State.Key.ID, SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual<Int64>(Parent.State.Key.ID, Rows[0].CustomerID);
   Assert.AreEqual<Int64>(Address.State.Key.ID, Rows[0].State.Key.ID);
   Assert.AreEqual(1, Rows[0].State.Key.Revision);
@@ -633,9 +635,9 @@ begin
       Admin.SaveDeliveryAddress(Proposed);
     end, EMastersConflict);
   Assert.AreEqual<Int64>(Before, AuditCount);
-  Assert.AreEqual(0, Length(Admin.SearchDeliveryAddresses(Parent.State.Key.ID, SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchDeliveryAddresses(Parent.State.Key.ID, SearchTerm(FTag)))));
   Rows := Admin.SearchDeliveryAddresses(Parent.State.Key.ID, SearchTerm(FTag, True));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual<Int64>(Address.State.Key.ID, Rows[0].State.Key.ID);
   Assert.IsTrue(Rows[0].State.Active, 'Deactivating a customer preserves the underlying address.');
 end;
@@ -670,10 +672,10 @@ begin
   Profile.State.Key := Admin.SavePackingProfile(Profile);
 
   Rows := Admin.SearchProducts(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual<Int64>(Profile.State.Key.ID, Rows[0].PackingProfileID);
   Assert.IsFalse(Rows[0].PackingProfileActive);
-  Assert.AreEqual(0, Length(Admin.SearchPackingProfiles(SearchTerm(FTag))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchPackingProfiles(SearchTerm(FTag)))));
 
   Before := AuditCount;
   Proposed := Product;
@@ -697,12 +699,12 @@ begin
       Admin.SaveProduct(Unlinked);
     end, EMastersConflict);
   Assert.AreEqual<Int64>(Before, AuditCount);
-  Assert.AreEqual(0, Length(Admin.SearchProducts(SearchTerm(Proposed.Code, True))));
+  Assert.AreEqual(0, Integer(Length(Admin.SearchProducts(SearchTerm(Proposed.Code, True)))));
 
   Product.LabelName := 'Revised label with retained profile';
   Product.State.Key := Admin.SaveProduct(Product);
   Rows := Admin.SearchProducts(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual<Int64>(Profile.State.Key.ID, Rows[0].PackingProfileID);
   Assert.AreEqual(Product.LabelName, Rows[0].LabelName);
   Product.State.Active := False;
@@ -722,7 +724,7 @@ begin
   Product.PackingProfileID := 0;
   Product.State.Key := Admin.SaveProduct(Product);
   Rows := Admin.SearchProducts(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual<Int64>(0, Rows[0].PackingProfileID);
   Assert.IsFalse(Rows[0].PackingProfileActive);
 end;
@@ -740,7 +742,7 @@ begin
   SecondAdmin := Masters(taSecondAdmin);
   Winner := CreateCustomer(Admin, FTag);
   Rows := SecondAdmin.SearchCustomers(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Contender := Rows[0];
   Assert.AreEqual<Int64>(Winner.State.Key.ID, Contender.State.Key.ID);
   Assert.AreEqual(Winner.State.Key.Revision, Contender.State.Key.Revision);
@@ -756,7 +758,7 @@ begin
     First.Rollback;
     Assert.AreEqual<Int64>(Before, AuditCount);
     Rows := SecondAdmin.SearchCustomers(SearchTerm(FTag));
-    Assert.AreEqual(1, Length(Rows));
+    Assert.AreEqual(1, Integer(Length(Rows)));
     Assert.AreEqual(Contender.State.Key.Revision, Rows[0].State.Key.Revision);
     Assert.AreEqual('ગ્રાહક', Rows[0].Name);
 
@@ -787,7 +789,7 @@ begin
       SecondAdmin.SaveCustomer(Contender);
     end, EMastersConflict);
   Rows := SecondAdmin.SearchCustomers(SearchTerm(FTag));
-  Assert.AreEqual(1, Length(Rows));
+  Assert.AreEqual(1, Integer(Length(Rows)));
   Assert.AreEqual(Saved.Revision, Rows[0].State.Key.Revision);
   Assert.AreEqual(Winner.Name, Rows[0].Name);
   Assert.AreEqual<Int64>(Before + 1, AuditCount);

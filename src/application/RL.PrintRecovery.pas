@@ -332,7 +332,6 @@ var
   Authorization: TQueueAuthorization;
   Text: string;
 begin
-  Result := False;
   Authorization := Default(TQueueAuthorization);
   Text := Trim(ErrorText);
   if Text = '' then Text := 'Rejected before external acceptance.';
@@ -350,7 +349,6 @@ function TPrintAttemptProcessor.FinishUnknown(const Claim: TQueueClaim;
 var
   Text, QueueName: string;
 begin
-  Result := False;
   Text := Trim(ErrorText);
   if Text = '' then Text := 'Submission outcome is unknown.';
   QueueName := Authorization.QueueName;

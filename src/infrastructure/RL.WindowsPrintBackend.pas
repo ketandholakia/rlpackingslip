@@ -401,7 +401,6 @@ begin
 
   State := TWindowsDocumentStateMachine.Create;
   JobSession := nil;
-  ExternalJobID := 0;
   try
     State.Advance(wdsPreflightValidated);
     State.Advance(wdsDevModePrepared);

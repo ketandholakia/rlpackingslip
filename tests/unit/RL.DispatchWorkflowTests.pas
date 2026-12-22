@@ -168,7 +168,7 @@ begin
     SetLength(Store.Rows, DispatchPageSize + 1);
     Assert.WillRaise(procedure begin Service.Search(Criteria); end, EDispatchDraftError);
     Store.Rows := [MakeRow(9, dsDraft, False), MakeRow(8, dsIssued, True)];
-    Assert.AreEqual(2, Length(Service.Search(Criteria)));
+    Assert.AreEqual(2, Integer(Length(Service.Search(Criteria))));
   finally
     Service.Free;
   end;

@@ -65,7 +65,7 @@ function IsSHA256(const Value: string): Boolean;
 implementation
 
 uses
-  System.Classes, System.Hash, System.JSON, System.Math,
+  System.Classes, System.Generics.Collections, System.Hash, System.JSON, System.Math,
   RL.Masters, RL.DispatchWorkflow;
 
 procedure Require(Condition: Boolean; const MessageText: string);

@@ -46,6 +46,7 @@ uses
   System.SysUtils,
   System.Hash, RL.MigrationManifest,
   System.Generics.Collections,
+  Data.DB,
   FireDAC.Stan.Option;
 
 const

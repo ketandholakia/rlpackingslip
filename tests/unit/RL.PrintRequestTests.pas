@@ -180,15 +180,15 @@ begin
 end;
 procedure TPrintRequestTests.CompleteDispatch;
 begin
- Expect(poSuccess); Assert.AreEqual(3,Length(B.Pending.Command.Rows));
+ Expect(poSuccess); Assert.AreEqual(3,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SelectedItems;
 begin
- Spec.Mode:=psItems; Spec.IDs:=[Int64(20)]; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psItems; Spec.IDs:=[Int64(20)]; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SingleProduct;
 begin
- Spec.Mode:=psProducts; Spec.IDs:=[Int64(30)]; Expect(poSuccess); Assert.AreEqual(3,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psProducts; Spec.IDs:=[Int64(30)]; Expect(poSuccess); Assert.AreEqual(3,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SingleBox;
 begin
@@ -196,11 +196,11 @@ begin
 end;
 procedure TPrintRequestTests.MultipleBoxes;
 begin
- Spec.Mode:=psBoxes; SetLength(Spec.Boxes,2); Spec.Boxes[0].ItemID:=20; Spec.Boxes[0].BoxID:=40; Spec.Boxes[1].ItemID:=21; Spec.Boxes[1].BoxID:=42; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psBoxes; SetLength(Spec.Boxes,2); Spec.Boxes[0].ItemID:=20; Spec.Boxes[0].BoxID:=40; Spec.Boxes[1].ItemID:=21; Spec.Boxes[1].BoxID:=42; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.ValidRange;
 begin
- Spec.Mode:=psRange; Spec.RangeItem:=20; Spec.FirstBox:=1; Spec.LastBox:=2; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psRange; Spec.RangeItem:=20; Spec.FirstBox:=1; Spec.LastBox:=2; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.ReversedRange;
 begin
@@ -264,7 +264,7 @@ begin
 end;
 procedure TPrintRequestTests.ExpandedAtLimit;
 begin
- ExpandCatalog(100); Spec.Copies:=100; Spec.Confirmed:=True; Assert.AreEqual(100,Length(ResolvePrintSelection(B.Catalog,Spec)));
+ ExpandCatalog(100); Spec.Copies:=100; Spec.Confirmed:=True; Assert.AreEqual(100,Integer(Length(ResolvePrintSelection(B.Catalog,Spec))));
 end;
 procedure TPrintRequestTests.ExpandedOverLimit;
 begin
