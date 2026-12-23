@@ -165,7 +165,7 @@ begin
   FTabs.OnChange := TabsChanged;
 
   SearchBar := AddPanel(Self, alTop, 42);
-  SearchBar.Top := FTabs.Height;
+  SearchBar.Top := FTabs.Top + FTabs.Height;
   SearchLabel := AddLabel(SearchBar, '&Search', 12, 12);
   FSearchText := AddEdit(SearchBar, 70, 8, 170);
   SearchLabel.FocusControl := FSearchText;
@@ -207,6 +207,7 @@ begin
   FEditorPanel.VertScrollBar.Tracking := True;
   FEditorTitle := AddLabel(FEditorPanel, '', 12, 12);
   FEditorTitle.AutoSize := False;
+  FEditorTitle.ShowAccelChar := False;
   FEditorTitle.Width := Px(310);
   FWarning := AddLabel(FEditorPanel, '', 12, 38);
   FWarning.AutoSize := False;
@@ -233,6 +234,7 @@ begin
 
   FProfileLabel := AddLabel(FEditorPanel, '', 12, 301);
   FProfileLabel.AutoSize := False;
+  FProfileLabel.ShowAccelChar := False;
   FProfileLabel.Width := Px(290);
   FProfileSearchLabel := AddLabel(FEditorPanel, 'Find a packing profile', 12, 328);
   FProfileSearch := AddEdit(FEditorPanel, 12, 350, 141);
@@ -559,7 +561,8 @@ begin
         else
         begin
           Failure := mfOther;
-          FailureText := 'Could not use the approved Masters database profile.';
+          FailureText := 'Could not use the approved Masters database profile. ' +
+            'Check the profile file and the database connection.';
         end;
       end;
     end);
@@ -683,12 +686,33 @@ begin
     StartSearch(True);
 end;
 
+// The name is a display aid; without it the editor shows the profile ID.
+function FindProfileName(const Service: IMastersOperations; ProfileID: Int64;
+  IncludeInactive: Boolean): string;
+var
+  Criteria: TMasterSearch;
+  Rows: TArray<TPackingProfileMaster>;
+begin
+  Result := '';
+  Criteria := Default(TMasterSearch);
+  Criteria.AfterID := ProfileID - 1;
+  Criteria.IncludeInactive := IncludeInactive;
+  try
+    Rows := Service.SearchPackingProfiles(Criteria);
+  except
+    on EMastersError do Exit;
+  end;
+  if (Length(Rows) <> 0) and (Rows[0].State.Key.ID = ProfileID) then
+    Result := Rows[0].Name;
+end;
+
 procedure TMastersForm.LoadRecord(RecordID: Int64);
 var
   View: TMasterView;
   CustomerID: Int64;
   IncludeInactive, Found: Boolean;
   Row: TMasterViewRow;
+  ProfileName: string;
 begin
   if not ConfirmReplace then
     Exit;
@@ -699,6 +723,8 @@ begin
     procedure(Service: IMastersOperations)
     begin
       Found := FindMasterViewRow(Service, View, CustomerID, RecordID, IncludeInactive, Row);
+      if Found and (Row.ProfileID <> 0) then
+        ProfileName := FindProfileName(Service, Row.ProfileID, IncludeInactive);
     end,
     procedure
     begin
@@ -708,6 +734,8 @@ begin
         Exit;
       end;
       DisplayEditor(Row, True);
+      FSelectedProfileName := ProfileName;
+      ShowProfile;
       FStatus.SimpleText := Format('Loaded revision %d.', [Row.State.Key.Revision]);
     end);
 end;
@@ -774,12 +802,14 @@ var
   Saved: TMasterKey;
   View: TMasterView;
   CustomerID: Int64;
+  ProfileName: string;
 begin
   if not FSave.Enabled then
     Exit;
   View := FView;
   CustomerID := FCustomerID;
   Row := FEditor;
+  ProfileName := FSelectedProfileName;
   Row.State.Active := FActive.Checked;
   Row.PrimaryText := FFields[0].Text;
   Row.SecondaryText := FFields[1].Text;
@@ -804,6 +834,8 @@ begin
       if (View = mvProducts) and (Trim(Row.UnitName) = '') then
         Row.UnitName := 'NOS';
       DisplayEditor(Row, True);
+      FSelectedProfileName := ProfileName;
+      ShowProfile;
       DisplayPage(nil);
       FStatus.SimpleText := Format('Saved revision %d. Find records to refresh the list.', [Saved.Revision]);
     end, True);

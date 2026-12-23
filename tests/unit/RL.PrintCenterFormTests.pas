@@ -11,6 +11,7 @@ uses
   RL.PrintRequests,
   RL.PrintCenterForm,
   RL.PrintCenterQueue,
+  RL.PrintOperationalStatus,
   RL.PrintCenterTestDoubles;
 
 type
@@ -31,6 +32,7 @@ type
     FWorkflow: TDispatchWorkflowService;
     FRepo: TPrintCenterTestRepository;
     FRequests: TPrintRequestService;
+    FCatalog: TPrintCenterTestCatalog;
     FQueue: TPrintCenterTestQueueRepository;
     FEntered, FGate: TEvent;
     FCloses: Integer;
@@ -43,6 +45,10 @@ type
     function Control(const Name: string): TObject;
     function StatusText: string;
     function QueueJobCount: Integer;
+    procedure LoadTestDispatch;
+    procedure ClickGrid(const Name: string; X, Y: Integer);
+    function SelectedBoxes: Integer;
+    procedure UseStatusReader(const Reader: IPrintOperationalStatusReader);
   public
     [Setup] procedure Setup;
     [TearDown] procedure TearDown;
@@ -51,16 +57,28 @@ type
     [Test] procedure EscKeepsPreviousQueuePage;
     [Test] procedure EscNeverHidesQueueActionOutcome;
     [Test] procedure CloseDuringWorkStillClosesAfterItSettles;
+    [Test] procedure OnlyRowClickOrSpaceChangesPrintSelection;
+    [Test] procedure FirstAttemptRowCanBeSelected;
+    [Test] procedure MissingJobClearsAttemptRow;
+    [Test] procedure GridColumnsCannotBeRearranged;
+    [Test] procedure RefreshReloadsTheOpenDispatch;
+    [Test] procedure AutomaticRefreshKeepsOperatorMessage;
+    [Test] procedure LostDatabaseIsNotShownAsConnected;
   end;
 
 implementation
 
 uses
   Winapi.Windows,
+  Winapi.Messages,
   System.Classes,
   System.Rtti,
   Vcl.ComCtrls,
+  Vcl.Controls,
+  Vcl.ExtCtrls,
+  Vcl.Grids,
   Vcl.StdCtrls,
+  RL.PrintStatusController,
   RL.PrintProofValidation,
   RL.PrintCenterModels,
   RL.PrintCenterController;
@@ -101,6 +119,7 @@ begin
   FStore.OnSearch := Hold;
   FWorkflow := TDispatchWorkflowService.Create(FStore, nil);
   Catalog := TPrintCenterTestCatalog.Create;
+  FCatalog := Catalog;
   FRepo := TPrintCenterTestRepository.Create;
   FRepo.Supervisor := True;
   FRepo.OnCancel := Hold;
@@ -198,6 +217,160 @@ var
 begin
   Result := Length(Context.GetType(TPrintCenterForm).GetField('FQueuePage')
     .GetValue(FForm).AsType<TPrintCenterQueuePage>.Jobs);
+end;
+
+procedure TPrintCenterFormTests.LoadTestDispatch;
+begin
+  FCatalog.SeedDefault;
+  FForm.RequestDispatch(MakeCenterDispatchUUID);
+  FForm.OnShow(FForm);
+  Finish;
+  Assert.StartsWith('Loaded ', StatusText);
+end;
+
+procedure TPrintCenterFormTests.ClickGrid(const Name: string; X, Y: Integer);
+var
+  Grid: TStringGrid;
+  Col, Row: Integer;
+begin
+  // A grid on a hidden form cannot take the focus, so move the row as a click would.
+  Grid := TStringGrid(Control(Name));
+  Grid.MouseToCell(X, Y, Col, Row);
+  if Row > 0 then Grid.Row := Row;
+  Grid.OnMouseDown(Grid, mbLeft, [], X, Y);
+  Grid.OnMouseUp(Grid, mbLeft, [], X, Y);
+end;
+
+function TPrintCenterFormTests.SelectedBoxes: Integer;
+begin
+  Result := TPrintCenterController(Control('FController')).SelectedLabelCount;
+end;
+
+procedure TPrintCenterFormTests.OnlyRowClickOrSpaceChangesPrintSelection;
+var
+  Grid: TStringGrid;
+  Row, X: Integer;
+  Key: Char;
+begin
+  LoadTestDispatch;
+  Grid := TStringGrid(Control('BoxGrid'));
+  Row := Grid.DefaultRowHeight + 1;
+  X := Grid.ColWidths[0] + 10;
+  ClickGrid('BoxGrid', X, Row + Row div 2);
+  Assert.AreEqual(1, SelectedBoxes, 'A click on a box row selects it');
+  Grid.Perform(WM_KEYDOWN, VK_DOWN, 0);
+  Assert.AreEqual(2, Grid.Row);
+  Assert.AreEqual(1, SelectedBoxes, 'Moving with the arrow keys must not select');
+  ClickGrid('BoxGrid', X, Row div 2);
+  Assert.AreEqual(1, SelectedBoxes, 'The header is not a box');
+  Key := ' ';
+  Grid.OnKeyPress(Grid, Key);
+  Assert.AreEqual(2, SelectedBoxes, 'The space bar selects the current box');
+  ClickGrid('ProductGrid', X, Row div 2);
+  Assert.AreEqual(2, SelectedBoxes, 'The header is not a product');
+end;
+
+procedure TPrintCenterFormTests.FirstAttemptRowCanBeSelected;
+begin
+  FQueue.Detail.Outcome := pqoSuccess;
+  FQueue.Detail.Job := MakeQueueJob(7, 'D1', 'C1');
+  FQueue.Detail.Attempts := [MakeQueueAttempt(7, 41, 800), MakeQueueAttempt(7, 42, 801)];
+  Assert.AreEqual<Int64>(0, FForm.SelectedAttemptID);
+  TEdit(Control('QueueJobEdit')).Text := '7';
+  ClickButton('QueueLookupButton');
+  Finish;
+  TStringGrid(Control('AttemptGrid')).Row := 1;
+  Assert.AreEqual<Int64>(41, FForm.SelectedAttemptID);
+  TStringGrid(Control('AttemptGrid')).Row := 2;
+  Assert.AreEqual<Int64>(42, FForm.SelectedAttemptID);
+end;
+
+procedure TPrintCenterFormTests.MissingJobClearsAttemptRow;
+begin
+  FirstAttemptRowCanBeSelected;
+  FQueue.Detail := Default(TPrintCenterQueueDetail);
+  FQueue.Detail.Outcome := pqoSuccess;
+  ClickButton('QueueLookupButton');
+  Finish;
+  Assert.AreEqual<Int64>(0, FForm.SelectedAttemptID);
+  Assert.AreEqual('', TStringGrid(Control('AttemptGrid')).Cells[0, 1]);
+end;
+
+procedure TPrintCenterFormTests.GridColumnsCannotBeRearranged;
+var
+  Name: string;
+begin
+  // Rows are filled by column number, so a moved column would show wrong values.
+  for Name in ['ProductGrid', 'BoxGrid', 'QueueGrid', 'AttemptGrid'] do
+    Assert.IsFalse(goColMoving in TStringGrid(Control(Name)).Options, Name);
+end;
+
+procedure TPrintCenterFormTests.RefreshReloadsTheOpenDispatch;
+var
+  Reads: Integer;
+begin
+  LoadTestDispatch;
+  Reads := FCatalog.ReadCatalogCalls;
+  ClickButton('RefreshButton');
+  Finish;
+  Assert.IsTrue(FCatalog.ReadCatalogCalls > Reads, StatusText);
+  Assert.StartsWith('Loaded ', StatusText);
+end;
+
+procedure TPrintCenterFormTests.UseStatusReader(const Reader: IPrintOperationalStatusReader);
+begin
+  FForm.Configure(TPrintCenterController(Control('FController')),
+    TPrintCenterQueueController(Control('FQueueController')),
+    TPrintStatusController.Create(Reader, MakeCenterAuth('RL_SUPERVISOR'), MakeQualifiedPolicy, ''));
+end;
+
+procedure TPrintCenterFormTests.AutomaticRefreshKeepsOperatorMessage;
+var
+  Reader: TPrintCenterTestStatusReader;
+  Timer: TTimer;
+begin
+  Reader := TPrintCenterTestStatusReader.Create;
+  UseStatusReader(Reader);
+  ClickButton('SearchButton');
+  Finish;
+  Assert.StartsWith('Loaded 1 dispatch', StatusText);
+  Timer := TTimer(Control('FStatusTimer'));
+  Timer.OnTimer(Timer);
+  Finish;
+  Assert.IsTrue(Reader.ReadCalls > 0);
+  Assert.StartsWith('Loaded 1 dispatch', StatusText);
+  ClickButton('StatusRefreshButton');
+  Finish;
+  Assert.StartsWith('Operational status: ', StatusText);
+end;
+
+procedure TPrintCenterFormTests.LostDatabaseIsNotShownAsConnected;
+var
+  Reader: TPrintCenterTestStatusReader;
+
+  function DatabaseText: string;
+  begin
+    Result := TLabel(Control('StatusDatabaseLabel')).Caption;
+  end;
+
+begin
+  Reader := TPrintCenterTestStatusReader.Create;
+  Reader.Snapshot.Outcome := posoSuccess;
+  Reader.Snapshot.DatabaseServerObserved := True;
+  Reader.Snapshot.ObservedUTC := EncodeDate(2026, 12, 24);
+  UseStatusReader(Reader);
+  ClickButton('StatusRefreshButton');
+  Finish;
+  Assert.Contains(DatabaseText, 'CONNECTED');
+  Reader.FailWithException := True;
+  ClickButton('StatusRefreshButton');
+  Finish;
+  Assert.StartsWith('Database: NOT CONFIRMED | last 2026-12-24', DatabaseText);
+  Assert.EndsWith('(stale)', TLabel(Control('QueueLabel')).Caption);
+  Reader.FailWithException := False;
+  ClickButton('StatusRefreshButton');
+  Finish;
+  Assert.StartsWith('Database: CONNECTED', DatabaseText);
 end;
 
 procedure TPrintCenterFormTests.EscCancelsSearchAndKeepsFormOpen;

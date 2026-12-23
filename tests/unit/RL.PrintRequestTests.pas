@@ -85,6 +85,7 @@ type
   [Test] procedure QueueHeld;
   [Test] procedure SupervisorReconciliation;
   [Test] procedure RoleSubstitution;
+  [Test] procedure UnavailableDatabaseIsNamedInMessage;
  end;
 implementation
 uses RL.PrintSelection, RL.PrintRequestFingerprint, RL.PrintProofValidation,
@@ -375,6 +376,14 @@ end;
 procedure TPrintRequestTests.SupervisorReconciliation;
 begin
  B.Supervisor:=True; Assert.AreEqual(Ord(poSuccess),Ord(Service.Reconcile(90,'REPLACE','Observed damage'))); Assert.AreEqual(1,B.Decisions); Assert.AreEqual(0,B.Enqueues);
+end;
+procedure TPrintRequestTests.UnavailableDatabaseIsNamedInMessage;
+var E:EPrintRequest;
+begin
+ E:=EPrintRequest.Create(poDatabaseUnavailable);
+ try Assert.Contains(E.Message,'database is unavailable'); finally E.Free; end;
+ E:=EPrintRequest.Create(poQueueHeld);
+ try Assert.AreEqual('The print request could not be completed.',E.Message); finally E.Free; end;
 end;
 procedure TPrintRequestTests.RoleSubstitution;
 begin

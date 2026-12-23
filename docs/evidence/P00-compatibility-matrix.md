@@ -268,3 +268,13 @@ Lost-save checks for masters, drafts, print requests and migrations pass 12/12
 and the 57 integration tests pass 57/57 in both builds. Not run:
 visible VCL, LAN and physical printer. No migration changed; production
 remains disabled. See `P05-RT4-exit-review.md`.
+
+## P05-RT5 visible application update (2026-12-24)
+
+The real Win64 Release application was driven on screen at 100% display scaling
+against a private Firebird 5.0.4 server: start screen, Masters, Dispatch and
+Print Center, including loss and return of the server. The program now links its
+manifest (visual styles, per-monitor DPI). Unit tests pass 764/764 and
+integration tests 57/57 in Debug and Release. Not run: other display scaling,
+LAN and physical printer. No migration changed; production remains disabled.
+See `P05-RT5-exit-review.md`.

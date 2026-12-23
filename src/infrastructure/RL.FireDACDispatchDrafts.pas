@@ -296,7 +296,8 @@ begin
     on Error: EFDDBEngineException do
       RaiseDispatchDatabaseError(Error);
     else
-      raise EDispatchDraftError.Create('Could not open or use the verified dispatch session.');
+      raise EDispatchDraftError.Create('Could not open or use the verified dispatch session. ' +
+        'Check the database connection and try again.');
   end;
 end;
 

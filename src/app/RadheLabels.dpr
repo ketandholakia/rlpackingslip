@@ -71,6 +71,9 @@ uses
   RL.DispatchListForm in '..\presentation\RL.DispatchListForm.pas',
   RL.PrintCenterForm in '..\presentation\RL.PrintCenterForm.pas';
 
+// Links the project manifest: Windows visual styles and per-monitor DPI.
+{$R *.res}
+
 function MastersFactory(Profile: TDatabaseProfile): TFunc<IMastersOperations>;
 begin
   Result :=

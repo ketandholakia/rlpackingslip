@@ -205,7 +205,7 @@ assert not list((root / 'src').rglob('*.dfm'))
 # Test inventory: prior 589 preserved +95 new unit methods = 684 (627 unit/57 integration).
 expected_new = {
     'RL.PrintCenterSelectionTests.pas': ('TPrintCenterSelectionTests', 41),
-    'RL.PrintCenterPreviewTests.pas': ('TPrintCenterPreviewTests', 19),
+    'RL.PrintCenterPreviewTests.pas': ('TPrintCenterPreviewTests', 21),
     'RL.PrintCenterQueueRecoveryTests.pas': ('TPrintCenterQueueRecoveryTests', 35),
 }
 new_total = 0
@@ -217,7 +217,7 @@ for file, (fixture, count) in expected_new.items():
         assert text.count(f'procedure {fixture}.{name};') == 1, (file, name)
     assert 'Sleep(' not in text, file
     new_total += count
-assert new_total == 95, new_total
+assert new_total == 97, new_total
 foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
@@ -225,14 +225,14 @@ for file, (fixture, _) in expected_new.items():
 for unit_ref in ('RL.PrintCenterModels in', 'RL.PrintCenterQueue in',
                  'RL.PrintCenterController in', 'RL.PrintCenterTestDoubles in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 752' in foundation
+assert 'Results.PassCount <> 764' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (752, 57, 809), (unit, integration, total)
+assert (unit, integration, total) == (764, 57, 821), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestCatalog', 'TPrintCenterTestRepository',
              'TPrintCenterTestWorkflowStore', 'TPrintCenterTestQueueReader',

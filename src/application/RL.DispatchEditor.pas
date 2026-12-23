@@ -49,6 +49,8 @@ type
     function PackedDraftForIssue: TDispatchDraft;
     property Draft: TDispatchDraft read GetDraft;
     property Dirty: Boolean read FDirty;
+    // False for a new draft the operator has not filled in, although it is unsaved.
+    function HasWorkToLose: Boolean;
     property State: TDispatchEditState read FState;
   end;
 
@@ -81,6 +83,16 @@ begin
   FDraft := CloneDispatchDraft(Draft);
   FDirty := Dirty;
   FState := deEditing;
+end;
+
+function TDispatchEditor.HasWorkToLose: Boolean;
+begin
+  if FState in [deConflict, deCommitUnknown] then Exit(True);
+  Result := FDirty and ((FDraft.Revision <> 0) or (FDraft.CustomerID <> 0) or
+    (FDraft.AddressID <> 0) or (Length(FDraft.Lines) <> 0) or
+    FDraft.HasPODate or FDraft.HasDispatchDate or
+    (FDraft.PONumber + FDraft.ReferenceText + FDraft.Notes <> '') or
+    not IsEqualGUID(FDraft.SupersedesDraftID, TGUID.Empty));
 end;
 
 function TDispatchEditor.GetDraft: TDispatchDraft;

@@ -41,6 +41,8 @@ type
     [Test] procedure AutomaticDispatchNumberAndRequiredIssuePO;
     [Test] procedure CorrectionUsesNewIdentityAndPreservesReason;
     [Test] procedure IssueTokenReplayAndUnknownCommit;
+    [Test] procedure UntouchedNewDraftHasNoWorkToLose;
+    [Test] procedure EnteredDraftHasWorkToLoseUntilSaved;
   end;
 
 implementation
@@ -825,6 +827,27 @@ begin
   Correction := FEditor.Draft;
   Assert.AreEqual('Corrected packing', Correction.CorrectionReason);
   Assert.IsTrue(IsEqualGUID(Original.DraftID, Correction.SupersedesDraftID));
+end;
+
+procedure TDispatchDraftTests.UntouchedNewDraftHasNoWorkToLose;
+begin
+  FEditor.StartNew(True);
+  Assert.IsTrue(FEditor.Dirty, 'A new draft is still unsaved');
+  Assert.IsFalse(FEditor.HasWorkToLose);
+end;
+
+procedure TDispatchDraftTests.EnteredDraftHasWorkToLoseUntilSaved;
+var
+  Draft: TDispatchDraft;
+begin
+  StartEditorWithLine;
+  Assert.IsTrue(FEditor.HasWorkToLose);
+  FEditor.Save;
+  Assert.IsFalse(FEditor.HasWorkToLose);
+  Draft := FEditor.Draft;
+  Draft.Notes := 'Changed after saving';
+  FEditor.UpdateHeader(Draft);
+  Assert.IsTrue(FEditor.HasWorkToLose);
 end;
 
 procedure TDispatchDraftTests.IssueTokenReplayAndUnknownCommit;

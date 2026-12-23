@@ -72,7 +72,7 @@ for p in list((root/'src/application').glob('RL.PrintRequest*.pas'))+[
  root/'src/application/RL.IssuedLabelCatalog.pas',root/'src/application/RL.PrintProofValidation.pas']:
  text=p.read_text(encoding='utf-8-sig')
  assert not re.search(r'FireDAC|Vcl\.|Winapi\.|spool',text,re.I),p
-for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),('PrintRequest','TPrintRequestTests',49)]:
+for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),('PrintRequest','TPrintRequestTests',50)]:
  text=read(f'tests/unit/RL.{test}Tests.pas')
  names=re.findall(r'\[Test\]\s*procedure (\w+)',text)
  assert len(names)==len(set(names))==count
@@ -80,7 +80,7 @@ for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),
  dpr=read('tests/unit/RadheFoundationTests.dpr')
  assert 'RegisterTestFixture('+fixture+')' in dpr and 'RL.'+test+'Tests in ' in dpr
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I)) for p in (root/'tests').rglob('*.pas'))
-assert unit_count==809
+assert unit_count==821
 service=read('src/application/RL.PrintRequests.pas')
 assert service.count('CreateGUID(')==1
 assert 'if Pending.Submitting then Exit(Resolve(Pending))' in service

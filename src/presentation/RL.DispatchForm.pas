@@ -97,13 +97,13 @@ function AskPositive(const Title, Prompt: string; out Value: Int64): Boolean;
 var
   Input: string;
 begin
+  // Ask again after a typing error; giving up would discard a half-entered packing plan.
   Input := '';
-  Result := InputQuery(Title, Prompt, Input);
-  if Result and (not TryStrToInt64(Trim(Input), Value) or (Value <= 0)) then
-  begin
+  repeat
+    Result := InputQuery(Title, Prompt, Input);
+    if not Result or (TryStrToInt64(Trim(Input), Value) and (Value > 0)) then Exit;
     MessageDlg('Enter a positive whole number.', mtError, [mbOK], 0);
-    Result := False;
-  end;
+  until False;
 end;
 
 function ChooseRow(const Title: string; const Rows: TArray<string>): Integer;
@@ -113,6 +113,12 @@ var
   Buttons: TPanel;
   Accept, Cancel: TButton;
   Row: string;
+
+  function Px(Value: Integer): Integer;
+  begin
+    Result := MulDiv(Value, Dialog.CurrentPPI, 96);
+  end;
+
 begin
   Result := -1;
   if Length(Rows) = 0 then
@@ -124,27 +130,28 @@ begin
   try
     Dialog.Caption := Title;
     Dialog.Position := poMainFormCenter;
-    Dialog.Width := 640;
-    Dialog.Height := 420;
+    Dialog.Width := Px(640);
+    Dialog.Height := Px(420);
     Dialog.BorderStyle := bsSizeable;
     List := TListBox.Create(Dialog);
     List.Parent := Dialog;
     List.Align := alClient;
-    for Row in Rows do List.Items.Add(Row);
+    for Row in Rows do
+      List.Items.Add(StringReplace(AdjustLineBreaks(Row), sLineBreak, ', ', [rfReplaceAll]));
     List.ItemIndex := 0;
     Buttons := TPanel.Create(Dialog);
     Buttons.Parent := Dialog;
     Buttons.Align := alBottom;
-    Buttons.Height := 44;
+    Buttons.Height := Px(44);
     Accept := TButton.Create(Dialog);
     Accept.Parent := Buttons;
-    Accept.SetBounds(12, 8, 100, 28);
+    Accept.SetBounds(Px(12), Px(8), Px(100), Px(28));
     Accept.Caption := 'Choose';
     Accept.ModalResult := mrOk;
     Accept.Default := True;
     Cancel := TButton.Create(Dialog);
     Cancel.Parent := Buttons;
-    Cancel.SetBounds(122, 8, 100, 28);
+    Cancel.SetBounds(Px(122), Px(8), Px(100), Px(28));
     Cancel.Caption := 'Cancel';
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
@@ -203,7 +210,7 @@ begin
   Caption := 'Radhe Labels - Dispatch drafts';
   Position := poScreenCenter;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
-  Width := Min(Px(1080), WorkArea.Width);
+  Width := Min(Px(1120), WorkArea.Width);
   Height := Min(Px(740), WorkArea.Height);
   KeyPreview := True;
   Scaled := True;
@@ -229,10 +236,16 @@ begin
   FReconcile := AddButton('Resolve action', 874, 27, 114, ReconcileClick);
   FPrintCenter := AddButton('Print Center', 994, 27, 84, PrintCenterClick);
   FNumber := AddLabel('Dispatch number assigned on save', 12, 68);
+  FNumber.ShowAccelChar := False;
   AddButton('Find customer', 12, 100, 126, CustomerClick, True);
   FCustomer := AddLabel('No customer selected', 150, 106);
+  FCustomer.ShowAccelChar := False;
   AddButton('Find address', 12, 136, 126, AddressClick, True);
   FAddress := AddLabel('No address selected', 150, 142);
+  FAddress.ShowAccelChar := False;
+  FAddress.AutoSize := False;
+  FAddress.WordWrap := True;
+  FAddress.SetBounds(Px(150), Px(140), Px(838), Px(34));
   FPO := AddEdit('PO number', 12, 178, 220);
   FPO.MaxLength := 100;
   FPODate := AddEdit('PO date (yyyy-mm-dd)', 244, 178, 170);
@@ -341,7 +354,7 @@ begin
         on E: EMastersError do Failure := E.Message;
         on E: EPackingValidation do Failure := E.Message;
         on E: EFixedSlipError do Failure := E.Message;
-        else Failure := 'Could not complete the dispatch operation.';
+        else Failure := 'Could not complete the dispatch operation. Check the database connection and try again.';
       end;
     end);
   FWorker.FreeOnTerminate := False;
@@ -406,7 +419,7 @@ begin
     else FCustomer.Caption := 'Customer ID ' + IntToStr(Draft.CustomerID);
     if Draft.AddressID = 0 then FAddress.Caption := 'No address selected'
     else if (Draft.AddressID = FDisplayAddressID) and (FDisplayAddressText <> '') then
-      FAddress.Caption := FDisplayAddressText
+      FAddress.Caption := StringReplace(AdjustLineBreaks(FDisplayAddressText), sLineBreak, ', ', [rfReplaceAll])
     else FAddress.Caption := 'Delivery ID ' + IntToStr(Draft.AddressID);
     FPO.Text := Draft.PONumber;
     FPODate.Text := '';
@@ -511,8 +524,7 @@ end;
 function TDispatchForm.ConfirmDiscard: Boolean;
 begin
   Result := True;
-  if (FEditor <> nil) and (FHeaderDirty or FEditor.Dirty or
-      (FEditor.State in [deConflict, deCommitUnknown])) then
+  if (FEditor <> nil) and (FHeaderDirty or FEditor.HasWorkToLose) then
     Result := MessageDlg('Discard the visible changes and reconcile or leave the current draft?',
       mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes;
 end;
@@ -561,6 +573,12 @@ begin
       RefreshView;
       if RecoveryError then FStatus.Caption := 'Lifecycle recovery is unavailable. Draft editing remains available.'
       else if FHasPendingTransition then FStatus.Caption := 'Resolve the saved lifecycle action before another terminal action.';
+    end,
+    procedure(Unknown: Boolean)
+    begin
+      // Without an editor nothing on this form can work.
+      FStatus.Caption := 'Dispatch could not be opened. Check the profile and the database connection, ' +
+        'then close this window and start it again.';
     end);
 end;
 

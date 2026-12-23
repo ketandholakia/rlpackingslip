@@ -50,6 +50,8 @@ type
     [Test] procedure StalePreviewResultRejected;
     [Test] procedure StaleDispatchResultRejected;
     [Test] procedure DispatchChangeClearsSelectionAndCache;
+    [Test] procedure FailedReadIsNotReportedAsProfileError;
+    [Test] procedure MissingBindingIsNotReportedAsHeldQueue;
   end;
 
 implementation
@@ -334,6 +336,43 @@ begin
   Assert.AreEqual(Ord(pcoStaleResult), Ord(FController.ApplyDispatchSnapshot(Token, Snapshot)));
   Assert.IsTrue(IsEqualGUID(FController.CurrentDispatch, TGUID.Empty));
   Assert.AreEqual(0, Integer(Length(FController.Boxes)));
+end;
+
+procedure TPrintCenterPreviewTests.FailedReadIsNotReportedAsProfileError;
+begin
+  FCatalog.SeedSingle;
+  Assert.AreEqual(Ord(pcoSuccess), Ord(FController.LoadDispatch(MakeCenterDispatchUUID)));
+  FCatalog.FailReadProof := True;
+  FController.PreviewByItemBox(20, 1);
+  Assert.AreEqual('PREVIEW_READ_FAILED', FController.CurrentPreview.ErrorCode);
+  Assert.Contains(FController.CurrentPreview.Detail, 'database is unavailable');
+  FCatalog.FailReadProof := False;
+  FController.PreviewByItemBox(20, 1);
+  Assert.IsTrue(FController.CurrentPreview.Valid, 'The preview must recover with the database');
+end;
+
+procedure TPrintCenterPreviewTests.MissingBindingIsNotReportedAsHeldQueue;
+var
+  Summary: TPrintCenterPrintSummary;
+
+  function Warnings: string;
+  begin
+    Assert.AreEqual(Ord(pcoSuccess), Ord(FController.LoadDispatch(MakeCenterDispatchUUID)));
+    Assert.AreEqual(Ord(pcoSuccess), Ord(FController.SelectAll));
+    Assert.AreEqual(Ord(pcoSuccess), Ord(FController.BuildSummary(Summary)));
+    Assert.IsFalse(Summary.ProductionSubmissionEnabled);
+    Result := string.Join('|', Summary.Warnings);
+  end;
+
+begin
+  FCatalog.SeedSingle;
+  FController.SetApprovedBinding(Default(TPrintCenterApprovedBinding));
+  Assert.IsFalse(Warnings.Contains('queue is held'), 'No binding was selected');
+  Assert.Contains(Warnings, 'No approved printer binding is active');
+  FCatalog.Binding.OnHold := True;
+  FCatalog.Binding.Approved := True;
+  FController.SetApprovedBinding(MakeCenterBinding);
+  Assert.Contains(Warnings, 'Print queue is held');
 end;
 
 procedure TPrintCenterPreviewTests.DispatchChangeClearsSelectionAndCache;

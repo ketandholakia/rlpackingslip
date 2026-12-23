@@ -111,6 +111,7 @@ begin
   FStatus.Parent := Self;
   FStatus.Align := alBottom;
   FStatus.AutoSize := False;
+  FStatus.ShowAccelChar := False;
   FStatus.WordWrap := True;
   FStatus.Height := Px(80);
   FViewer := TScrollBox.Create(Self);

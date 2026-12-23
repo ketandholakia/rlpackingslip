@@ -27,7 +27,7 @@ type
     Rows: TArray<TIssuedLabelRow>;
     Binding: TPrintBinding;
     ReadBindingCalls, ReadProofCalls, ReadCatalogCalls: Integer;
-    FailReadCatalog: Boolean;
+    FailReadCatalog, FailReadProof: Boolean;
     constructor Create;
     procedure SeedDefault;
     procedure SeedSingle;
@@ -473,6 +473,7 @@ var
   StockJSON: string;
 begin
   Inc(ReadProofCalls);
+  if FailReadProof then raise EPrintRequest.Create(poDatabaseUnavailable);
   if not IsEqualGUID(Dispatch, Row.DispatchUUID) then
     raise EIssuedCatalog.Create('Foreign dispatch proof request.');
   Result := Default(TIssuedSlipSnapshot);

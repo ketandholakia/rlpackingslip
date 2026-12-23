@@ -92,7 +92,12 @@ implementation
 function DefaultPrintSelection:TPrintSelectionSpec;
 begin Result:=Default(TPrintSelectionSpec); Result.Mode:=psDispatch; Result.Copies:=1; end;
 constructor EPrintRequest.Create(Outcome:TPrintOutcome);
-begin inherited Create('The print request could not be completed.'); FOutcome:=Outcome; end;
+begin
+ if Outcome=poDatabaseUnavailable then
+  inherited Create('The database is unavailable or did not complete the request. Check the connection and try again.')
+ else inherited Create('The print request could not be completed.');
+ FOutcome:=Outcome;
+end;
 procedure PrintRequire(Condition:Boolean; Outcome:TPrintOutcome);
 begin if not Condition then raise EPrintRequest.Create(Outcome); end;
 function ClonePrintCommand(const C:TPrintCommand):TPrintCommand;

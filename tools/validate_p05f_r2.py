@@ -245,14 +245,14 @@ foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
-assert 'Results.PassCount <> 752' in foundation
+assert 'Results.PassCount <> 764' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (752, 57, 809), (unit, integration, total)
+assert (unit, integration, total) == (764, 57, 821), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestStatusReader', 'FailWithException', 'LastBindingHash',
              'LastExpectedEpoch', 'OnRead', 'ReadStatus', 'MakeQualifiedPolicy'):

@@ -110,7 +110,7 @@ assert new_methods==77
 assert 'Sleep(' not in mock and 'Sleep(' not in queue
 legacy={
  'RL.PrintRequestHardeningTests':29,
- 'RL.PrintRequestTests':49,
+ 'RL.PrintRequestTests':50,
  'RL.IssuedLabelCatalogTests':25,
 }
 for fixture,count in legacy.items():
@@ -122,7 +122,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(752, 57, 809),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(764, 57, 821),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',
@@ -130,7 +130,7 @@ for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRec
     assert unit_ref in dpr,unit_ref
 for fixture in ('TPrintBackendTests','TPrintRecoveryTests','TPrintBatchTests'):
     assert f'RegisterTestFixture({fixture})' in dpr,fixture
-assert 'Results.PassCount <> 752' in dpr
+assert 'Results.PassCount <> 764' in dpr
 for file in list((root/'tests').rglob('*.dpr')):
     text=read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'",text,re.I):

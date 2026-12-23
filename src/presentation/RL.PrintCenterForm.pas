@@ -63,6 +63,8 @@ type
     FPreviewZoom: Integer;
     FAspect: Double;
     FUpdating: Boolean;
+    FPressedRow: Integer;
+    FFocusBefore: TWinControl;
     Pages: TPageControl;
     PrintTab, QueueTab: TTabSheet;
     TitleLabel, AgentLabel, PrinterLabel, QueueLabel: TLabel;
@@ -115,6 +117,9 @@ type
       Handler: TNotifyEvent): TButton;
     function AddEdit(Parent: TWinControl; X, Y, W: Integer): TEdit;
     procedure BuildLayout;
+    procedure FormResized(Sender: TObject);
+    procedure SetColumnWidths(Grid: TStringGrid; const Widths: array of Integer);
+    procedure SetDataRows(Grid: TStringGrid; Count: Integer);
     procedure RunAsync(Kind: TPrintCenterAsyncKind; Token: Int64; Work, Success: TProc);
     procedure CheckWorker(Sender: TObject);
     procedure FinishWorker;
@@ -147,6 +152,8 @@ type
     procedure DispatchListDblClick(Sender: TObject);
     procedure DispatchListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure RefreshClick(Sender: TObject);
+    procedure GridMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure GridMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure ProductGridClick(Sender: TObject);
     procedure ProductGridKeyPress(Sender: TObject; var Key: Char);
     procedure BoxGridClick(Sender: TObject);
@@ -171,6 +178,7 @@ type
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   public
     constructor Create(AOwner: TComponent); override;
+    function SelectedAttemptID: Int64;
     destructor Destroy; override;
     procedure Configure(const Controller: TPrintCenterController;
       const QueueController: TPrintCenterQueueController); overload;
@@ -256,10 +264,12 @@ begin
   KeyPreview := True;
   Width := Min(DpiValue(1360), Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect.Width);
   Height := Min(DpiValue(840), Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect.Height);
-  Constraints.MinWidth := DpiValue(1040);
-  Constraints.MinHeight := DpiValue(660);
+  // Print Selected must stay reachable at the smallest size.
+  Constraints.MinWidth := Min(DpiValue(1220), Width);
+  Constraints.MinHeight := Min(DpiValue(760), Height);
   BuildLayout;
   OnShow := FormShown;
+  OnResize := FormResized;
   OnCloseQuery := FormCloseQuery;
   OnKeyDown := FormKeyDown;
   UpdateControls;
@@ -308,6 +318,7 @@ begin
   Result.Caption := Caption;
   Result.AutoSize := False;
   Result.WordWrap := True;
+  Result.ShowAccelChar := False; // Customer names may contain "&".
   Result.Anchors := [akLeft, akTop];
   Result.SetBounds(DpiValue(X), DpiValue(Y), DpiValue(W), DpiValue(H));
 end;
@@ -329,6 +340,27 @@ begin
   Result.Parent := Parent;
   Result.Anchors := [akLeft, akTop];
   Result.SetBounds(DpiValue(X), DpiValue(Y), DpiValue(W), DpiValue(26));
+end;
+
+procedure TPrintCenterForm.SetColumnWidths(Grid: TStringGrid; const Widths: array of Integer);
+var
+  Index: Integer;
+begin
+  for Index := 0 to High(Widths) do Grid.ColWidths[Index] := DpiValue(Widths[Index]);
+end;
+
+// Shares the free height between the dispatch list, the products and the boxes.
+procedure TPrintCenterForm.FormResized(Sender: TObject);
+var
+  Free, ListHeight: Integer;
+begin
+  if (PreviewPanel = nil) or (PrintTab.ClientHeight <= 0) then Exit;
+  Free := PrintTab.ClientHeight - DispatchFilterPanel.Height + DispatchList.Height -
+    StatusPanel.Height - SummaryPanel.Height;
+  ListHeight := EnsureRange(Free div 4, DpiValue(48), DpiValue(170));
+  DispatchFilterPanel.Height := DispatchFilterPanel.Height - DispatchList.Height + ListHeight;
+  DispatchList.Height := ListHeight;
+  ProductPanel.Height := Max(DpiValue(80), (Free - ListHeight) * 2 div 5);
 end;
 
 procedure TPrintCenterForm.BuildLayout;
@@ -360,7 +392,7 @@ begin
   PrintTab.Caption := 'Print Center';
   QueueTab := TTabSheet.Create(Pages);
   QueueTab.PageControl := Pages;
-  QueueTab.Caption := 'Queue & Recovery';
+  QueueTab.Caption := 'Queue && Recovery';
 
   DispatchFilterPanel := TPanel.Create(PrintTab);
   DispatchFilterPanel.Parent := PrintTab;
@@ -441,21 +473,21 @@ begin
   StatusPanel.BevelOuter := bvNone;
   StatusHeaderLabel := AddLabel(StatusPanel,
     'Operational status (informational preflight only; database submission checks remain authoritative)',
-    8, 4, 660, 18);
+    8, 8, 576, 18);
   StatusHeaderLabel.Font.Style := [fsBold];
-  StatusRefreshButton := AddButton(StatusPanel, '&Refresh status', 710, 2, 116, StatusRefreshClick);
-  StatusDetailsButton := AddButton(StatusPanel, 'Show &diagnostics', 832, 2, 132, StatusDetailsClick);
-  StatusStaleLabel := AddLabel(StatusPanel, 'Status: not refreshed', 976, 6, 220, 20);
-  StatusDatabaseLabel := AddLabel(StatusPanel, 'Database: unknown', 8, 24, 260, 20);
-  StatusAgentLabel := AddLabel(StatusPanel, 'Agent: unknown', 274, 24, 260, 20);
-  StatusHeartbeatLabel := AddLabel(StatusPanel, 'Heartbeat: unknown', 540, 24, 300, 20);
-  StatusQueueLabel := AddLabel(StatusPanel, 'Queue: unknown', 846, 24, 330, 20);
-  StatusBindingLabel := AddLabel(StatusPanel, 'Binding: not selected', 8, 44, 340, 20);
-  StatusProfileStockLabel := AddLabel(StatusPanel, 'Profile/Stock: unknown', 354, 44, 390, 20);
-  StatusBackendPrinterLabel := AddLabel(StatusPanel, 'Backend/Printer: unknown', 750, 44, 430, 20);
-  StatusOverallLabel := AddLabel(StatusPanel, 'Preflight: unavailable', 8, 64, 560, 20);
-  StatusBlockingLabel := AddLabel(StatusPanel, 'Primary blocker: unavailable', 574, 64, 600, 20);
-  StatusLastRefreshLabel := AddLabel(StatusPanel, 'Last refresh: never', 8, 84, 1000, 20);
+  StatusRefreshButton := AddButton(StatusPanel, '&Refresh status', 590, 2, 116, StatusRefreshClick);
+  StatusDetailsButton := AddButton(StatusPanel, 'Show &diagnostics', 712, 2, 132, StatusDetailsClick);
+  StatusStaleLabel := AddLabel(StatusPanel, 'Status: not refreshed', 856, 8, 340, 20);
+  StatusDatabaseLabel := AddLabel(StatusPanel, 'Database: unknown', 8, 32, 330, 20);
+  StatusAgentLabel := AddLabel(StatusPanel, 'Agent: unknown', 344, 32, 230, 20);
+  StatusHeartbeatLabel := AddLabel(StatusPanel, 'Heartbeat: unknown', 580, 32, 290, 20);
+  StatusQueueLabel := AddLabel(StatusPanel, 'Queue: unknown', 876, 32, 330, 20);
+  StatusBindingLabel := AddLabel(StatusPanel, 'Binding: not selected', 8, 50, 340, 20);
+  StatusProfileStockLabel := AddLabel(StatusPanel, 'Profile/Stock: unknown', 354, 50, 390, 20);
+  StatusBackendPrinterLabel := AddLabel(StatusPanel, 'Backend/Printer: unknown', 750, 50, 430, 20);
+  StatusOverallLabel := AddLabel(StatusPanel, 'Preflight: unavailable', 8, 68, 560, 20);
+  StatusBlockingLabel := AddLabel(StatusPanel, 'Primary blocker: unavailable', 574, 68, 600, 20);
+  StatusLastRefreshLabel := AddLabel(StatusPanel, 'Last refresh: never', 8, 86, 1000, 20);
   StatusDetailsMemo := TMemo.Create(Self);
   StatusDetailsMemo.Parent := StatusPanel;
   StatusDetailsMemo.ReadOnly := True;
@@ -463,16 +495,16 @@ begin
   StatusDetailsMemo.WordWrap := True;
   StatusDetailsMemo.Visible := False;
   StatusDetailsMemo.Anchors := [akLeft, akTop, akRight];
-  StatusDetailsMemo.SetBounds(DpiValue(8), DpiValue(106), DpiValue(1120), DpiValue(86));
+  StatusDetailsMemo.SetBounds(DpiValue(8), DpiValue(108), DpiValue(1120), DpiValue(86));
 
   SummaryPanel := TPanel.Create(PrintTab);
   SummaryPanel.Parent := PrintTab;
   SummaryPanel.Align := alBottom;
   SummaryPanel.Height := DpiValue(106);
   SummaryPanel.BevelOuter := bvNone;
-  HeaderLabel := AddLabel(SummaryPanel, 'Select a dispatch to review issued packing slips.', 10, 4, 760, 20);
-  SummaryLabel := AddLabel(SummaryPanel, 'No selection', 10, 26, 640, 24);
-  WarningsLabel := AddLabel(SummaryPanel, '', 10, 52, 760, 44);
+  HeaderLabel := AddLabel(SummaryPanel, 'Select a dispatch to review issued packing slips.', 10, 2, 760, 32);
+  SummaryLabel := AddLabel(SummaryPanel, 'No selection', 10, 36, 764, 18);
+  WarningsLabel := AddLabel(SummaryPanel, '', 10, 55, 1180, 48);
   FilterLabel := AddLabel(SummaryPanel, 'Copies / label', 780, 4, 100, 18);
   CopiesEdit := AddEdit(SummaryPanel, 780, 24, 64);
   CopiesEdit.Text := '1';
@@ -502,8 +534,9 @@ begin
   ProductGrid.RowCount := 2;
   ProductGrid.ColCount := 6;
   ProductGrid.FixedRows := 1;
-  ProductGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
-  ProductGrid.OnClick := ProductGridClick;
+  ProductGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing];
+  ProductGrid.OnMouseDown := GridMouseDown;
+  ProductGrid.OnMouseUp := GridMouseUp;
   ProductGrid.OnKeyPress := ProductGridKeyPress;
   for GridCol := 0 to 5 do ProductGrid.Cols[GridCol].Text := '';
   ProductGrid.Cells[0, 0] := 'Select';
@@ -512,6 +545,7 @@ begin
   ProductGrid.Cells[3, 0] := 'Total quantity';
   ProductGrid.Cells[4, 0] := 'Boxes';
   ProductGrid.Cells[5, 0] := 'Selected';
+  SetColumnWidths(ProductGrid, [62, 112, 224, 92, 52, 60]);
   GridSplitter := TSplitter.Create(Self);
   GridSplitter.Parent := LeftPanel;
   GridSplitter.Align := alTop;
@@ -526,8 +560,9 @@ begin
   BoxGrid.RowCount := 2;
   BoxGrid.ColCount := 6;
   BoxGrid.FixedRows := 1;
-  BoxGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
-  BoxGrid.OnClick := BoxGridClick;
+  BoxGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing];
+  BoxGrid.OnMouseDown := GridMouseDown;
+  BoxGrid.OnMouseUp := GridMouseUp;
   BoxGrid.OnKeyPress := BoxGridKeyPress;
   BoxGrid.Cells[0, 0] := 'Select';
   BoxGrid.Cells[1, 0] := 'Box / total';
@@ -535,6 +570,7 @@ begin
   BoxGrid.Cells[3, 0] := 'Packing details';
   BoxGrid.Cells[4, 0] := 'Print status';
   BoxGrid.Cells[5, 0] := 'Label / product';
+  SetColumnWidths(BoxGrid, [46, 66, 62, 174, 100, 160]);
   MainSplitter := TSplitter.Create(Self);
   MainSplitter.Parent := MainPanel;
   MainSplitter.Align := alLeft;
@@ -650,7 +686,7 @@ begin
   QueueGrid.RowCount := 2;
   QueueGrid.ColCount := 20;
   QueueGrid.ScrollBars := ssBoth;
-  QueueGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
+  QueueGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing];
   QueueGrid.Cells[0, 0] := 'Job';
   QueueGrid.Cells[1, 0] := 'Request UUID';
   QueueGrid.Cells[2, 0] := 'Dispatch / rev';
@@ -671,6 +707,8 @@ begin
   QueueGrid.Cells[17, 0] := 'Recovery required';
   QueueGrid.Cells[18, 0] := 'Failure code / reason';
   QueueGrid.Cells[19, 0] := 'Last activity UTC';
+  SetColumnWidths(QueueGrid, [60, 256, 110, 160, 110, 126, 120, 50, 50, 62, 72,
+    66, 72, 78, 66, 126, 110, 116, 220, 126]);
 
   AttemptGrid := TStringGrid.Create(Self);
   AttemptGrid.Parent := QueueTab;
@@ -679,7 +717,7 @@ begin
   AttemptGrid.RowCount := 2;
   AttemptGrid.ColCount := 12;
   AttemptGrid.ScrollBars := ssBoth;
-  AttemptGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
+  AttemptGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing];
   AttemptGrid.Cells[0, 0] := 'Attempt';
   AttemptGrid.Cells[1, 0] := 'Job';
   AttemptGrid.Cells[2, 0] := 'Job item';
@@ -692,7 +730,8 @@ begin
   AttemptGrid.Cells[9, 0] := 'Error / reason';
   AttemptGrid.Cells[10, 0] := 'Physical / waste observation';
   AttemptGrid.Cells[11, 0] := 'Recovery / last observation';
-  QueueDetailLabel := AddLabel(QueueTab, 'Select a known job to inspect attempts.', 8, 8, 500, 20);
+  SetColumnWidths(AttemptGrid, [60, 60, 60, 60, 46, 90, 90, 100, 160, 160, 220, 260]);
+  QueueDetailLabel := AddLabel(QueueTab, 'Enter a job ID and choose Lookup job to inspect its attempts.', 8, 8, 500, 20);
   QueueDetailLabel.Align := alTop;
   RecoveryPanel := TPanel.Create(QueueTab);
   RecoveryPanel.Parent := QueueTab;
@@ -898,6 +937,7 @@ begin
   try
     FWorker.FreeOnTerminate := False;
     FTimer.Enabled := True;
+    FFocusBefore := ActiveControl;
     UpdateControls;
     FWorker.Start;
   except
@@ -933,6 +973,10 @@ begin
     Exit;
   end;
   UpdateControls;
+  // Disabling the focused control drops the focus; give it back, or the automatic
+  // refresh would interrupt keyboard use every few seconds.
+  if (FWorker = nil) and (ActiveControl = nil) and (FFocusBefore <> nil) and
+     FFocusBefore.CanFocus then ActiveControl := FFocusBefore;
   if FinishedKind = pcakStatus then ScheduleStatusPoll;
 end;
 
@@ -1073,6 +1117,10 @@ begin
       ' | server UTC ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', Snapshot.ObservedUTC)
   else
     DatabaseText := 'Database: ' + DatabaseOperationalStateCode(Readiness.DatabaseState);
+  // After a failed refresh the last values say nothing about the connection now.
+  if Stale and FStatusController.HasLastSuccessfulRefresh then
+    DatabaseText := 'Database: NOT CONFIRMED | last ' +
+      FormatDateTime('yyyy-mm-dd hh:nn:ss', FStatusController.LastSuccessfulRefreshUTC) + ' UTC';
   AgentText := 'Agent: ' + AgentOperationalStateCode(Readiness.AgentState);
   if Snapshot.AgentConfigured then
     AgentText := AgentText + ' | auth ' + BoolToStr(Snapshot.AgentAuthorizationValid, True)
@@ -1140,6 +1188,12 @@ begin
   if PrinterLabel <> nil then
     PrinterLabel.Caption := 'Printer: ' + BindingOperationalStateCode(Readiness.BindingState) +
       ' / ' + PrinterOperationalStateCode(Readiness.PrinterState);
+  if Stale and (AgentLabel <> nil) and (QueueLabel <> nil) and (PrinterLabel <> nil) then
+  begin
+    AgentLabel.Caption := AgentLabel.Caption + ' (stale)';
+    QueueLabel.Caption := QueueLabel.Caption + ' (stale)';
+    PrinterLabel.Caption := PrinterLabel.Caption + ' (stale)';
+  end;
   if FStatusDetailsVisible then
     StatusDetailsButton.Caption := 'Hide &diagnostics'
   else
@@ -1263,9 +1317,11 @@ begin
       if (FStatusController = nil) or
          (not FStatusController.IsCurrentRequest(Token)) then Exit;
       UpdateOperationalStatus;
-      ShowStatus('Operational status: ' +
-        PrintOperationalReadOutcomeCode(RefreshOutcome) + ' - ' +
-        FStatusController.LastDetail);
+      // The automatic refresh must not replace the operator's last message.
+      if Manual then
+        ShowStatus('Operational status: ' +
+          PrintOperationalReadOutcomeCode(RefreshOutcome) + ' - ' +
+          FStatusController.LastDetail);
       UpdateControls;
     end);
 end;
@@ -1301,6 +1357,7 @@ begin
     else
       StatusPanel.Height := DpiValue(112);
   end;
+  FormResized(nil);
   UpdateOperationalStatus;
 end;
 
@@ -1446,6 +1503,13 @@ begin
      FController.Header.QueueName]);
 end;
 
+// A grid cannot drop its last data row, so an empty result must blank it.
+procedure TPrintCenterForm.SetDataRows(Grid: TStringGrid; Count: Integer);
+begin
+  Grid.RowCount := Max(2, Count + 1);
+  if Count = 0 then Grid.Rows[1].Clear;
+end;
+
 procedure TPrintCenterForm.UpdateProductGrid;
 var
   Products: TArray<TPrintCenterProductRow>;
@@ -1455,7 +1519,7 @@ begin
   Products := FController.Products;
   FUpdating := True;
   try
-    ProductGrid.RowCount := Max(2, Length(Products) + 1);
+    SetDataRows(ProductGrid, Length(Products));
     for I := 0 to High(Products) do
     begin
       case Products[I].SelectionState of
@@ -1485,7 +1549,7 @@ begin
   Boxes := FController.Boxes;
   FUpdating := True;
   try
-    BoxGrid.RowCount := Max(2, Length(Boxes) + 1);
+    SetDataRows(BoxGrid, Length(Boxes));
     for I := 0 to High(Boxes) do
     begin
       if Boxes[I].Selected then Mark := '[x]' else Mark := '[ ]';
@@ -1511,12 +1575,21 @@ var
 begin
   if FController = nil then Exit;
   Preview := FController.CurrentPreview;
-  PreviewPositionLabel.Caption := Format('Label %d | box %d of %d | nav %d',
+  if (Preview.BoxNumber = 0) and (Preview.ErrorCode = '') then
+  begin
+    PreviewPositionLabel.Caption := Format('No box previewed | %d to view', [FController.NavigationCount]);
+    StockLabel.Caption := 'Use First or Next, or enter a box number, to view a stored slip.';
+    PreviewImage.Visible := False;
+    PreviewImage.Picture.Assign(nil);
+    FAspect := 0;
+    Exit;
+  end;
+  PreviewPositionLabel.Caption := Format('Label %d | box %d of %d | %d to view',
     [FController.CurrentPreviewLabelID, Preview.BoxNumber, Preview.BoxTotal,
      FController.NavigationCount]);
   if Preview.BoxNumber > 0 then PreviewBoxEdit.Text := IntToStr(Preview.BoxNumber);
   if Preview.ErrorCode <> '' then
-    ShowStatus('Preview state: ' + Preview.ErrorCode + ' — ' + Preview.Detail)
+    ShowStatus('Preview state: ' + Preview.ErrorCode + ' - ' + Preview.Detail)
   else
     ShowStatus('Immutable stored proof preview; rendering does not regenerate historical content.');
   if Preview.Stock.WidthUm > 0 then
@@ -1604,7 +1677,7 @@ procedure TPrintCenterForm.RefreshClick(Sender: TObject);
 begin
   if FWorker <> nil then Exit;
   if not IsEqualGUID(FController.CurrentDispatch, TGUID.Empty) then
-    OpenDispatchClick(Sender)
+    LoadDispatchByUUID(FController.CurrentDispatch)
   else UpdateStatus;
 end;
 
@@ -1718,6 +1791,29 @@ procedure TPrintCenterForm.DispatchListSelect(Sender: TObject; Item: TListItem;
   Selected: Boolean);
 begin
   UpdateControls;
+end;
+
+procedure TPrintCenterForm.GridMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+var
+  Col: Integer;
+begin
+  FPressedRow := -1;
+  if Button = mbLeft then TStringGrid(Sender).MouseToCell(X, Y, Col, FPressedRow);
+end;
+
+// Only a click on a data row or the space bar changes what will be printed.
+// The grid's own OnClick also fires for arrow keys, headers and empty space.
+procedure TPrintCenterForm.GridMouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+var
+  Col, Row: Integer;
+begin
+  if Button <> mbLeft then Exit;
+  TStringGrid(Sender).MouseToCell(X, Y, Col, Row);
+  if (Row <= 0) or (Row <> FPressedRow) or (Row <> TStringGrid(Sender).Row) then Exit;
+  if Sender = ProductGrid then ProductGridClick(Sender)
+  else BoxGridClick(Sender);
 end;
 
 procedure TPrintCenterForm.ProductGridClick(Sender: TObject);
@@ -1969,7 +2065,7 @@ begin
       if OpResult.Outcome = poSuccess then
         ShowStatus('Request accepted into protected queue; physical output remains separate.')
       else
-        ShowStatus('Print request outcome: ' + PrintCenterOutcomeCode(PrintOutcomeToCenterOutcome(OpResult.Outcome)) + ' — ' + FController.LastDetail);
+        ShowStatus('Print request outcome: ' + PrintCenterOutcomeCode(PrintOutcomeToCenterOutcome(OpResult.Outcome)) + ' - ' + FController.LastDetail);
       UpdateSummary;
       UpdateStatus;
       UpdateControls;
@@ -2115,7 +2211,7 @@ begin
   else
     QueueGapLabel.Caption := Format('Loaded %d bounded queue row(s); spool submission is never physical confirmation.',
       [Length(FQueuePage.Jobs)]);
-  QueueGrid.RowCount := Max(2, Length(FQueuePage.Jobs) + 1);
+  SetDataRows(QueueGrid, Length(FQueuePage.Jobs));
   for I := 0 to High(FQueuePage.Jobs) do
   begin
     Job := FQueuePage.Jobs[I];
@@ -2186,8 +2282,8 @@ begin
   else if FQueueDetail.Detail <> '' then
     QueueDetailLabel.Caption := FQueueDetail.Detail
   else
-    QueueDetailLabel.Caption := 'Select a known visible job to inspect protected attempt history.';
-  AttemptGrid.RowCount := Max(2, Length(FQueueDetail.Attempts) + 1);
+    QueueDetailLabel.Caption := 'Enter a job ID and choose Lookup job to inspect its attempts.';
+  SetDataRows(AttemptGrid, Length(FQueueDetail.Attempts));
   for I := 0 to High(FQueueDetail.Attempts) do
   begin
     Attempt := FQueueDetail.Attempts[I];
@@ -2224,6 +2320,13 @@ begin
   end;
 end;
 
+function TPrintCenterForm.SelectedAttemptID: Int64;
+begin
+  Result := 0;
+  if (AttemptGrid.Row >= 1) and (AttemptGrid.Row <= Length(FQueueDetail.Attempts)) then
+    Result := FQueueDetail.Attempts[AttemptGrid.Row - 1].AttemptID;
+end;
+
 procedure TPrintCenterForm.QueueActionClick(Sender: TObject);
 var
   AttemptID, JobID: Int64;
@@ -2234,11 +2337,7 @@ begin
   if (FWorker <> nil) or (FQueueController = nil) then Exit;
   Tag := TButton(Sender).Tag;
   if not TryStrToInt64(Trim(QueueJobEdit.Text), JobID) then JobID := 0;
-  if (AttemptGrid.Row > 1) then
-  begin
-    if not TryStrToInt64(AttemptGrid.Cells[0, AttemptGrid.Row], AttemptID) then
-      AttemptID := 0;
-  end else AttemptID := 0;
+  AttemptID := SelectedAttemptID;
   if (Tag = 1) and (JobID <= 0) then
   begin
     ShowStatus('Enter a positive job ID before cancellation.');
@@ -2246,7 +2345,15 @@ begin
   end;
   if (Tag in [2, 3, 4]) and (AttemptID <= 0) then
   begin
-    ShowStatus('Select an attempt row before recording a decision or observation.');
+    ShowStatus('Look up a job and select an attempt row before recording a decision or observation.');
+    Exit;
+  end;
+  if (Tag in [2, 3, 4]) and (MessageDlg(Format('%s for attempt %d (label %d, copy %d)? This cannot be undone.',
+      [TButton(Sender).Caption, AttemptID, FQueueDetail.Attempts[AttemptGrid.Row - 1].LabelID,
+       FQueueDetail.Attempts[AttemptGrid.Row - 1].CopyNumber]),
+      mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes) then
+  begin
+    ShowStatus('Nothing was recorded.');
     Exit;
   end;
   RunAsync(pcakRecovery, 0,

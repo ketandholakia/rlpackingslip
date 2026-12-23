@@ -560,7 +560,8 @@ begin
   else if (not Binding.Approved) or Binding.OnHold then
   begin
     Result.ErrorCode := 'PREVIEW_UNQUALIFIED_PRINTER';
-    if Binding.OnHold then Result.Detail := 'The queue is held or no approved printer binding is active.'
+    if Binding.OnHold and Binding.Approved then Result.Detail := 'The print queue is held.'
+    else if Binding.OnHold then Result.Detail := 'No approved printer binding is active.'
     else Result.Detail := 'The printer profile/binding is not approved for printing.';
   end;
   Result.Printable := (Result.Kind = pcpkPrintableIssued) and
@@ -715,7 +716,7 @@ begin
         Preview.BoxTotal := Rows[I].BoxTotal;
         Preview.ProfileID := Rows[I].ProfileID;
         Preview.ProfileRevision := Rows[I].ProfileRevision;
-        Preview.ErrorCode := 'PREVIEW_UNSUPPORTED_PROFILE';
+        Preview.ErrorCode := 'PREVIEW_READ_FAILED';
         Preview.Detail := E.Message;
       end;
     end;
@@ -1677,7 +1678,7 @@ begin
       Result.DispatchUUID := FCurrentUUID;
       Result.BoxNumber := Row.BoxNumber;
       Result.BoxTotal := Row.BoxTotal;
-      Result.ErrorCode := 'PREVIEW_UNSUPPORTED_PROFILE';
+      Result.ErrorCode := 'PREVIEW_READ_FAILED';
       Result.Detail := E.Message;
       Exit;
     end;
@@ -1807,7 +1808,9 @@ begin
     FLastDetail := 'The requested issued label is not in the current dispatch.';
     Exit;
   end;
-  if FPreviewCache.TryGetValue(LabelID, Preview) then
+  // A failed read says nothing about the stored proof, so read it again.
+  if FPreviewCache.TryGetValue(LabelID, Preview) and
+     (Preview.ErrorCode <> 'PREVIEW_READ_FAILED') then
   begin
     Token := BeginRequest;
     Result := ApplyProofPreview(Token, Preview);
@@ -1970,7 +1973,11 @@ begin
   Summary.SelectedProducts := Length(Summary.SelectedItemIDs);
   if not IsValidPrintCenterBinding(FBinding) then
     AddWarning('Approved printer binding unavailable (protected binding catalog contract gap).');
-  if FBindingInfo.OnHold then AddWarning('Print queue is held; no submission is permitted.');
+  // Without an approved binding the hold flag is only the safe default.
+  if FBindingInfo.OnHold and FBindingInfo.Approved then
+    AddWarning('Print queue is held; no submission is permitted.')
+  else if FBindingInfo.OnHold then
+    AddWarning('No approved printer binding is active, so no submission is permitted.');
   if (FHeader.ProfileID <> FBinding.ProfileID) or
      (FHeader.ProfileRevision <> FBinding.ProfileRevision) then
     AddWarning('Approved binding profile/revision does not match the issued dispatch profile.');
@@ -2031,7 +2038,10 @@ begin
   Confirmation.ProductsText := Products;
   Confirmation.BoxScopeText := Format('%d selected box(es) across %d product item(s)',
     [Summary.SelectedBoxes, Summary.SelectedProducts]);
-  Confirmation.PrinterText := FBinding.QueueName + ' @ ' + FBinding.HostName +
+  if FBinding.BindingHash = '' then
+    Confirmation.PrinterText := 'none selected'
+  else
+    Confirmation.PrinterText := FBinding.QueueName + ' @ ' + FBinding.HostName +
     ' | profile ' + IntToStr(FBinding.ProfileID) + ' rev ' + IntToStr(FBinding.ProfileRevision) +
     ' | ' + FBinding.Model;
   Confirmation.ApprovedStockText := Format('%d x %d um | qualified=%s',
