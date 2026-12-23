@@ -31,6 +31,7 @@ uses
   RL.PrintAgentQueueContractTests in 'RL.PrintAgentQueueContractTests.pas',
   RL.PrintAgentDiagnosticsStatusTests in 'RL.PrintAgentDiagnosticsStatusTests.pas',
   RL.PrintAgentRuntimeTests in 'RL.PrintAgentRuntimeTests.pas',
+  RL.PrintAgentReconnectTests in 'RL.PrintAgentReconnectTests.pas',
   RL.PrintAgentV2ContractTests in 'RL.PrintAgentV2ContractTests.pas',
   RL.PrintAgentStartupV2Tests in 'RL.PrintAgentStartupV2Tests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
@@ -85,6 +86,8 @@ uses
   RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas',
   RL.PrintOperationalStatusTests in 'RL.PrintOperationalStatusTests.pas',
   RL.PrintStatusControllerTests in 'RL.PrintStatusControllerTests.pas',
+  RL.PrintCenterForm in '..\..\src\presentation\RL.PrintCenterForm.pas',
+  RL.PrintCenterFormTests in 'RL.PrintCenterFormTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -149,6 +152,7 @@ begin
     TDUnitX.RegisterTestFixture(TPrintAgentQueueContractTests);
     TDUnitX.RegisterTestFixture(TPrintAgentDiagnosticsStatusTests);
     TDUnitX.RegisterTestFixture(TPrintAgentRuntimeTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentReconnectTests);
     TDUnitX.RegisterTestFixture(TPrintAgentV2ContractTests);
     TDUnitX.RegisterTestFixture(TPrintAgentStartupV2Tests);
     TDUnitX.RegisterTestFixture(TPrinterProfileTests);
@@ -165,13 +169,14 @@ begin
     TDUnitX.RegisterTestFixture(TPrintCenterRemediationTests);
     TDUnitX.RegisterTestFixture(TPrintOperationalStatusTests);
     TDUnitX.RegisterTestFixture(TPrintStatusControllerTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterFormTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 733) then
+    if not Results.AllPassed or (Results.PassCount <> 750) then
       ExitCode := 1;
   except
     on E: Exception do

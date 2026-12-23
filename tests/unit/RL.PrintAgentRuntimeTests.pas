@@ -489,6 +489,7 @@ begin
   Assert.AreEqual(Ord(aioQueueHeld), Ord(Iteration.Outcome));
   Assert.AreEqual(Ord(alsPaused), Ord(FRuntime.State));
   Assert.IsTrue(FRuntime.StatusSnapshot.QueueHeld);
+  FConnectionImpl.Startup.Status := assQueueHeld;
   Iteration := FRuntime.RunSingleIteration;
   Assert.AreEqual(Ord(aioQueueHeld), Ord(Iteration.Outcome));
   Assert.AreEqual(0, FBackendImpl.InvocationCount);

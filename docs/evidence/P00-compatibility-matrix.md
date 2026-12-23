@@ -257,3 +257,11 @@ runtime-package checks: 8/8 OK; runtime package prepared but not executed.
 Delphi/VCL/FireDAC/LAN/physical qualification remains deferred; production
 remains disabled. See `P05F-R3B-exit-review.md` and
 `P05F-R3B-runtime-handover.md`.
+
+## P05-RT4 agent recovery and Print Center update (2026-12-23)
+
+Win64 Debug and Release unit suites pass 750/750 with the existing Delphi
+toolchain. Coverage now includes agent reconnect and hold recovery with fakes,
+and construction of the real Print Center form. Not run: real Firebird outage or
+hold, visible VCL, LAN and physical printer. No migration changed; production
+remains disabled. See `P05-RT4-exit-review.md`.

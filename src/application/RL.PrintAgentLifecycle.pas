@@ -71,7 +71,7 @@ begin
     alsReady: Result := [alsPolling, alsPaused, alsRecoveryRequired, alsBackendUnavailable, alsContractGap, alsDisconnected, alsStopping, alsFaulted];
     alsPolling: Result := [alsProcessing, alsReady, alsPaused, alsRecoveryRequired, alsBackendUnavailable, alsContractGap, alsDisconnected, alsStopping, alsFaulted];
     alsProcessing: Result := [alsPolling, alsReady, alsPaused, alsRecoveryRequired, alsBackendUnavailable, alsContractGap, alsDisconnected, alsStopping, alsFaulted];
-    alsPaused: Result := [alsPolling, alsReady, alsDisconnected, alsBackendUnavailable, alsContractGap, alsStopping, alsFaulted];
+    alsPaused: Result := [alsPolling, alsReady, alsRecoveryRequired, alsDisconnected, alsBackendUnavailable, alsContractGap, alsStopping, alsFaulted];
     alsRecoveryRequired: Result := [alsPaused, alsDisconnected, alsStopping, alsFaulted];
     alsBackendUnavailable: Result := [alsPaused, alsReady, alsDisconnected, alsContractGap, alsStopping, alsFaulted];
     alsContractGap: Result := [alsStopping, alsFaulted];

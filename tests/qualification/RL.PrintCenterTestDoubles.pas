@@ -111,7 +111,7 @@ type
     LastReconcileAttempt: Int64;
     LastReconcileDecision, LastReconcileReason: string;
     LastEvidenceAction, LastEvidence: string;
-    DuringEnqueue: TProc;
+    DuringEnqueue, OnCancel: TProc;
     function Scope: string;
     function IsSupervisor: Boolean;
     function Lookup(const UUID: TGUID): TPrintReceipt;
@@ -745,6 +745,7 @@ procedure TPrintCenterTestRepository.Cancel(JobID: Int64; const Reason: string);
 begin
   if CancelFailure <> poSuccess then raise EPrintRequest.Create(CancelFailure);
   PrintRequire(Supervisor, poPermissionDenied);
+  if Assigned(OnCancel) then OnCancel();
   Inc(Cancels);
   LastCancelJob := JobID;
   LastCancelReason := Reason;

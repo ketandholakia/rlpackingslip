@@ -71,12 +71,19 @@ type
     FWorkerDone: TEvent;
     FLastHeartbeatUtc: TDateTime;
     FStartOutcome: TAgentStartOutcome;
-    FStarted, FStopping, FShutdownTimeout: Boolean;
+    FStarted, FStopping, FShutdownTimeout, FReconnecting: Boolean;
+    FConflictCount: Integer;
     procedure SetState(ToState: TAgentLifecycleState);
     procedure Publish(Kind: TAgentDiagnosticKind; const Code, MessageText: string;
       const CorrelationId: string = '');
+    procedure ReleaseSession;
     procedure ReleaseRuntimeResources;
-    procedure ResolveStartupError(Kind: TQueueErrorKind; const Detail: string);
+    procedure ReleaseFailedSession;
+    function ResolveStartupError(Kind: TQueueErrorKind; const Detail: string): TAgentStartOutcome;
+    function EstablishSession: TAgentStartOutcome;
+    function ReconnectSession: TAgentIterationResult;
+    function ReinspectQueue(AttemptSelected: Boolean): TAgentIterationOutcome;
+    function RunPausedIteration: TAgentIterationResult;
     function HeartbeatDue(const NowUtc: TDateTime): Boolean;
     function HeartbeatExpired(const NowUtc: TDateTime): Boolean;
     procedure PublishHeartbeatOrFail(out Failed: Boolean; out Outcome: TAgentIterationResult);
@@ -104,6 +111,11 @@ function AgentStartOutcomeCode(Outcome: TAgentStartOutcome): string;
 function AgentIterationOutcomeCode(Outcome: TAgentIterationOutcome): string;
 
 implementation
+
+const
+  // Lock collisions and denied gate access share one error kind. Tolerate a
+  // short run of them, then stop for operator review.
+  MaxConsecutiveConflicts = 5;
 
 function AgentStartOutcomeCode(Outcome: TAgentStartOutcome): string;
 const
@@ -204,56 +216,331 @@ begin
   FDiagnostics.Publish(Event);
 end;
 
-procedure TPrintAgentRuntime.ReleaseRuntimeResources;
+procedure TPrintAgentRuntime.ReleaseSession;
 begin
   FProcessor.Free;
   FProcessor := nil;
   FConnection := nil;
+end;
+
+procedure TPrintAgentRuntime.ReleaseRuntimeResources;
+begin
+  ReleaseSession;
   FLease := nil;
 end;
 
-procedure TPrintAgentRuntime.ResolveStartupError(Kind: TQueueErrorKind;
-  const Detail: string);
+procedure TPrintAgentRuntime.ReleaseFailedSession;
 begin
+  // A running worker keeps host ownership between reconnect attempts.
+  if FReconnecting then ReleaseSession
+  else ReleaseRuntimeResources;
+end;
+
+function TPrintAgentRuntime.ResolveStartupError(Kind: TQueueErrorKind;
+  const Detail: string): TAgentStartOutcome;
+begin
+  if FReconnecting and (Kind = qekConflict) then
+  begin
+    Inc(FConflictCount);
+    if FConflictCount <= MaxConsecutiveConflicts then
+    begin
+      SetState(alsDisconnected);
+      Publish(adkConnectivity, 'RECONNECT_CONFLICT', Detail);
+      ReleaseFailedSession;
+      Exit(asoDisconnected);
+    end;
+  end;
   case Kind of
     qekContractGap:
       begin
         SetState(alsContractGap);
         FStatus.SetContractGap(Detail, FClock.NowUtc);
         Publish(adkContractGap, 'CONTRACT_GAP', Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoContractGap;
+        ReleaseFailedSession;
+        Result := asoContractGap;
       end;
     qekHeld:
       begin
         SetState(alsPaused);
         FStatus.SetQueueFlags(True, False);
         Publish(adkQueueHold, 'QUEUE_HELD', Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoQueueHeld;
+        ReleaseFailedSession;
+        Result := asoQueueHeld;
       end;
     qekUnavailable:
       begin
         SetState(alsDisconnected);
         Publish(adkConnectivity, 'STARTUP_UNAVAILABLE', Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoDisconnected;
+        ReleaseFailedSession;
+        Result := asoDisconnected;
       end;
   else
     begin
       SetState(alsRecoveryRequired);
       FStatus.SetQueueFlags(False, True);
       Publish(adkRecoveryRequired, 'STARTUP_RECOVERY_REQUIRED', Detail);
-      ReleaseRuntimeResources;
-      FStartOutcome := asoRecoveryRequired;
+      ReleaseFailedSession;
+      Result := asoRecoveryRequired;
     end;
   end;
 end;
 
-function TPrintAgentRuntime.Start: TAgentStartOutcome;
+function TPrintAgentRuntime.EstablishSession: TAgentStartOutcome;
 var
   Inspect: TAgentStartupInspection;
   Missing: TAgentQueueCapabilities;
+begin
+  SetState(alsConnecting);
+  try
+    FConnection := FQueueFactory.Open;
+  except
+    on E: EPrintQueueError do
+    begin
+      Exit(ResolveStartupError(E.Kind, E.Message));
+    end;
+    on E: Exception do
+    begin
+      SetState(alsDisconnected);
+      Publish(adkConnectivity, 'CONNECTION_FAILED', 'The queue connection could not be opened.');
+      ReleaseFailedSession;
+      Exit(asoDisconnected);
+    end;
+  end;
+  if FConnection = nil then
+  begin
+    SetState(alsDisconnected);
+    Publish(adkConnectivity, 'CONNECTION_FAILED', 'The queue connection is unavailable.');
+    ReleaseFailedSession;
+    Exit(asoDisconnected);
+  end;
+
+  SetState(alsAuthenticating);
+  Missing := RequiredAgentCapabilities - FConnection.SupportedCapabilities;
+  SetState(alsRegistering);
+  if Missing <> [] then
+  begin
+    FStatus.SetContractGap(FConnection.QueueContractDetail + '; ' + AgentQueueContractGaps,
+      FClock.NowUtc);
+    SetState(alsContractGap);
+    Publish(adkContractGap, 'CONTRACT_GAP',
+      'The protected queue surface lacks required agent capabilities: ' +
+      FConnection.QueueContractDetail);
+    ReleaseFailedSession;
+    Exit(asoContractGap);
+  end;
+
+  try
+    Inspect := FConnection.InspectStartup(FConfiguration.Generation);
+  except
+    on E: EPrintQueueError do
+    begin
+      Exit(ResolveStartupError(E.Kind, E.Message));
+    end;
+    on E: Exception do
+    begin
+      Exit(ResolveStartupError(qekUnavailable, 'Startup inspection failed.'));
+    end;
+  end;
+  case Inspect.Status of
+    assContractGap:
+      begin
+        FStatus.SetContractGap(Inspect.Detail, FClock.NowUtc);
+        SetState(alsContractGap);
+        Publish(adkContractGap, 'CONTRACT_GAP', Inspect.Detail);
+        ReleaseFailedSession;
+        Exit(asoContractGap);
+      end;
+    assRecoveryRequired:
+      begin
+        SetState(alsRecoveryRequired);
+        FStatus.SetQueueFlags(False, True);
+        Publish(adkRecoveryRequired, 'STARTUP_RECOVERY_REQUIRED',
+          'Startup recovery requires operator review: ' + Inspect.Detail);
+        ReleaseFailedSession;
+        Exit(asoRecoveryRequired);
+      end;
+    assQueueHeld:
+      begin
+        try
+          FConnection.PublishHeartbeat(FConfiguration.Generation);
+        except
+          on E: Exception do
+          begin
+            Exit(ResolveStartupError(qekUnavailable, 'Heartbeat while held failed.'));
+          end;
+        end;
+        FLastHeartbeatUtc := FClock.NowUtc;
+        FStatus.RecordHeartbeat(FLastHeartbeatUtc);
+        FConflictCount := 0;
+        SetState(alsPaused);
+        FStatus.SetQueueFlags(True, False);
+        Publish(adkQueueHold, 'QUEUE_HELD', Inspect.Detail);
+        // A reconnected worker keeps the session so it can watch for release.
+        if not FReconnecting then ReleaseRuntimeResources;
+        Exit(asoQueueHeld);
+      end;
+    assUnavailable:
+      begin
+        Exit(ResolveStartupError(qekUnavailable, Inspect.Detail));
+      end;
+  end;
+
+  try
+    FConnection.PublishHeartbeat(FConfiguration.Generation);
+  except
+    on E: EPrintQueueError do
+    begin
+      Exit(ResolveStartupError(E.Kind, E.Message));
+    end;
+    on E: Exception do
+    begin
+      Exit(ResolveStartupError(qekUnavailable, 'Initial heartbeat failed.'));
+    end;
+  end;
+  FLastHeartbeatUtc := FClock.NowUtc;
+  FStatus.RecordHeartbeat(FLastHeartbeatUtc);
+  FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock);
+  FConflictCount := 0;
+  FStatus.SetQueueFlags(False, False);
+  SetState(alsReady);
+  FStatus.SetBackend(True, 'BACKEND_PRESENT', FClock.NowUtc);
+  if FReconnecting then
+    Publish(adkConnectivity, 'RECONNECTED', 'Queue session was verified again after an interruption.')
+  else
+    Publish(adkStartup, 'READY', 'Print agent is registered and ready.');
+  Result := asoReady;
+end;
+
+function TPrintAgentRuntime.ReconnectSession: TAgentIterationResult;
+begin
+  Result := Default(TAgentIterationResult);
+  if FLifecycle.State = alsPaused then SetState(alsDisconnected);
+  ReleaseSession;
+  if FLease = nil then FLease := FHostLock.TryAcquire;
+  if FLease = nil then
+  begin
+    Result.Outcome := aioDisconnected;
+    Result.State := FLifecycle.State;
+    Result.Detail := 'A print agent already owns this host.';
+    Publish(adkConnectivity, 'ALREADY_RUNNING', Result.Detail);
+    Exit;
+  end;
+  // EstablishSession repeats the full startup inspection, so an attempt left in
+  // flight by the lost session stops the worker for review and is never resent.
+  FReconnecting := True;
+  try
+    case EstablishSession of
+      asoReady: Result.Outcome := aioIdle;
+      asoQueueHeld: Result.Outcome := aioQueueHeld;
+      asoContractGap: Result.Outcome := aioContractGap;
+      asoRecoveryRequired: Result.Outcome := aioRecoveryRequired;
+      asoDisconnected: Result.Outcome := aioDisconnected;
+    else
+      Result.Outcome := aioFaulted;
+    end;
+  finally
+    FReconnecting := False;
+  end;
+  Result.State := FLifecycle.State;
+end;
+
+function TPrintAgentRuntime.ReinspectQueue(AttemptSelected: Boolean): TAgentIterationOutcome;
+var
+  Inspect: TAgentStartupInspection;
+begin
+  Inspect := Default(TAgentStartupInspection);
+  try
+    Inspect := FConnection.InspectStartup(FConfiguration.Generation);
+  except
+    on E: EPrintQueueError do
+    begin
+      Inspect.Detail := E.Message;
+      case E.Kind of
+        qekContractGap: Inspect.Status := assContractGap;
+        qekHeld: Inspect.Status := assQueueHeld;
+        qekUnavailable: Inspect.Status := assUnavailable;
+      else
+        Inspect.Status := assRecoveryRequired;
+        if (E.Kind = qekConflict) and not AttemptSelected then
+        begin
+          Inc(FConflictCount);
+          if FConflictCount <= MaxConsecutiveConflicts then
+          begin
+            Publish(adkQueueHold, 'QUEUE_INSPECTION_BUSY', E.Message);
+            if FLifecycle.State = alsPaused then Exit(aioQueueHeld);
+            SetState(alsReady);
+            Exit(aioIdle);
+          end;
+        end;
+      end;
+    end;
+    on E: Exception do
+    begin
+      Inspect.Status := assUnavailable;
+      Inspect.Detail := 'Queue inspection failed.';
+    end;
+  end;
+  // An attempt was already selected: only a confirmed hold is a safe pause.
+  if AttemptSelected and (Inspect.Status = assClean) then
+    Inspect.Status := assRecoveryRequired;
+  case Inspect.Status of
+    assClean:
+      begin
+        if FProcessor = nil then
+          FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock);
+        FStatus.SetQueueFlags(False, False);
+        if FLifecycle.State = alsPaused then
+        begin
+          FConflictCount := 0;
+          FStatus.SetBackend(True, 'BACKEND_PRESENT', FClock.NowUtc);
+          Publish(adkQueueHold, 'QUEUE_RESUMED', 'The queue hold was released.');
+        end;
+        SetState(alsReady);
+        Result := aioIdle;
+      end;
+    assQueueHeld:
+      begin
+        FConflictCount := 0;
+        if FLifecycle.State <> alsPaused then
+          Publish(adkQueueHold, 'QUEUE_HELD', Inspect.Detail);
+        SetState(alsPaused);
+        FStatus.SetQueueFlags(True, False);
+        Result := aioQueueHeld;
+      end;
+    assContractGap:
+      begin
+        SetState(alsContractGap);
+        FStatus.SetContractGap(Inspect.Detail, FClock.NowUtc);
+        Publish(adkContractGap, 'CONTRACT_GAP', Inspect.Detail);
+        Result := aioContractGap;
+      end;
+    assUnavailable:
+      begin
+        SetState(alsDisconnected);
+        Publish(adkConnectivity, 'QUEUE_UNAVAILABLE', Inspect.Detail);
+        Result := aioDisconnected;
+      end;
+  else
+    begin
+      SetState(alsRecoveryRequired);
+      FStatus.SetQueueFlags(False, True);
+      Publish(adkRecoveryRequired, 'QUEUE_RECOVERY_REQUIRED', Inspect.Detail);
+      Result := aioRecoveryRequired;
+    end;
+  end;
+end;
+
+function TPrintAgentRuntime.RunPausedIteration: TAgentIterationResult;
+var
+  Failed: Boolean;
+begin
+  if FConnection = nil then Exit(ReconnectSession);
+  PublishHeartbeatOrFail(Failed, Result);
+  if not Failed then Result.Outcome := ReinspectQueue(False);
+  Result.State := FLifecycle.State;
+end;
+
+function TPrintAgentRuntime.Start: TAgentStartOutcome;
 begin
   if FStarted then Exit(FStartOutcome);
   FStarted := True;
@@ -296,130 +583,8 @@ begin
     FStartOutcome := asoAlreadyRunning;
     Exit(asoAlreadyRunning);
   end;
-  SetState(alsConnecting);
-  try
-    FConnection := FQueueFactory.Open;
-  except
-    on E: EPrintQueueError do
-    begin
-      ResolveStartupError(E.Kind, E.Message);
-      Exit(FStartOutcome);
-    end;
-    on E: Exception do
-    begin
-      SetState(alsDisconnected);
-      Publish(adkConnectivity, 'CONNECTION_FAILED', 'The queue connection could not be opened.');
-      ReleaseRuntimeResources;
-      FStartOutcome := asoDisconnected;
-      Exit(asoDisconnected);
-    end;
-  end;
-  if FConnection = nil then
-  begin
-    SetState(alsDisconnected);
-    Publish(adkConnectivity, 'CONNECTION_FAILED', 'The queue connection is unavailable.');
-    ReleaseRuntimeResources;
-    FStartOutcome := asoDisconnected;
-    Exit(asoDisconnected);
-  end;
-
-  SetState(alsAuthenticating);
-  Missing := RequiredAgentCapabilities - FConnection.SupportedCapabilities;
-  SetState(alsRegistering);
-  if Missing <> [] then
-  begin
-    FStatus.SetContractGap(FConnection.QueueContractDetail + '; ' + AgentQueueContractGaps,
-      FClock.NowUtc);
-    SetState(alsContractGap);
-    Publish(adkContractGap, 'CONTRACT_GAP',
-      'The protected queue surface lacks required agent capabilities: ' +
-      FConnection.QueueContractDetail);
-    ReleaseRuntimeResources;
-    FStartOutcome := asoContractGap;
-    Exit(asoContractGap);
-  end;
-
-  try
-    Inspect := FConnection.InspectStartup(FConfiguration.Generation);
-  except
-    on E: EPrintQueueError do
-    begin
-      ResolveStartupError(E.Kind, E.Message);
-      Exit(FStartOutcome);
-    end;
-    on E: Exception do
-    begin
-      ResolveStartupError(qekUnavailable, 'Startup inspection failed.');
-      Exit(FStartOutcome);
-    end;
-  end;
-  case Inspect.Status of
-    assContractGap:
-      begin
-        FStatus.SetContractGap(Inspect.Detail, FClock.NowUtc);
-        SetState(alsContractGap);
-        Publish(adkContractGap, 'CONTRACT_GAP', Inspect.Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoContractGap;
-        Exit(asoContractGap);
-      end;
-    assRecoveryRequired:
-      begin
-        SetState(alsRecoveryRequired);
-        FStatus.SetQueueFlags(False, True);
-        Publish(adkRecoveryRequired, 'STARTUP_RECOVERY_REQUIRED',
-          'Startup recovery requires operator review: ' + Inspect.Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoRecoveryRequired;
-        Exit(asoRecoveryRequired);
-      end;
-    assQueueHeld:
-      begin
-        try
-          FConnection.PublishHeartbeat(FConfiguration.Generation);
-        except
-          on E: Exception do
-          begin
-            ResolveStartupError(qekUnavailable, 'Heartbeat while held failed.');
-            Exit(FStartOutcome);
-          end;
-        end;
-        SetState(alsPaused);
-        FStatus.SetQueueFlags(True, False);
-        Publish(adkQueueHold, 'QUEUE_HELD', Inspect.Detail);
-        ReleaseRuntimeResources;
-        FStartOutcome := asoQueueHeld;
-        Exit(asoQueueHeld);
-      end;
-    assUnavailable:
-      begin
-        ResolveStartupError(qekUnavailable, Inspect.Detail);
-        Exit(FStartOutcome);
-      end;
-  end;
-
-  try
-    FConnection.PublishHeartbeat(FConfiguration.Generation);
-  except
-    on E: EPrintQueueError do
-    begin
-      ResolveStartupError(E.Kind, E.Message);
-      Exit(FStartOutcome);
-    end;
-    on E: Exception do
-    begin
-      ResolveStartupError(qekUnavailable, 'Initial heartbeat failed.');
-      Exit(FStartOutcome);
-    end;
-  end;
-  FLastHeartbeatUtc := FClock.NowUtc;
-  FStatus.RecordHeartbeat(FLastHeartbeatUtc);
-  FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock);
-  SetState(alsReady);
-  FStatus.SetBackend(True, 'BACKEND_PRESENT', FClock.NowUtc);
-  Publish(adkStartup, 'READY', 'Print agent is registered and ready.');
-  FStartOutcome := asoReady;
-  Result := asoReady;
+  FStartOutcome := EstablishSession;
+  Result := FStartOutcome;
 end;
 
 function TPrintAgentRuntime.HeartbeatDue(const NowUtc: TDateTime): Boolean;
@@ -472,6 +637,17 @@ begin
             SetState(alsDisconnected);
             Outcome.Outcome := aioDisconnected;
           end;
+        qekConflict:
+          begin
+            Inc(FConflictCount);
+            if FConflictCount > MaxConsecutiveConflicts then
+            begin
+              SetState(alsRecoveryRequired);
+              FStatus.SetQueueFlags(False, True);
+              Outcome.Outcome := aioRecoveryRequired;
+            end
+            else Outcome.Outcome := ReinspectQueue(False);
+          end;
       else
         begin
           SetState(alsRecoveryRequired);
@@ -505,12 +681,14 @@ begin
   case Attempt.Outcome of
     paoNoCandidate:
       begin
+        FConflictCount := 0;
         SetState(alsReady);
         Result.Outcome := aioNoCandidate;
         Publish(adkClaim, 'NO_CANDIDATE', 'No eligible print attempt.');
       end;
     paoSubmitted:
       begin
+        FConflictCount := 0;
         SetState(alsReady);
         Result.Outcome := aioProcessed;
         Publish(adkSubmissionOutcome, 'SUBMITTED', 'Accepted spool receipt recorded; physical output remains separate.',
@@ -518,6 +696,7 @@ begin
       end;
     paoFailedSafe:
       begin
+        FConflictCount := 0;
         SetState(alsReady);
         Result.Outcome := aioProcessed;
         Publish(adkSubmissionOutcome, 'FAILED_SAFE', 'Attempt rejected safely before external acceptance.',
@@ -551,6 +730,14 @@ begin
               SetState(alsDisconnected);
               Result.Outcome := aioDisconnected;
             end;
+          qekConflict:
+            begin
+              // The protected gate reports a hold as a denied operation, so
+              // read the queue state before deciding what the refusal means.
+              Inc(FConflictCount);
+              Result.Outcome := ReinspectQueue(Attempt.Processed or
+                (FConflictCount > MaxConsecutiveConflicts));
+            end;
         else
           begin
             SetState(alsRecoveryRequired);
@@ -572,6 +759,7 @@ begin
       end;
     paoCompletedAfterCommit:
       begin
+        FConflictCount := 0;
         SetState(alsReady);
         Result.Outcome := aioProcessed;
         Publish(adkSubmissionOutcome, 'COMPLETED_AFTER_COMMIT',
@@ -620,15 +808,12 @@ begin
     Result.Outcome := aioRecoveryRequired;
     Exit;
   end;
-  if not (FLifecycle.State in [alsReady, alsPolling, alsPaused]) then
+  if FLifecycle.State = alsPaused then Exit(RunPausedIteration);
+  if FLifecycle.State = alsDisconnected then Exit(ReconnectSession);
+  if not (FLifecycle.State in [alsReady, alsPolling]) then
   begin
     Result.State := FLifecycle.State;
     Result.Outcome := aioStopped;
-    Exit;
-  end;
-  if FLifecycle.State = alsPaused then
-  begin
-    Result.Outcome := aioQueueHeld;
     Exit;
   end;
   if (FConnection = nil) or (FBackend = nil) or (FProcessor = nil) then
@@ -715,16 +900,27 @@ end;
 procedure TPrintAgentRuntime.RunLoop;
 var
   Result: TAgentIterationResult;
-  DelayMs: Integer;
+  DelayMs, ReconnectMs: Integer;
 begin
+  ReconnectMs := FConfiguration.ReconnectInitialMs;
   try
     while not FCancellation.IsRequested and not FStopping do
     begin
-      if not (FLifecycle.State in [alsReady, alsPolling, alsPaused]) then Break;
+      if not (FLifecycle.State in [alsReady, alsPolling, alsPaused, alsDisconnected]) then Break;
       Result := RunSingleIteration;
       FStatus.RecordIteration;
       if Result.Outcome in [aioContractGap, aioBackendUnavailable, aioRecoveryRequired,
-        aioDisconnected, aioFaulted, aioStopped] then Break;
+        aioFaulted, aioStopped] then Break;
+      if Result.Outcome = aioDisconnected then
+      begin
+        DelayMs := ReconnectMs;
+        if ReconnectMs > FConfiguration.ReconnectMaxMs div 2 then
+          ReconnectMs := FConfiguration.ReconnectMaxMs
+        else ReconnectMs := ReconnectMs * 2;
+        if not FDelay.Wait(DelayMs, FCancellation) then Break;
+        Continue;
+      end;
+      ReconnectMs := FConfiguration.ReconnectInitialMs;
       if Result.Outcome in [aioIdle, aioNoCandidate, aioQueueHeld] then
         DelayMs := FConfiguration.IdlePollMs
       else
@@ -741,7 +937,7 @@ end;
 procedure TPrintAgentRuntime.StartBackground;
 begin
   if FStopping or (FThread <> nil) then Exit;
-  if not (FLifecycle.State in [alsReady, alsPolling, alsPaused]) then Exit;
+  if not (FLifecycle.State in [alsReady, alsPolling, alsPaused, alsDisconnected]) then Exit;
   if FWorkerDone = nil then
     FWorkerDone := TEvent.Create(nil, True, False, '');
   FWorkerDone.ResetEvent;

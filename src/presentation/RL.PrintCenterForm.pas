@@ -55,7 +55,7 @@ type
     FWorkerToken: Int64;
     FWorkerDispatch: TGUID;
     FWorkerLabelID: Int64;
-    FClosing, FCancelRequested, FFirstShow: Boolean;
+    FClosing, FCancelRequested, FOperationCancelled, FFirstShow: Boolean;
     FInitialDispatch: TGUID;
     FDispatchRows: TArray<TDispatchListRow>;
     FQueuePage: TPrintCenterQueuePage;
@@ -499,7 +499,7 @@ begin
   ProductGrid := TStringGrid.Create(Self);
   ProductGrid.Parent := ProductPanel;
   ProductGrid.Align := alClient;
-  ProductGrid.RowCount := 1;
+  ProductGrid.RowCount := 2;
   ProductGrid.ColCount := 6;
   ProductGrid.FixedRows := 1;
   ProductGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
@@ -523,7 +523,7 @@ begin
   BoxGrid := TStringGrid.Create(Self);
   BoxGrid.Parent := BoxPanel;
   BoxGrid.Align := alClient;
-  BoxGrid.RowCount := 1;
+  BoxGrid.RowCount := 2;
   BoxGrid.ColCount := 6;
   BoxGrid.FixedRows := 1;
   BoxGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
@@ -647,7 +647,7 @@ begin
   QueueGrid.Align := alTop;
   QueueGrid.Height := DpiValue(200);
   QueueGrid.FixedRows := 1;
-  QueueGrid.RowCount := 1;
+  QueueGrid.RowCount := 2;
   QueueGrid.ColCount := 20;
   QueueGrid.ScrollBars := ssBoth;
   QueueGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
@@ -676,7 +676,7 @@ begin
   AttemptGrid.Parent := QueueTab;
   AttemptGrid.Align := alClient;
   AttemptGrid.FixedRows := 1;
-  AttemptGrid.RowCount := 1;
+  AttemptGrid.RowCount := 2;
   AttemptGrid.ColCount := 12;
   AttemptGrid.ScrollBars := ssBoth;
   AttemptGrid.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing, goColMoving];
@@ -845,17 +845,21 @@ end;
 
 procedure TPrintCenterForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if Key = VK_ESCAPE then
-  begin
-    if FWorker <> nil then
-    begin
-      FCancelRequested := True;
-      if FController <> nil then FController.CancelRequests;
-      if FQueueController <> nil then FQueueController.CancelRequests;
-      if FStatusController <> nil then FStatusController.CancelRequests;
-      ShowStatus('Cancellation requested for the active operation.');
-    end;
+  if (Key <> VK_ESCAPE) or (FWorker = nil) or FClosing then Exit;
+  case FWorkerKind of
+    pcakSearch, pcakDispatch, pcakPreview, pcakQueue, pcakQueueDetail:
+      begin
+        FOperationCancelled := True;
+        if FController <> nil then FController.CancelRequests;
+        if FQueueController <> nil then FQueueController.CancelRequests;
+        ShowStatus('Cancelling the active operation...');
+      end;
+    pcakStatus: ; // The automatic refresh is not an operator action.
+  else
+    // These may already have changed the queue; always show their outcome.
+    ShowStatus('This operation cannot be cancelled. Waiting for its result...');
   end;
+  Key := 0;
 end;
 
 procedure TPrintCenterForm.RunAsync(Kind: TPrintCenterAsyncKind; Token: Int64;
@@ -869,10 +873,13 @@ begin
   FWorkerToken := Token;
   FailureText := '';
   FWorkerFailure := '';
+  FOperationCancelled := False;
   FComplete :=
     procedure
     begin
-      if FailureText <> '' then
+      if FOperationCancelled then
+        ShowStatus('Operation cancelled.')
+      else if FailureText <> '' then
       begin
         ShowStatus(FailureText);
         FWorkerFailure := FailureText;
@@ -2025,16 +2032,18 @@ end;
 procedure TPrintCenterForm.QueueRefreshClick(Sender: TObject);
 var
   Filter: TPrintCenterQueueFilter;
+  Page: TPrintCenterQueuePage;
 begin
   if (FWorker <> nil) or (FQueueController = nil) then Exit;
   if not ReadQueueFilter(Filter) then Exit;
   RunAsync(pcakQueue, FQueueController.BeginRequest,
     procedure
     begin
-      FQueuePage := FQueueController.RefreshJobs(Filter);
+      Page := FQueueController.RefreshJobs(Filter);
     end,
     procedure
     begin
+      FQueuePage := Page;
       UpdateQueueGrid;
       ShowStatus('Queue refresh: ' + StringReplace(FQueuePage.Detail, sLineBreak, ' ', [rfReplaceAll]));
       UpdateControls;
@@ -2044,6 +2053,7 @@ end;
 procedure TPrintCenterForm.QueueNextPageClick(Sender: TObject);
 var
   Filter: TPrintCenterQueueFilter;
+  Page: TPrintCenterQueuePage;
 begin
   if (FWorker <> nil) or (FQueueController = nil) then Exit;
   if (not FQueuePage.HasMore) or (FQueuePage.NextCursor <= 0) then Exit;
@@ -2052,10 +2062,11 @@ begin
   RunAsync(pcakQueue, FQueueController.BeginRequest,
     procedure
     begin
-      FQueuePage := FQueueController.RefreshJobs(Filter);
+      Page := FQueueController.RefreshJobs(Filter);
     end,
     procedure
     begin
+      FQueuePage := Page;
       UpdateQueueGrid;
       ShowStatus('Queue next page: ' + StringReplace(FQueuePage.Detail, sLineBreak, ' ', [rfReplaceAll]));
       UpdateControls;
