@@ -217,7 +217,9 @@ procedure TOperationalStatusSession.Run(const Work: TProc<TFDConnection>);
 begin
   if FConnection.InTransaction then
     raise EDatabaseConnection.Create('The operational status session already has an active transaction.');
-  FConnection.TxOptions.ReadOnly := True;
+  // Firebird 5 invoker actor helpers use SELECT WITH LOCK, which Firebird
+  // rejects in a read-only transaction. This session always rolls back.
+  FConnection.TxOptions.ReadOnly := False;
   FConnection.TxOptions.AutoCommit := False;
   FConnection.TxOptions.AutoStart := False;
   FConnection.TxOptions.AutoStop := False;
@@ -245,7 +247,7 @@ var
 begin
   if (Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR') then
     raise EDatabaseConnection.Create('An operator or supervisor profile is required for operational status.');
-  Connection := OpenVerifiedTransport(Profile, Credential, True);
+  Connection := OpenVerifiedTransport(Profile, Credential, False);
   try
     Result := TOperationalStatusSession.Create(Connection, Self);
   except

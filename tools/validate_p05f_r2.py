@@ -160,8 +160,8 @@ adapter = read('src/infrastructure/RL.FireDACPrintOperationalStatus.pas')
 for token in ('CreateFireDACPrintOperationalStatusReader', 'TOperationalStatusSession',
               'TOperationalStatusConnector', 'TFireDACOperationalStatusReader',
               'RL_PRINT_OPERATIONAL_STATUS_V1', 'P_BINDING_HASH', 'P_EXPECTED_EPOCH',
-              'FConnection.Rollback', 'OpenVerifiedTransport(Profile, Credential, True)',
-              'TxOptions.ReadOnly := True', '335544352', '335544517',
+              'FConnection.Rollback', 'OpenVerifiedTransport(Profile, Credential, False)',
+              'TxOptions.ReadOnly := False', 'SELECT WITH LOCK', '335544352', '335544517',
               "Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR'",
               'finally', 'TFDQuery.Create(nil)', 'FetchOptions.Mode := fmOnDemand'):
     assert token in adapter, token

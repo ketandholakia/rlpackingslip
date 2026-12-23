@@ -18,6 +18,10 @@ type
 implementation
 uses Winapi.Windows, System.Classes, System.Generics.Collections, System.IOUtils, System.JSON,
  RL.FixedSlipModel, RL.DatabaseProfileFile, RL.PrintQueue, RL.PrintRequestFingerprint;
+function ExtendedPath(const Path:string):string;
+begin
+ if (Length(Path)>=3) and (Path[2]=':') and (Path[3]='\') then Result:='\\?\'+Path else Result:=Path;
+end;
 type
  TPrintJournalLease=class(TInterfacedObject)
  private FHandle:THandle;
@@ -69,7 +73,7 @@ end;
 function TPrintRequestJournalFile.Lock(const Suffix:string):IInterface;
 var H:THandle;
 begin
- H:=CreateFile(PChar(FPath+Suffix),GENERIC_READ or GENERIC_WRITE,0,nil,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+ H:=CreateFile(PChar(ExtendedPath(FPath+Suffix)),GENERIC_READ or GENERIC_WRITE,0,nil,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
  PrintRequire(H<>INVALID_HANDLE_VALUE,poRecoveryRequired);
  try Result:=TPrintJournalLease.Create(H); except CloseHandle(H); raise; end;
 end;
@@ -80,10 +84,10 @@ var Text,Computed:string; V:TJSONValue; O,R:TJSONObject; A:TJSONArray; I:Integer
  Bytes:TBytes; DispatchValue,UUIDValue:TGUID;
 begin
  Pending:=Default(TPendingPrintRequest); Result:=False; V:=nil;
- if not FileExists(FPath) then Exit;
+ if not FileExists(ExtendedPath(FPath)) then Exit;
  try
   try
-   S:=TFileStream.Create(FPath,fmOpenRead or fmShareDenyWrite);
+   S:=TFileStream.Create(ExtendedPath(FPath),fmOpenRead or fmShareDenyWrite);
    try
     PrintRequire((S.Size>0) and (S.Size<=2*1024*1024),poRecoveryRequired);
     SetLength(Bytes,Integer(S.Size)); S.ReadBuffer(Bytes,Length(Bytes));
@@ -134,7 +138,7 @@ var Lease:IInterface;
 begin Lease:=Lock('.lock'); Result:=LoadUnlocked(Pending); end;
 procedure TPrintRequestJournalFile.Remember(const Pending:TPendingPrintRequest);
 var Lease:IInterface; Old:TPendingPrintRequest; O,R:TJSONObject; A:TJSONArray;
- Row:TPrintSelection; Bytes:TBytes; Stream:TFileStream; Temp,Computed:string; ID:TGUID;
+ Row:TPrintSelection; Bytes:TBytes; Stream:TFileStream; Temp,Computed:string;
 begin
  Lease:=Lock('.lock');
  try
@@ -168,17 +172,16 @@ begin
     end;
     Bytes:=TEncoding.UTF8.GetBytes(O.ToJSON);
    finally O.Free; end;
-   ID:=TGUID.Empty; if CreateGUID(ID)<>0 then raise EPrintRequest.Create(poRecoveryRequired);
-   Temp:=FPath+'.'+Copy(GUIDToString(ID),2,36)+'.tmp';
-   Stream:=TFileStream.Create(Temp,fmCreate or fmShareExclusive);
+   Temp:=ChangeFileExt(FPath,'.tmp');
+   Stream:=TFileStream.Create(ExtendedPath(Temp),fmCreate or fmShareExclusive);
    try
     if Length(Bytes)>0 then Stream.WriteBuffer(Bytes[0],Length(Bytes));
     PrintRequire(FlushFileBuffers(Stream.Handle),poRecoveryRequired);
    finally Stream.Free; end;
-   PrintRequire(MoveFileEx(PChar(Temp),PChar(FPath),MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH),poRecoveryRequired);
+   PrintRequire(MoveFileEx(PChar(ExtendedPath(Temp)),PChar(ExtendedPath(FPath)),MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH),poRecoveryRequired);
    Temp:='';
   finally
-   if Temp<>'' then try System.SysUtils.DeleteFile(Temp); except end;
+   if Temp<>'' then try System.SysUtils.DeleteFile(ExtendedPath(Temp)); except end;
   end;
  except
   on E:EPrintRequest do raise;
@@ -192,7 +195,7 @@ begin
  try
   if not LoadUnlocked(Old) then Exit;
   PrintRequire(IsEqualGUID(UUID,Old.Command.UUID),poRecoveryRequired);
-  PrintRequire(System.SysUtils.DeleteFile(FPath),poRecoveryRequired);
+  PrintRequire(System.SysUtils.DeleteFile(ExtendedPath(FPath)),poRecoveryRequired);
  except
   on E:EPrintRequest do raise;
   on E:Exception do raise EPrintRequest.Create(poRecoveryRequired);
@@ -221,16 +224,16 @@ begin
    Audit.AddPair('evidence',SQLSpaceTrim(Evidence));
    Bytes:=TEncoding.UTF8.GetBytes(Audit.ToJSON+#13#10);
   finally Audit.Free; end;
-  if FileExists(AuditPath) then
-   Stream:=TFileStream.Create(AuditPath,fmOpenReadWrite or fmShareExclusive)
+  if FileExists(ExtendedPath(AuditPath)) then
+   Stream:=TFileStream.Create(ExtendedPath(AuditPath),fmOpenReadWrite or fmShareExclusive)
   else
-   Stream:=TFileStream.Create(AuditPath,fmCreate or fmShareExclusive);
+   Stream:=TFileStream.Create(ExtendedPath(AuditPath),fmCreate or fmShareExclusive);
   try
    Stream.Seek(0,soEnd);
    Stream.WriteBuffer(Bytes[0],Length(Bytes));
    PrintRequire(FlushFileBuffers(Stream.Handle),poRecoveryRequired);
   finally Stream.Free; end;
-  PrintRequire(System.SysUtils.DeleteFile(FPath),poRecoveryRequired);
+  PrintRequire(System.SysUtils.DeleteFile(ExtendedPath(FPath)),poRecoveryRequired);
  except
   on E:EPrintRequest do raise;
   on E:Exception do raise EPrintRequest.Create(poRecoveryRequired);

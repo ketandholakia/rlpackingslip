@@ -64,6 +64,7 @@ const
   UserException = 335544517;
   NoWaitLockConflict = 335544345;
   UpdateConflict = 335544451;
+  TransactionConflict = 335544336;
   DraftID = 71112;
   AddressID = 71111;
   LabelID = 71120;
@@ -466,7 +467,7 @@ begin
           try
             ExpectDatabaseError(
               procedure begin Claim(Contender, Attempt); end,
-              [NoWaitLockConflict, UpdateConflict]);
+              [NoWaitLockConflict, UpdateConflict, TransactionConflict]);
           finally
             Contender.Rollback;
           end;

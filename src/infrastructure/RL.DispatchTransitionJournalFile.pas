@@ -29,6 +29,14 @@ uses
   System.Classes, System.Hash, System.IOUtils, System.JSON,
   RL.DatabaseProfileFile, RL.DispatchDrafts;
 
+function ExtendedPath(const Path: string): string;
+begin
+  if (Length(Path) >= 3) and (Path[2] = ':') and (Path[3] = '\') then
+    Result := '\\?\' + Path
+  else
+    Result := Path;
+end;
+
 type
   TJournalOperationLease = class(TInterfacedObject)
   private
@@ -70,7 +78,7 @@ begin
     raise EDispatchDraftError.Create('A local per-user lifecycle recovery directory is required.');
   if not ForceDirectories(FDirectory) then
     raise EDispatchDraftError.Create('Could not create the local lifecycle recovery directory.');
-  Result := CreateFile(PChar(FPath + Suffix), GENERIC_READ or GENERIC_WRITE, 0, nil,
+  Result := CreateFile(PChar(ExtendedPath(FPath + Suffix)), GENERIC_READ or GENERIC_WRITE, 0, nil,
     OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
   if Result = INVALID_HANDLE_VALUE then
     raise EDispatchDraftError.Create('The local lifecycle recovery record is busy or unavailable.');
@@ -112,9 +120,9 @@ var
   Text: string;
 begin
   Request := Default(TDispatchTransitionRequest);
-  if not FileExists(FPath) then Exit(False);
+  if not FileExists(ExtendedPath(FPath)) then Exit(False);
   try
-    Stream := TFileStream.Create(FPath, fmOpenRead or fmShareDenyWrite);
+    Stream := TFileStream.Create(ExtendedPath(FPath), fmOpenRead or fmShareDenyWrite);
     try
       if (Stream.Size <= 0) or (Stream.Size > 16384) then
         raise EDispatchDraftError.Create('Invalid lifecycle recovery record size.');
@@ -164,7 +172,6 @@ var
   Handle: THandle;
   Existing: TDispatchTransitionRequest;
   JSON: TJSONObject;
-  TempID: TGUID;
   Temp: string;
   Bytes: TBytes;
   Stream: TFileStream;
@@ -174,8 +181,7 @@ begin
   try
     if ReadUnlocked(Existing) then
       raise EDispatchDraftConflict.Create('A saved lifecycle action requires reconciliation first.');
-    if CreateGUID(TempID) <> 0 then raise EDispatchDraftError.Create('Could not allocate a local recovery record.');
-    Temp := FPath + '.' + Copy(GUIDToString(TempID), 2, 36) + '.tmp';
+    Temp := ChangeFileExt(FPath, '.tmp');
     try
       JSON := TJSONObject.Create;
       try
@@ -190,7 +196,7 @@ begin
         JSON.Free;
       end;
       if Length(Bytes) > 16384 then raise EDispatchDraftError.Create('The lifecycle recovery record exceeds its size limit.');
-      Stream := TFileStream.Create(Temp, fmCreate or fmShareExclusive);
+      Stream := TFileStream.Create(ExtendedPath(Temp), fmCreate or fmShareExclusive);
       try
         Stream.WriteBuffer(Bytes, Length(Bytes));
         if not FlushFileBuffers(Stream.Handle) then
@@ -198,11 +204,11 @@ begin
       finally
         Stream.Free;
       end;
-      if not MoveFileEx(PChar(Temp), PChar(FPath), MOVEFILE_WRITE_THROUGH) then
+      if not MoveFileEx(PChar(ExtendedPath(Temp)), PChar(ExtendedPath(FPath)), MOVEFILE_WRITE_THROUGH) then
         raise EDispatchDraftError.Create('Could not publish the lifecycle recovery record.');
       Temp := '';
     finally
-      if (Temp <> '') and FileExists(Temp) then System.SysUtils.DeleteFile(Temp);
+      if (Temp <> '') and FileExists(ExtendedPath(Temp)) then System.SysUtils.DeleteFile(ExtendedPath(Temp));
     end;
   finally
     CloseHandle(Handle);
@@ -221,7 +227,7 @@ begin
        or (Existing.ExpectedRevision <> Request.ExpectedRevision) or (Existing.ExpectedState <> Request.ExpectedState)
        or (Existing.Action <> Request.Action) or (Existing.Reason <> Request.Reason) then
       raise EDispatchDraftConflict.Create('A different lifecycle recovery record remains pending.');
-    if not System.SysUtils.DeleteFile(FPath) then raise EDispatchDraftError.Create('Could not clear the resolved lifecycle recovery record.');
+    if not System.SysUtils.DeleteFile(ExtendedPath(FPath)) then raise EDispatchDraftError.Create('Could not clear the resolved lifecycle recovery record.');
   finally
     CloseHandle(Handle);
   end;

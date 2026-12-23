@@ -160,11 +160,13 @@ for old in ("RL_ISSUE_CANDIDATES(:UUID", "RL_LIST_ISSUED_SLIP_ITEMS(:UUID)",
             "RL_READ_ISSUED_SLIP(:UUID", "ParamByName('ITEM')", "ParamByName('BOX')"):
     assert old not in drafts, old
 readers = read('src/infrastructure/RL.FireDACPrintCenterReaders.pas')
-assert 'Connection := OpenVerifiedTransport(Profile, Credential, True);' in readers
-assert 'FConnection.TxOptions.ReadOnly := True;' in readers
-assert 'OpenVerifiedTransport(Profile, Credential, False)' not in readers
+assert 'Connection := OpenVerifiedTransport(Profile, Credential, False);' in readers
+assert 'FConnection.TxOptions.ReadOnly := False;' in readers
+assert 'SELECT WITH LOCK' in readers and 'rolls back' in readers
+assert 'FConnection.Commit' not in readers
 requests = read('src/infrastructure/RL.FireDACPrintRequests.pas')
-assert 'FConnection.TxOptions.ReadOnly:=not WriteOperation;' in requests
+assert 'FConnection.TxOptions.ReadOnly := False;' in requests
+assert 'SELECT WITH LOCK' in requests and 'rollback-only' in requests
 
 # 6. Worker waits before form/startup teardown.
 for path, wait_ctx in (

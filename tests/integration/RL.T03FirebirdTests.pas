@@ -704,13 +704,13 @@ begin
   OtherDraft := NewDraft(FOperator);
   OtherDraft := FOperator.SaveDraft(OtherDraft);
   Assert.WillRaise(procedure begin Reader.ReadBox(OtherDraft.DraftID, Items[0].ItemID, 1); end,
-    EDispatchDraftError);
+    EIssuedSlipMissingProof);
   Assert.WillRaise(procedure begin Reader.ReadBox(Draft.DraftID, Items[0].ItemID, 3); end,
-    EDispatchDraftError);
+    EIssuedSlipMissingProof);
 
   Admin := OpenFixture(taAdmin, True);
   try
-    Assert.WillRaise(procedure begin Scalar(Admin,
+    Assert.WillRaiseDescendant(procedure begin Scalar(Admin,
       'select count(*) from RL_LIST_ISSUED_SLIP_ITEMS(:UUID)', [UUIDText(Draft.DraftID)]); end,
       EFDDBEngineException);
   finally

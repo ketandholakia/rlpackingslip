@@ -48,11 +48,15 @@ begin
   Statements := ParsePackagedMigration(TEncoding.UTF8.GetBytes(
     '-- @statement'#10'CREATE PROCEDURE TEST_P (VAL INTEGER)'#10'AS'#10'BEGIN'#10 +
     '  UPDATE EXAMPLE SET N = :VAL;'#10'END;'#10 +
+    '-- @statement'#10'CREATE OR ALTER PROCEDURE TEST_P2 (VAL INTEGER)'#10'AS'#10'BEGIN'#10 +
+    '  UPDATE EXAMPLE SET N = :VAL;'#10'END;'#10 +
     '-- @statement'#10'GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE;'));
-  Assert.AreEqual(2, Integer(Length(Statements)));
+  Assert.AreEqual(3, Integer(Length(Statements)));
   Assert.AreEqual('PROCEDURE', Statements[0].ObjectKind);
   Assert.IsTrue(Statements[0].Sql.Contains(':VAL;'#10'END'));
-  Assert.AreEqual('GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE', Statements[1].Sql);
+  Assert.AreEqual('PROCEDURE', Statements[1].ObjectKind);
+  Assert.AreEqual('TEST_P2', Statements[1].ObjectName);
+  Assert.AreEqual('GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE', Statements[2].Sql);
 end;
 
 procedure TPackagedMigrationSqlTests.RecognizesUniqueIndexAsMetadataIndex;

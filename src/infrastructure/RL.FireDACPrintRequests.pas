@@ -51,7 +51,9 @@ end;
 procedure TRequestSession.Run(const Work:TProc<TFDConnection>; WriteOperation:Boolean);
 begin
  PrintRequire(not FConnection.InTransaction,poTransactionConflict);
- FConnection.TxOptions.ReadOnly:=not WriteOperation;
+ // Firebird 5 invoker actor helpers use SELECT WITH LOCK, which Firebird
+ // rejects in a read-only transaction. Read paths remain rollback-only.
+ FConnection.TxOptions.ReadOnly := False;
  FConnection.TxOptions.AutoCommit:=False; FConnection.TxOptions.AutoStart:=False;
  FConnection.TxOptions.AutoStop:=False; FConnection.TxOptions.EnableNested:=False;
  FConnection.TxOptions.Isolation:=xiReadCommitted; FConnection.StartTransaction;
