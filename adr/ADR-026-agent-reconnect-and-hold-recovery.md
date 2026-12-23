@@ -34,6 +34,13 @@ was therefore treated as a recovery condition instead of a pause.
    automatically. No attempt is replayed: one left in flight by a lost session
    appears in the recovery list and stops the worker.
 7. `alsPaused` may move to `alsRecoveryRequired`.
+8. FireDAC does not report a commit lost with the server, so every repository
+   commits through `CommitAndVerify`, which checks the session afterwards. A dead
+   session is an unknown commit. The agent queue adapter then refuses further
+   work; the other repositories already discard the session.
+9. An unknown heartbeat commit is an outage. An unknown claim, arm or result
+   commit is never treated as saved, and an unconfirmed arm never reaches the
+   printer.
 
 ## Consequences
 

@@ -125,7 +125,7 @@ begin
     end;
     if WriteOperation then
       try
-        FConnection.Commit;
+        CommitAndVerify(FConnection);
       except
         raise EMastersCommitUnknown.Create('The save outcome is unknown. Reload and reconcile before saving again.');
       end

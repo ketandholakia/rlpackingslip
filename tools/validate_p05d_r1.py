@@ -156,7 +156,7 @@ for name in ('RL_PRINT_CLAIM_V2', 'RL_PRINT_READ_V2', 'RL_PRINT_ATTEMPT_STATE',
              'RL_PRINT_RECOVERY_LIST', 'HasProtectedAgentContract',
              'MIGRATION_013_REQUIRED', 'RequiredAgentCapabilities - SupportedCapabilities',
              'qekContractGap', 'VerifyClaimIdentity', 'ReadIdentityMatches', 'TFDQuery',
-             'FConnection.Commit', 'FConnection.Rollback', 'MapAgentDatabaseErrorCode'):
+             'CommitAndVerify(FConnection)', 'FConnection.Rollback', 'MapAgentDatabaseErrorCode'):
     assert name in adapter, name
 assert not re.search(r'(?i)\b(insert\s+into|update\s+\w+\s+set|delete\s+from)\b', adapter)
 assert not re.search(r'(?is)\bselect\b(?:(?!RL_PRINT_RECOVERY_LIST).)*\bfrom\s+(?:PRINT_(?!RECOVERY)|RL_(?!PRINT_RECOVERY_LIST)|ISSUED_|ISSUE_)', adapter)
@@ -212,14 +212,14 @@ for fixture in ('TPrintAgentV2ContractTests', 'TPrintAgentStartupV2Tests'):
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
 for file in expected_new:
     assert file in foundation, file
-assert 'Results.PassCount <> 750' in foundation
+assert 'Results.PassCount <> 752' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (750, 57, 807), (unit, integration, total)
+assert (unit, integration, total) == (752, 57, 809), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

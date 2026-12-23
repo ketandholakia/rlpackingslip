@@ -368,7 +368,7 @@ begin
   if not FCanCommit then
     raise EMigrationError.Create('Schema verification is required before commit.');
   FCanCommit := False;
-  FConnection.Commit;
+  CommitAndVerify(FConnection);
   FStarted := False;
   FCreatedObjects.Clear;
 end;

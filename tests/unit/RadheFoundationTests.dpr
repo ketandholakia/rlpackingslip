@@ -176,7 +176,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 750) then
+    if not Results.AllPassed or (Results.PassCount <> 752) then
       ExitCode := 1;
   except
     on E: Exception do

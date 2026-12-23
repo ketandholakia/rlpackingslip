@@ -107,7 +107,7 @@ for proc in ('RL_PRINT_CANCEL', 'RL_PRINT_RECOVER', 'RL_PRINT_RECONCILE',
              'RL_PRINT_RELEASE', 'RL_PRINT_ROTATE'):
     assert not re.search(r'\b' + proc + r'\b', adapter), proc
 for marker in ('TFDStoredProc', 'fiMeta', 'fiBlobs', 'StartQueueTransaction',
-               'FConnection.Commit', 'FConnection.Rollback', 'MapAgentDatabaseErrorCode',
+               'CommitAndVerify(FConnection)', 'FConnection.Rollback', 'MapAgentDatabaseErrorCode',
                'qekContractGap', 'EPrintQueueError', 'SupportedProtectedAgentCapabilities',
                'AgentQueueContractGaps', 'IPrintAgentQueueConnection',
                'MIGRATION_013_REQUIRED', 'HasProtectedAgentContract',
@@ -181,7 +181,7 @@ for file in expected:
     assert file in dpr_tests, file
 for fixture, _ in expected.values():
     assert f'RegisterTestFixture({fixture})' in dpr_tests, fixture
-assert 'Results.PassCount <> 750' in dpr_tests
+assert 'Results.PassCount <> 752' in dpr_tests
 for name in ('RL.AgentTestDoubles in', 'RL.PrintAgentRuntime in',
              'RL.PrintAgentQueueContract in'):
     assert name in dpr_tests, name
@@ -191,7 +191,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (750, 57, 807), (unit, integration, total)
+assert (unit, integration, total) == (752, 57, 809), (unit, integration, total)
 # All test DPR source references resolve.
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))

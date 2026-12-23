@@ -33,6 +33,7 @@ type
   private
     FEpoch: string;
     FLastGeneration: Int64;
+    FSessionLost: Boolean;
     procedure StartQueueTransaction;
     function PrepareProcedure(const Name: string): TFDStoredProc;
     procedure RunTransaction(WriteOperation: Boolean; const Work: TProc);
@@ -180,6 +181,9 @@ end;
 
 procedure TFireDACPrintAgentQueue.StartQueueTransaction;
 begin
+  // FireDAC would silently reopen a lost connection without identity checks.
+  if FSessionLost or not FConnection.Connected then
+    raise EPrintQueueError.Create(qekUnavailable, 'The queue session was lost.');
   if FConnection.InTransaction then
     raise EPrintQueueError.Create(qekConflict, 'The queue connection already has an active transaction.');
   FConnection.TxOptions.AutoCommit := False;
@@ -230,8 +234,9 @@ begin
       if WriteOperation then
       begin
         try
-          FConnection.Commit;
+          CommitAndVerify(FConnection);
         except
+          FSessionLost := True;
           raise EPrintQueueError.Create(qekCommitUnknown,
             'The queue transaction commit could not be confirmed.');
         end;

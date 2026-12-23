@@ -46,7 +46,11 @@ for name in [*[k for k in expected if k != 'RL_READ_ISSUED_CATALOG_V1'],
  assert name in adapter,name
 assert 'insert into RL_PRINT_SELECTION' in adapter
 assert not re.search(r'(?i)(insert into|update|delete from) (PRINT_JOB|PRINT_ATTEMPT|ISSUED_LABEL|RL_PRINT_APPROVAL)',adapter)
-assert 'poCommitOutcomeUnknown' in adapter and 'FConnection.Commit' in adapter
+assert 'poCommitOutcomeUnknown' in adapter and 'CommitAndVerify(FConnection)' in adapter
+# FireDAC hides a commit lost with the server; only the checked helper may commit.
+for unit in sorted((root/'src/infrastructure').glob('*.pas')):
+ raw=re.findall(r'(?i)Connection\.Commit\b',unit.read_text(encoding='utf-8-sig'))
+ assert len(raw)==(1 if unit.name=='RL.FireDACConnector.pas' else 0),(unit.name,raw)
 assert "Command.Scope=FProfile.ExpectedDatabaseIdentity+'|'" in adapter
 assert 'FConnections.OpenConnection' in adapter
 # Procedures without SUSPEND are not SELECT-able in Firebird; use TFDStoredProc with metadata.
@@ -76,7 +80,7 @@ for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),
  dpr=read('tests/unit/RadheFoundationTests.dpr')
  assert 'RegisterTestFixture('+fixture+')' in dpr and 'RL.'+test+'Tests in ' in dpr
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I)) for p in (root/'tests').rglob('*.pas'))
-assert unit_count==807
+assert unit_count==809
 service=read('src/application/RL.PrintRequests.pas')
 assert service.count('CreateGUID(')==1
 assert 'if Pending.Submitting then Exit(Resolve(Pending))' in service

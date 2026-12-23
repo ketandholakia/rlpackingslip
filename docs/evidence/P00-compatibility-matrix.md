@@ -260,8 +260,11 @@ remains disabled. See `P05F-R3B-exit-review.md` and
 
 ## P05-RT4 agent recovery and Print Center update (2026-12-23)
 
-Win64 Debug and Release unit suites pass 750/750 with the existing Delphi
+Win64 Debug and Release unit suites pass 752/752 with the existing Delphi
 toolchain. Coverage now includes agent reconnect and hold recovery with fakes,
-and construction of the real Print Center form. Not run: real Firebird outage or
-hold, visible VCL, LAN and physical printer. No migration changed; production
+and construction of the real Print Center form. A private Firebird 5.0.4 outage
+and hold probe passes 33/33 in Debug and Release with a fake printer.
+Lost-save checks for masters, drafts, print requests and migrations pass 12/12
+and the 57 integration tests pass 57/57 in both builds. Not run:
+visible VCL, LAN and physical printer. No migration changed; production
 remains disabled. See `P05-RT4-exit-review.md`.

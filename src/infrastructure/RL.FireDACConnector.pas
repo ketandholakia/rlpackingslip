@@ -35,6 +35,9 @@ type
     function ReadMigrationInventory: TArray<TMigrationStamp>;
   end;
 
+// Raises when the commit cannot be confirmed. Callers must report the outcome as
+// unknown and discard the session.
+procedure CommitAndVerify(Connection: TFDConnection);
 function ReadMigrationStage(Connection: TFDConnection; AppliedCount: Integer;
   AllowIncomplete: Boolean): TMigrationStage;
 function ReadFireDACMigrationInventory(Connection: TFDConnection;
@@ -51,6 +54,22 @@ uses
 
 const
   QualifiedClientSHA256 = '0b8b81b733820008a0287498912c0a308cfcc35370de8cc4d496538df7aa93a6';
+
+procedure CommitAndVerify(Connection: TFDConnection);
+var
+  Alive: Boolean;
+begin
+  Connection.Commit;
+  // FireDAC's Firebird Commit returns normally when the server is gone, and Ping
+  // may raise instead of returning False.
+  try
+    Alive := Connection.Connected and Connection.Ping;
+  except
+    Alive := False;
+  end;
+  if not Alive then
+    raise EDatabaseConnection.Create('The connection was lost during the commit.');
+end;
 
 constructor TFireDACConnector.Create(const VendorLibraryPath: string);
 begin

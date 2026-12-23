@@ -64,7 +64,7 @@ begin
   raise;
  end;
  if WriteOperation then begin
-  try FConnection.Commit; except raise EPrintRequest.Create(poCommitOutcomeUnknown); end;
+  try CommitAndVerify(FConnection); except raise EPrintRequest.Create(poCommitOutcomeUnknown); end;
  end else FConnection.Rollback;
 end;
 function TRequestConnector.Open(const Profile:TDatabaseProfile; const Credential:TDatabaseCredential):IDatabaseConnection;

@@ -217,7 +217,7 @@ begin
     end;
     if WriteOperation then
       try
-        FConnection.Commit;
+        CommitAndVerify(FConnection);
       except
         raise EDispatchDraftCommitUnknown.Create('The dispatch operation outcome is unknown. Reconcile its original identity.');
       end

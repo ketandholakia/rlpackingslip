@@ -267,7 +267,8 @@ begin
         ReleaseFailedSession;
         Result := asoQueueHeld;
       end;
-    qekUnavailable:
+    // The heartbeat is the only write here, so an unconfirmed commit is an outage.
+    qekUnavailable, qekCommitUnknown:
       begin
         SetState(alsDisconnected);
         Publish(adkConnectivity, 'STARTUP_UNAVAILABLE', Detail);
@@ -632,7 +633,9 @@ begin
             FStatus.SetQueueFlags(True, False);
             Outcome.Outcome := aioQueueHeld;
           end;
-        qekUnavailable:
+        // A heartbeat never changes an attempt, so an unconfirmed commit is safe
+        // to treat as an outage; reconnecting repeats the startup inspection.
+        qekUnavailable, qekCommitUnknown:
           begin
             SetState(alsDisconnected);
             Outcome.Outcome := aioDisconnected;

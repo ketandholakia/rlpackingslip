@@ -62,6 +62,8 @@ type
     [Setup] procedure Setup;
     [TearDown] procedure TearDown;
     [Test] procedure LostHeartbeatReconnectsAndSubmits;
+    [Test] procedure UnconfirmedHeartbeatCommitReconnects;
+    [Test] procedure UnconfirmedReconnectHeartbeatRetries;
     [Test] procedure LostClaimIsNeverReplayed;
     [Test] procedure ReconnectDelayGrowsToLimitThenResets;
     [Test] procedure BackgroundRecoversFromStartupOutage;
@@ -184,6 +186,35 @@ begin
   Assert.AreEqual(0, FConnectionImpl.ClaimCount);
   Step(aioProcessed, alsReady);
   Assert.AreEqual(1, FBackendImpl.InvocationCount);
+end;
+
+procedure TPrintAgentReconnectTests.UnconfirmedHeartbeatCommitReconnects;
+begin
+  Start(asoReady);
+  FClockImpl.AdvanceSeconds(6);
+  FConnectionImpl.FailHeartbeat(qekCommitUnknown);
+  Step(aioDisconnected, alsDisconnected);
+  Assert.IsFalse(FRuntime.StatusSnapshot.RecoveryRequired);
+  SeedSingle;
+  Step(aioIdle, alsReady);
+  Assert.AreEqual(2, FConnectionImpl.InspectCount, 'Startup inspection is repeated');
+  Assert.AreEqual(0, FConnectionImpl.ClaimCount);
+  Step(aioProcessed, alsReady);
+  Assert.AreEqual(1, FBackendImpl.InvocationCount);
+end;
+
+procedure TPrintAgentReconnectTests.UnconfirmedReconnectHeartbeatRetries;
+begin
+  Start(asoReady);
+  LoseConnection;
+  Step(aioDisconnected, alsDisconnected);
+  FConnectionImpl.FailHeartbeat(qekCommitUnknown);
+  Step(aioDisconnected, alsDisconnected);
+  Assert.IsFalse(FRuntime.StatusSnapshot.RecoveryRequired);
+  // An attempt left in flight must still stop the agent after such a loss.
+  FConnectionImpl.Startup.Status := assRecoveryRequired;
+  Step(aioRecoveryRequired, alsRecoveryRequired);
+  Assert.AreEqual(0, FConnectionImpl.ClaimCount);
 end;
 
 procedure TPrintAgentReconnectTests.LostClaimIsNeverReplayed;
