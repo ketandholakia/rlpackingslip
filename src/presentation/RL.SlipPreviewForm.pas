@@ -7,6 +7,8 @@ uses
   Vcl.ExtCtrls, Vcl.Graphics, RL.SlipPreviewData, RL.SlipRender;
 
 type
+  TSlipApproval = (saIssue, saSetup);
+
   TSlipPreviewForm = class(TForm)
   private
     FSession: TSlipPreviewSession;
@@ -16,7 +18,7 @@ type
     FBox: TEdit;
     FNavigation: TArray<TButton>;
     FAccept: TButton;
-    FNoun, FTitle: string;
+    FNoun, FTitle, FStockText: string;
     FTimer: TTimer;
     FWorker: TThread;
     FProof: TSlipProof;
@@ -35,8 +37,9 @@ type
     function Px(Value: Integer): Integer;
   public
     constructor CreateForSession(const Session: TSlipPreviewSession; InitialBox: Integer);
-    // Shows the final labels of a dispatch; mrOk means the reviewer accepted them.
-    constructor CreateForIssue(const Session: TSlipPreviewSession);
+    // Shows the final labels of a dispatch, or samples of a new label setup.
+    // mrOk means the reviewer accepted them.
+    constructor CreateForApproval(const Session: TSlipPreviewSession; Approval: TSlipApproval);
     destructor Destroy; override;
   end;
 
@@ -137,14 +140,20 @@ begin
   OnCloseQuery := CheckClose;
 end;
 
-constructor TSlipPreviewForm.CreateForIssue(const Session: TSlipPreviewSession);
+constructor TSlipPreviewForm.CreateForApproval(const Session: TSlipPreviewSession; Approval: TSlipApproval);
+const
+  Titles: array[TSlipApproval] of string = ('Final labels - check before issuing',
+    'Sample labels - check before publishing');
+  Buttons: array[TSlipApproval] of string = ('Issue these labels...', 'Publish this setup...');
+  Stocks: array[TSlipApproval] of string = ('Approved stock', 'Measured label');
 begin
   CreateForSession(Session, 0);
   FNoun := 'Label';
-  FTitle := 'Final labels - check before issuing';
+  FTitle := Titles[Approval];
+  FStockText := Stocks[Approval];
   FAccept := TButton.Create(Self);
   FAccept.Parent := FBox.Parent;
-  FAccept.Caption := 'Issue these labels...';
+  FAccept.Caption := Buttons[Approval];
   FAccept.SetBounds(Px(470), Px(6), Px(150), Px(30));
   FAccept.ModalResult := mrOk;
   FAccept.Enabled := False;
@@ -240,7 +249,7 @@ begin
       UpdateImage;
       FImage.Visible := True;
       StockText := 'Provisional stock';
-      if FAccept <> nil then StockText := 'Approved stock';
+      if FAccept <> nil then StockText := FStockText;
       if FProof.Historical then StockText := 'Recorded stock';
       if not FProof.Stock.Qualified then StockText := StockText + ' (unqualified)';
       FStatus.Caption := FSession.Description + sLineBreak +

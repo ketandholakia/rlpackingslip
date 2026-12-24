@@ -3,6 +3,8 @@ unit RL.FireDACMasters;
 interface
 
 uses
+  System.SysUtils,
+  FireDAC.Comp.Client,
   RL.DatabaseConnections,
   RL.Masters,
   RL.SchemaCompatibility;
@@ -13,13 +15,18 @@ function CreateFireDACMastersService(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider;
   const Manifest: TArray<TMigrationStamp>): IMastersOperations; overload;
 
+// Shared by the other administrator screens: one verified session and one
+// transaction, with database errors reported as EMastersError.
+function CreateMastersConnections(const Profile: TDatabaseProfile; const Credentials: IDatabaseCredentialProvider;
+  const Manifest: TArray<TMigrationStamp>): IDatabaseConnectionFactory;
+procedure RunMastersTransaction(const Connections: IDatabaseConnectionFactory;
+  const Work: TProc<TFDConnection>; WriteOperation: Boolean);
+
 implementation
 
 uses
-  System.SysUtils,
   System.Generics.Collections,
   Data.DB,
-  FireDAC.Comp.Client,
   FireDAC.Stan.Error,
   FireDAC.Stan.Option,
   FireDAC.Stan.Param,
@@ -72,21 +79,26 @@ begin
   Result := CreateFireDACMastersService(Profile, Credentials, CurrentMigrationManifest);
 end;
 
-function CreateFireDACMastersService(const Profile: TDatabaseProfile;
-  const Credentials: IDatabaseCredentialProvider;
-  const Manifest: TArray<TMigrationStamp>): IMastersOperations;
+function CreateMastersConnections(const Profile: TDatabaseProfile; const Credentials: IDatabaseCredentialProvider;
+  const Manifest: TArray<TMigrationStamp>): IDatabaseConnectionFactory;
 var
   Connector: IDatabaseConnector;
-  Connections: IDatabaseConnectionFactory;
 begin
   ValidateDatabaseProfile(Profile);
   if (Profile.RoleName <> 'RL_ADMIN') and (Profile.RoleName <> 'RL_OPERATOR') and
      (Profile.RoleName <> 'RL_SUPERVISOR') then
     raise EMastersAccessDenied.Create('A named Masters application role is required.');
   Connector := TFireDACMastersConnector.Create(Profile.VendorLibraryPath);
-  Connections := TVerifiedDatabaseConnectionFactory.Create(Profile, Manifest,
+  Result := TVerifiedDatabaseConnectionFactory.Create(Profile, Manifest,
     Credentials, Connector);
-  Result := CreateMastersService(TFireDACMastersRepository.Create(Connections));
+end;
+
+function CreateFireDACMastersService(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider;
+  const Manifest: TArray<TMigrationStamp>): IMastersOperations;
+begin
+  Result := CreateMastersService(TFireDACMastersRepository.Create(
+    CreateMastersConnections(Profile, Credentials, Manifest)));
 end;
 
 function TFireDACMastersConnector.Open(const Profile: TDatabaseProfile;
@@ -183,13 +195,14 @@ begin
   raise EMastersError.Create('The database could not complete the Masters operation.');
 end;
 
-procedure TFireDACMastersRepository.Run(const Work: TProc<TFDConnection>; WriteOperation: Boolean);
+procedure RunMastersTransaction(const Connections: IDatabaseConnectionFactory;
+  const Work: TProc<TFDConnection>; WriteOperation: Boolean);
 var
   Connection: IDatabaseConnection;
   Transaction: IMastersTransaction;
 begin
   try
-    Connection := FConnections.OpenConnection;
+    Connection := Connections.OpenConnection;
     if not Supports(Connection, IMastersTransaction, Transaction) then
       raise EMastersError.Create('The verified database session does not support Masters operations.');
     Transaction.Run(Work, WriteOperation);
@@ -202,6 +215,11 @@ begin
       raise EMastersError.Create('Could not open or use the verified Masters session. ' +
         'Check the database connection and try again.');
   end;
+end;
+
+procedure TFireDACMastersRepository.Run(const Work: TProc<TFDConnection>; WriteOperation: Boolean);
+begin
+  RunMastersTransaction(FConnections, Work, WriteOperation);
 end;
 
 procedure BindOptionalID(Param: TFDParam; ID: Int64);

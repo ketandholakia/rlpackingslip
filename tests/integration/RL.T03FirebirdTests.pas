@@ -45,6 +45,7 @@ type
     [Test] procedure CorrectionPreservesOriginalAndReconcilesToken;
     [Test] procedure IssueIsAtomicIdempotentAndFrozen;
     [Test] procedure IssueReviewIsSupervisorOnlyAndStoresNothing;
+    [Test] procedure LabelSetupIsPublishedByAdministratorsOnly;
     [Test] procedure IssuedProofReadIsScopedAndReadOnly;
     [Test] procedure DispatchListAndDraftCancellation;
     [Test] procedure IssuedCancellationAndClosurePreserveHistory;
@@ -63,6 +64,10 @@ uses
   FireDAC.Stan.Param,
   RL.DatabaseProfileFile,
   RL.FireDACMasters,
+  RL.FireDACLabelSetup,
+  RL.LabelSetup,
+  RL.FixedSlipModel,
+  RL.SlipPreviewData,
   RL.FireDACDispatchDrafts,
   RL.MigrationManifest,
   RL.SchemaCompatibility,
@@ -81,6 +86,7 @@ type
   TSyntheticLayoutValidator = class(TInterfacedObject, IDispatchIssueLayoutValidator)
   public
     Calls, FailAt: Integer;
+    AnySetup: Boolean;
     OnFirst: TProc;
     function ValidateAndRenderProof(const Candidate: TDispatchIssueCandidate): TBytes;
   end;
@@ -92,8 +98,8 @@ begin
   Inc(Calls);
   if (Calls = 1) and Assigned(OnFirst) then OnFirst();
   if Calls = FailAt then raise EDispatchDraftInvalid.Create('Synthetic field-fit rejection.');
-  Assert.IsTrue((Candidate.BoxID > 0) and (Candidate.TemplateVersionID = 73003) and
-    (Candidate.ProfileID = 73004) and (Candidate.ProfileRevision = 1));
+  Assert.IsTrue((Candidate.BoxID > 0) and (Candidate.ProfileRevision = 1) and
+    (AnySetup or ((Candidate.TemplateVersionID = 73003) and (Candidate.ProfileID = 73004))));
   Assert.AreEqual(64, Integer(Length(Candidate.FieldsHash)));
   Assert.AreEqual(64, Integer(Length(Candidate.LogoHash)));
   Assert.IsTrue(Length(Candidate.LogoBytes) > 0);
@@ -621,6 +627,154 @@ begin
   Draft.Notes := 'Edited after review';
   Draft := FOperator.SaveDraft(Draft);
   Assert.WillRaise(procedure begin Source.ReadCandidates(Request); end, EDispatchDraftConflict);
+end;
+
+procedure TT03FirebirdTests.LabelSetupIsPublishedByAdministratorsOnly;
+var
+  Store: ILabelSetupStore;
+  Source: IDispatchIssueReviewSource;
+  Setup, Loaded: TLabelSetup;
+  First, Second, Other: TPublishedLabelSetup;
+  Operation: TGUID;
+  Draft: TDispatchDraft;
+  Request: TDispatchIssueRequest;
+  Contexts: TArray<TDispatchIssueContext>;
+  Layout: IDispatchIssueLayoutValidator;
+  Issues: TDispatchIssueService;
+  Validator: TSyntheticLayoutValidator;
+  Before: Integer;
+  Refuse, Accept: TLabelSetupCheck;
+  Role: TT03Account;
+  Direct: TFDConnection;
+
+  function NewOperation: TGUID;
+  begin
+    CreateGUID(Result);
+  end;
+
+begin
+  Assert.WillRaise(procedure begin CreateFireDACLabelSetupStore(FProfiles[taSupervisor], FCredentials); end,
+    EMastersAccessDenied);
+  // The database refuses the other roles even without the application's check.
+  for Role in [taOperator, taSupervisor] do
+  begin
+    Direct := OpenFixture(Role, True);
+    try
+      Assert.WillRaiseDescendant(procedure begin Scalar(Direct, 'select count(*) from RL_LIST_LABEL_SETUPS_V1', []); end,
+        EFDDBEngineException);
+      Assert.WillRaiseDescendant(procedure begin Scalar(Direct, 'select count(*) from RL_LABEL_SETUP', []); end,
+        EFDDBEngineException);
+    finally
+      Direct.Free;
+    end;
+  end;
+
+  Store := CreateFireDACLabelSetupStore(FProfiles[taAdmin], FCredentials);
+  Source := CreateFireDACDispatchIssueReviewSource(FProfiles[taSupervisor], FCredentials);
+  Before := Length(Store.List);
+  Accept :=
+    procedure(const Stored: TPublishedLabelSetup; const StoredLogo: TBytes)
+    begin
+      // The previewed text and the text built by migration 017 must be the same.
+      Assert.AreEqual(LabelTemplateJSON(Setup, Stored.Version), Stored.TemplateJSON);
+      Assert.AreEqual(LabelStockJSON(Setup, ReadSlipStock(Stored.StockJSON).ProfileID), Stored.StockJSON);
+      Assert.AreEqual(SHA256Bytes(Setup.LogoBytes), SHA256Bytes(StoredLogo));
+    end;
+  Refuse :=
+    procedure(const Stored: TPublishedLabelSetup; const StoredLogo: TBytes)
+    begin
+      raise EMastersError.Create('Not what was previewed.');
+    end;
+  Setup := Default(TLabelSetup);
+  Setup.Name := 'T03 published ' + Copy(GUIDToString(NewOperation), 2, 8);
+  Setup.CompanyName := 'Radhe "Labels" \ ' + #$0930#$093E#$0927#$0947;
+  Setup.LocationText := 'Rajkot, Gujarat';
+  Setup.LogoBytes := SyntheticPreviewData.LogoBytes;
+  Setup.FontFamily := 'Arial';
+  Setup.FontCentiPt := 900;
+  Setup.StrokeUm := 500;
+  Setup.Host := 'T03-HOST';
+  Setup.QueueName := '\\T03\No printer';
+  Setup.Model := 'No printer';
+  Setup.Media := 'GAP';
+  Setup.ThermalMode := 'TRANSFER';
+  Setup.WidthUm := 150500;
+  Setup.HeightUm := 100000;
+  Setup.GapUm := 3000;
+  Setup.OffsetXUm := -250;
+  Setup.DpiX := 203;
+  Setup.DpiY := 300;
+  Setup.MeasuredBy := 'Test';
+  Setup.MeasuredOn := EncodeDate(2026, 12, 24);
+  Setup.MeasureNote := 'Invented for a test';
+
+  // A refusal after the insert leaves nothing behind.
+  Operation := NewOperation;
+  Assert.WillRaise(procedure begin Store.Publish(Operation, Setup, Refuse); end, EMastersError);
+  Assert.AreEqual(Before, Integer(Length(Store.List)));
+
+  First := Store.Publish(Operation, Setup, Accept);
+  Assert.AreEqual(1, First.Version);
+  Assert.IsTrue(First.Offered);
+  Assert.AreEqual(203, First.Setup.DpiX);
+  Assert.AreEqual(-250, First.Setup.OffsetXUm);
+  // The same operation returns the same setup; other values under it are refused.
+  Assert.AreEqual<Int64>(First.ContextID, Store.Publish(Operation, Setup, Accept).ContextID);
+  Loaded := Setup;
+  Loaded.WidthUm := 150000;
+  Assert.WillRaiseDescendant(procedure begin Store.Publish(Operation, Loaded, Accept); end, EMastersError);
+  Assert.AreEqual(Before + 1, Integer(Length(Store.List)));
+
+  Draft := NewDraft(FOperator);
+  Draft.PONumber := '0000000170';
+  Draft.HasPODate := True;
+  Draft.PODate := EncodeDate(2026, 12, 17);
+  Draft := FOperator.SaveDraft(Draft);
+  Request := Default(TDispatchIssueRequest);
+  Request.DraftID := Draft.DraftID;
+  Request.DraftRevision := Draft.Revision;
+  Request.ApprovedContextID := First.ContextID;
+  Assert.AreEqual(First.StockJSON, Source.ReadCandidates(Request)[0].ProfileConfigJSON);
+
+  // A new version under the same name takes over; a setup under another name does not.
+  Setup.HeightUm := 101000;
+  Second := Store.Publish(NewOperation, Setup, Accept);
+  Assert.AreEqual(2, Second.Version);
+  Contexts := Source.ListContexts;
+  Assert.AreEqual(2, Integer(Length(Contexts)));
+  // A supervisor who chose version 1 before it was replaced can no longer issue with it.
+  Validator := TSyntheticLayoutValidator.Create;
+  Validator.AnySetup := True;
+  Layout := Validator;
+  Issues := TDispatchIssueService.Create(FSupervisor,
+    CreateFireDACDispatchIssueStore(FProfiles[taSupervisor], FCredentials), Layout);
+  try
+    Request := Issues.Prepare(Draft, First.ContextID);
+    Assert.WillRaise(procedure begin Issues.Issue(Request); end, EDispatchDraftConflict);
+    Assert.AreEqual('DRAFT', Trim(VarToStr(Scalar(FObserver,
+      'select STATE_CODE from DISPATCH where REQUEST_UUID = :UUID', [UUIDText(Draft.DraftID)]))));
+    Request := Issues.Prepare(Draft, Second.ContextID);
+    Assert.AreEqual<Int64>(2, Issues.Issue(Request).LabelCount);
+  finally
+    Issues.Free;
+  end;
+  Setup.Name := Setup.Name + ' B';
+  Other := Store.Publish(NewOperation, Setup, Accept);
+  Assert.AreEqual(1, Other.Version);
+  Assert.AreEqual(3, Integer(Length(Source.ListContexts)));
+  Assert.AreEqual(SHA256Bytes(Setup.LogoBytes), SHA256Bytes(Store.ReadLogo(Other.ContextID)));
+
+  Store.Close(Second.ContextID);
+  Store.Close(Other.ContextID);
+  Assert.WillRaise(procedure begin Store.Close(Second.ContextID); end, EMastersConflict);
+  // Printing requires exactly this of an issued label, so stopping a setup must not change it.
+  Assert.AreEqual<Int64>(2, Int64(Scalar(FObserver, 'select count(*) from ISSUED_LABEL L ' +
+    'join RL_ISSUE_CONTEXT_SNAPSHOT S on S.ISSUE_ID = L.ISSUE_ID ' +
+    'join RL_ISSUE_CONTEXT C on C.ID = S.CONTEXT_ID and C.ACTIVE = 1 and C.APPROVAL_HASH = S.APPROVAL_HASH ' +
+    'join PRINTER_PROFILE P on P.ID = C.PROFILE_ID and P.REVISION = C.PROFILE_REVISION ' +
+    'where S.CONTEXT_ID = :ID', [Second.ContextID])));
+  Assert.AreEqual(1, Integer(Length(Source.ListContexts)));
+  Assert.AreEqual(Before + 3, Integer(Length(Store.List)));
 end;
 
 procedure TT03FirebirdTests.AssertLateIssueRollback(const Request: TDispatchIssueRequest);

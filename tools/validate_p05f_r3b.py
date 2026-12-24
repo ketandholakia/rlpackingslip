@@ -21,7 +21,7 @@ def digest(path):
     return hashlib.sha256((root / path).read_bytes()).hexdigest()
 
 
-# Migrations 001-015 preserved; P05-RT6 adds only 016.
+# Migrations 001-015 preserved; P05-RT6 adds only 016; P05-RT7 adds only 017.
 r15 = json.loads(read('database/baseline-p05f-r2.json'))
 assert len(r15['migrations']) == 15
 for n, row in enumerate(r15['migrations'], 1):
@@ -33,7 +33,10 @@ assert hash15 == digest('database/015_protected_print_operational_status.sql')
 r16 = json.loads(read('database/baseline-p05-rt6.json'))
 assert r16['migrations'][:15] == r15['migrations'] and len(r16['migrations']) == 16
 assert digest(r16['migrations'][15]['active_file']) == r16['migrations'][15]['active_sha256']
-assert not list((root / 'database').glob('017_*.sql'))
+r17 = json.loads(read('database/baseline-p05-rt7.json'))
+assert r17['migrations'][:16] == r16['migrations'] and len(r17['migrations']) == 17
+assert digest(r17['migrations'][16]['active_file']) == r17['migrations'][16]['active_sha256']
+assert not list((root / 'database').glob('018_*.sql'))
 
 # R3B deliverables and substantive coverage tokens.
 required_docs = [
@@ -152,7 +155,7 @@ for file in ['src/application/RL.PrintCenterController.pas',
 
 # Authored inventory and guards.
 radhe = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 774' in radhe
+assert 'Results.PassCount <> 788' in radhe
 for token in ("RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'",
               'RegisterTestFixture(TPrintCenterRemediationTests);'):
     assert token in radhe, token
@@ -164,7 +167,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (774, 58, 832), (unit, integration, total)
+assert (unit, integration, total) == (788, 59, 847), (unit, integration, total)
 
 # Project references, registrations, inventory, no production mocks/bypass.
 dprs = sorted(list((root / 'src').rglob('*.dpr')) + list((root / 'tests').rglob('*.dpr'))
@@ -238,6 +241,6 @@ for token in ('P05-F-R3B SOURCE STABILIZATION COMPLETE', 'READY FOR DELPHI RUNTI
 print('PASS P05-F-R3B final stabilization: migrations 001-015 byte-identical; six R3B evidence '
       'deliverables complete; worker/agent/FireDAC-44-procedure/prepared-submission/negative-'
       'control/runtime-handover coverage present; Foundation close guard and deterministic '
-      'prepared invalidation covered; 832 authored tests (774 unit/58 integration), zero '
+      'prepared invalidation covered; 847 authored tests (788 unit/59 integration), zero '
       'executed; 10 DPR targets; production mocks/bypass absent; evidence links parse.')
 print('Source inspection only; no Delphi/VCL compilation, DUnitX, FireDAC/native runtime, printer/spooler or physical execution in this validator.')

@@ -216,3 +216,15 @@ Apply it with its ledger row only after a verified backup and a rehearsal on a
 copy. A failure leaves ledger 15 and all earlier privileges. To go back after a
 commit, restore the verified backup. The current application requires version 16.
 See `docs/evidence/P05-RT6-exit-review.md` and `adr/ADR-027-supervisor-issue-of-reviewed-labels.md`.
+
+## P05-RT7 current extension through 017 (2026-12-24)
+
+`baseline-p05-rt7.json` extends the preserved sixteen-entry
+`baseline-p05-rt6.json` prefix. `017_label_setup_publication.sql` lets
+`RL_ADMIN` publish a label setup (logo, texts, measured label, printer) and stop
+offering one; no other role receives access, and no setup is installed. SHA-256:
+`0fa8f5af14958ad37867ecf45107a9aca57ced328ce2f098a0f908e847cb382a`.
+Apply it with its ledger row only after a verified backup and a rehearsal on a
+copy. A failure leaves ledger 16 and all earlier privileges. To go back after a
+commit, restore the verified backup. The current application requires version 17.
+See `docs/evidence/P05-RT7-exit-review.md` and `adr/ADR-028-administrator-label-setup-publication.md`.

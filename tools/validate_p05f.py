@@ -225,14 +225,14 @@ for file, (fixture, _) in expected_new.items():
 for unit_ref in ('RL.PrintCenterModels in', 'RL.PrintCenterQueue in',
                  'RL.PrintCenterController in', 'RL.PrintCenterTestDoubles in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 774' in foundation
+assert 'Results.PassCount <> 788' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (774, 58, 832), (unit, integration, total)
+assert (unit, integration, total) == (788, 59, 847), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestCatalog', 'TPrintCenterTestRepository',
              'TPrintCenterTestWorkflowStore', 'TPrintCenterTestQueueReader',

@@ -889,7 +889,7 @@ begin
   Session := TSlipPreviewSession.CreateForIssue(Review, FIssues.ProofFactory,
     Format('Final labels for %s. Label setup: %s', [Review.DispatchNumber, Context.Description]));
   try
-    Dialog := TSlipPreviewForm.CreateForIssue(Session);
+    Dialog := TSlipPreviewForm.CreateForApproval(Session, saIssue);
     try
       Accepted := Dialog.ShowModal = mrOk;
     finally

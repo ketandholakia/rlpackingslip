@@ -67,6 +67,7 @@ begin
     14: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, PrintCenterReadersMigrationFile));
     15: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, OperationalStatusMigrationFile));
     16: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, ProtectedIssueMigrationFile));
+    17: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, LabelSetupMigrationFile));
   else
     raise EMigrationError.Create('Migration version is missing from the package.');
   end;

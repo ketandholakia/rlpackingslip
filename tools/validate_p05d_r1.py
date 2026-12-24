@@ -40,7 +40,7 @@ manifest = read('src/application/RL.MigrationManifest.pas')
 package = read('src/infrastructure/RL.PackagedMigrationSource.pas')
 assert 'ProtectedAgentQueueContractFile = \'database/013_protected_agent_queue_contract.sql\';' in manifest
 assert f"ProtectedAgentQueueContractSHA256 = '{hash13}';" in manifest
-assert 'SetLength(Result, 16);' in manifest
+assert 'SetLength(Result, 17);' in manifest
 assert 'Result[11].Version := 12;' in manifest
 assert 'Result[12].Version := 13;' in manifest
 assert 'Result[12].Checksum := ProtectedAgentQueueContractSHA256;' in manifest
@@ -212,14 +212,14 @@ for fixture in ('TPrintAgentV2ContractTests', 'TPrintAgentStartupV2Tests'):
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
 for file in expected_new:
     assert file in foundation, file
-assert 'Results.PassCount <> 774' in foundation
+assert 'Results.PassCount <> 788' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (774, 58, 832), (unit, integration, total)
+assert (unit, integration, total) == (788, 59, 847), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):
