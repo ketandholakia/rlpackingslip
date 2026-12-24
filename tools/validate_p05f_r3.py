@@ -35,7 +35,10 @@ assert digest(r16['migrations'][15]['active_file']) == r16['migrations'][15]['ac
 r17 = json.loads(read('database/baseline-p05-rt7.json'))
 assert r17['migrations'][:16] == r16['migrations'] and len(r17['migrations']) == 17
 assert digest(r17['migrations'][16]['active_file']) == r17['migrations'][16]['active_sha256']
-assert not list((root / 'database').glob('018_*.sql'))
+p06 = json.loads(read('database/baseline-p06.json'))
+assert p06['migrations'][:17] == r17['migrations'] and len(p06['migrations']) == 18
+assert digest(p06['migrations'][17]['active_file']) == p06['migrations'][17]['active_sha256']
+assert not list((root / 'database').glob('019_*.sql'))
 
 # 1. Print Center async worker start/cleanup and UI status pre-config safety.
 form = read('src/presentation/RL.PrintCenterForm.pas')
@@ -207,7 +210,7 @@ for file in list((root / 'src').rglob('*.pas')) + list((root / 'src').rglob('*.d
 
 # 7. Test inventory, registration, guards and prior 780 preservation.
 foundation = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 788' in foundation
+assert 'Results.PassCount <> 825' in foundation
 assert "RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'" in foundation, 'missing remediation project reference'
 assert 'RegisterTestFixture(TPrintCenterRemediationTests);' in foundation, 'missing remediation fixture registration'
 new_file = read('tests/unit/RL.PrintCenterRemediationTests.pas')
@@ -240,7 +243,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (788, 59, 847), (unit, integration, total)
+assert (unit, integration, total) == (825, 60, 885), (unit, integration, total)
 
 # 8. Validators, inventory and documentation/registers.
 for p in list((root / 'tools').glob('*.py')) + list((root / 'tests/integration').glob('*.py')):

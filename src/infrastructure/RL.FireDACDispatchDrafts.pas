@@ -3,6 +3,7 @@ unit RL.FireDACDispatchDrafts;
 interface
 
 uses
+  FireDAC.Comp.Client,
   RL.DatabaseConnections,
   RL.DispatchDrafts,
   RL.DispatchIssue,
@@ -25,13 +26,18 @@ function CreateFireDACDispatchWorkflowService(const Profile: TDatabaseProfile;
 function CreateFireDACIssuedSlipReader(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): IIssuedSlipReader;
 
+// Shared with the import, which saves several drafts in one transaction.
+// Clear the staged draft between two drafts of the same transaction.
+procedure WriteDispatchDraft(Connection: TFDConnection; const Draft: TDispatchDraft;
+  const Limits: TDispatchDraftLimits; out Revision: Integer; out Number: string);
+procedure ClearStagedDraft(Connection: TFDConnection);
+
 implementation
 
 uses
   System.SysUtils,
   System.Classes,
   Data.DB,
-  FireDAC.Comp.Client,
   FireDAC.Stan.Error,
   FireDAC.Stan.Option,
   FireDAC.Stan.Param,
@@ -63,7 +69,6 @@ type
     FConnections: IDatabaseConnectionFactory;
     FLimits: TDispatchDraftLimits;
     procedure Run(const Work: TProc<TFDConnection>; WriteOperation: Boolean);
-    procedure StageDraft(Connection: TFDConnection; const Draft: TDispatchDraft);
     procedure ReadDraft(Query: TFDQuery; const DraftID: TGUID; out Draft: TDispatchDraft);
   public
     constructor Create(const Connections: IDatabaseConnectionFactory; const Limits: TDispatchDraftLimits);
@@ -334,7 +339,7 @@ begin
   end;
 end;
 
-procedure TFireDACDispatchDraftStore.StageDraft(Connection: TFDConnection; const Draft: TDispatchDraft);
+procedure StageDraft(Connection: TFDConnection; const Draft: TDispatchDraft; const Limits: TDispatchDraftLimits);
 var
   Lines, Boxes, Components: TFDQuery;
   LineIndex, BoxIndex, ComponentIndex: Integer;
@@ -343,7 +348,7 @@ var
   Component: TPackingComponent;
   LineUUID: string;
 begin
-  if (Length(Draft.Lines) = 0) or (Length(Draft.Lines) > FLimits.MaxLines) then
+  if (Length(Draft.Lines) = 0) or (Length(Draft.Lines) > Limits.MaxLines) then
     raise EDispatchDraftInvalid.Create('The draft has an invalid number of lines.');
   Lines := nil;
   Boxes := nil;
@@ -364,10 +369,10 @@ begin
     for LineIndex := 0 to High(Draft.Lines) do
     begin
       Line := Draft.Lines[LineIndex];
-      if (Line.Quantity <= 0) or (Line.Quantity > FLimits.Packing.MaxItemQuantity) then
+      if (Line.Quantity <= 0) or (Line.Quantity > Limits.Packing.MaxItemQuantity) then
         raise EDispatchDraftInvalid.Create('Line quantity is outside the packing limit.');
       if Length(Line.Boxes) > 0 then
-        ValidateItemPacking(Line.Quantity, Line.Boxes, FLimits.Packing, Line.PartialRollConfirmed);
+        ValidateItemPacking(Line.Quantity, Line.Boxes, Limits.Packing, Line.PartialRollConfirmed);
       LineUUID := DatabaseUUID(Line.LineID);
       Lines.ParamByName('UUID').AsString := LineUUID;
       Lines.ParamByName('LINE_NO').AsInteger := LineIndex + 1;
@@ -404,6 +409,51 @@ begin
   end;
 end;
 
+procedure WriteDispatchDraft(Connection: TFDConnection; const Draft: TDispatchDraft;
+  const Limits: TDispatchDraftLimits; out Revision: Integer; out Number: string);
+var
+  Command: TFDStoredProc;
+begin
+  StageDraft(Connection, Draft, Limits);
+  Command := TFDStoredProc.Create(nil);
+  try
+    Command.Connection := Connection;
+    Command.FetchOptions.Items := Command.FetchOptions.Items + [fiMeta];
+    Command.StoredProcName := 'RL_SAVE_DISPATCH_DRAFT';
+    Command.Prepare;
+    Command.ParamByName('P_UUID').AsString := DatabaseUUID(Draft.DraftID);
+    Command.ParamByName('P_REVISION').AsInteger := Draft.Revision;
+    Command.ParamByName('P_EXPECTED_NUMBER').AsWideString := Draft.DispatchNumber;
+    Command.ParamByName('P_CUSTOMER_ID').AsLargeInt := Draft.CustomerID;
+    Command.ParamByName('P_ADDRESS_ID').AsLargeInt := Draft.AddressID;
+    Command.ParamByName('P_PO_NO').AsWideString := Draft.PONumber;
+    BindDate(Command.ParamByName('P_PO_DATE'), Draft.HasPODate, Draft.PODate);
+    BindDate(Command.ParamByName('P_DISPATCH_DATE'), Draft.HasDispatchDate, Draft.DispatchDate);
+    Command.ParamByName('P_REFERENCE').AsWideString := Draft.ReferenceText;
+    Command.ParamByName('P_NOTES').AsWideString := Draft.Notes;
+    if IsEqualGUID(Draft.SupersedesDraftID, TGUID.Empty) then
+      Command.ParamByName('P_EXPECTED_SOURCE').AsString := ''
+    else
+      Command.ParamByName('P_EXPECTED_SOURCE').AsString := DatabaseUUID(Draft.SupersedesDraftID);
+    Command.ParamByName('P_EXPECTED_REASON').AsWideString := Draft.CorrectionReason;
+    Command.ExecProc;
+    Revision := Command.ParamByName('NEW_REVISION').AsInteger;
+    Number := Command.ParamByName('DISPATCH_NUMBER').AsWideString;
+    if (Revision <> Int64(Draft.Revision) + 1) or (Trim(Number) = '') or
+       ((Draft.Revision > 0) and (Number <> Draft.DispatchNumber)) then
+      raise EDispatchDraftError.Create('The database returned an invalid draft revision or number.');
+  finally
+    Command.Free;
+  end;
+end;
+
+procedure ClearStagedDraft(Connection: TFDConnection);
+begin
+  Connection.ExecSQL('delete from RL_STAGE_COMPONENT');
+  Connection.ExecSQL('delete from RL_STAGE_BOX');
+  Connection.ExecSQL('delete from RL_STAGE_LINE');
+end;
+
 function TFireDACDispatchDraftStore.TrySaveDraft(const Draft: TDispatchDraft; out CommittedRevision: Integer;
   out DispatchNumber: string): Boolean;
 var
@@ -417,40 +467,8 @@ begin
   try
     Run(
       procedure(Connection: TFDConnection)
-      var
-        Command: TFDStoredProc;
       begin
-        StageDraft(Connection, Prepared);
-        Command := TFDStoredProc.Create(nil);
-        try
-          Command.Connection := Connection;
-          Command.FetchOptions.Items := Command.FetchOptions.Items + [fiMeta];
-          Command.StoredProcName := 'RL_SAVE_DISPATCH_DRAFT';
-          Command.Prepare;
-          Command.ParamByName('P_UUID').AsString := DatabaseUUID(Prepared.DraftID);
-          Command.ParamByName('P_REVISION').AsInteger := Prepared.Revision;
-          Command.ParamByName('P_EXPECTED_NUMBER').AsWideString := Prepared.DispatchNumber;
-          Command.ParamByName('P_CUSTOMER_ID').AsLargeInt := Prepared.CustomerID;
-          Command.ParamByName('P_ADDRESS_ID').AsLargeInt := Prepared.AddressID;
-          Command.ParamByName('P_PO_NO').AsWideString := Prepared.PONumber;
-          BindDate(Command.ParamByName('P_PO_DATE'), Prepared.HasPODate, Prepared.PODate);
-          BindDate(Command.ParamByName('P_DISPATCH_DATE'), Prepared.HasDispatchDate, Prepared.DispatchDate);
-          Command.ParamByName('P_REFERENCE').AsWideString := Prepared.ReferenceText;
-          Command.ParamByName('P_NOTES').AsWideString := Prepared.Notes;
-          if IsEqualGUID(Prepared.SupersedesDraftID, TGUID.Empty) then
-            Command.ParamByName('P_EXPECTED_SOURCE').AsString := ''
-          else
-            Command.ParamByName('P_EXPECTED_SOURCE').AsString := DatabaseUUID(Prepared.SupersedesDraftID);
-          Command.ParamByName('P_EXPECTED_REASON').AsWideString := Prepared.CorrectionReason;
-          Command.ExecProc;
-          Revision := Command.ParamByName('NEW_REVISION').AsInteger;
-          Number := Command.ParamByName('DISPATCH_NUMBER').AsWideString;
-          if (Revision <> Int64(Prepared.Revision) + 1) or (Trim(Number) = '') or
-             ((Prepared.Revision > 0) and (Number <> Prepared.DispatchNumber)) then
-            raise EDispatchDraftError.Create('The database returned an invalid draft revision or number.');
-        finally
-          Command.Free;
-        end;
+        WriteDispatchDraft(Connection, Prepared, FLimits, Revision, Number);
       end, True);
   except
     on E: EDispatchDraftConflict do

@@ -60,6 +60,13 @@ uses
   RL.LabelSetup in '..\application\RL.LabelSetup.pas',
   RL.FireDACLabelSetup in '..\infrastructure\RL.FireDACLabelSetup.pas',
   RL.LabelSetupForm in '..\presentation\RL.LabelSetupForm.pas',
+  RL.ImportXml in '..\application\RL.ImportXml.pas',
+  RL.ImportTable in '..\application\RL.ImportTable.pas',
+  RL.ImportXlsx in '..\application\RL.ImportXlsx.pas',
+  RL.DispatchImport in '..\application\RL.DispatchImport.pas',
+  RL.FireDACDispatchImport in '..\infrastructure\RL.FireDACDispatchImport.pas',
+  RL.ChooseRow in '..\presentation\RL.ChooseRow.pas',
+  RL.ImportForm in '..\presentation\RL.ImportForm.pas',
   RL.SlipPreviewForm in '..\presentation\RL.SlipPreviewForm.pas',
   RL.DatabaseProfileFile in '..\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\infrastructure\RL.FireDACConnector.pas',
@@ -200,6 +207,31 @@ begin
   Workflow.Free;
 end;
 
+procedure RunImport(const Profile: TDatabaseProfile);
+var
+  ImportForm: TImportForm;
+begin
+  ImportForm := TImportForm.CreateForService(
+    function: TDispatchImportService
+    var
+      Drafts: TDispatchDraftService;
+    begin
+      Drafts := CreateFireDACDispatchDraftService(Profile, TWindowsCredentialProvider.Create);
+      try
+        Result := TDispatchImportService.Create(Drafts,
+          CreateFireDACDispatchImportStore(Profile, TWindowsCredentialProvider.Create, Drafts.Limits));
+      except
+        Drafts.Free;
+        raise;
+      end;
+    end);
+  try
+    ImportForm.ShowModal;
+  finally
+    ImportForm.Free;
+  end;
+end;
+
 procedure RunDispatch(const ProfileFile: string);
 var
   Profile: TDatabaseProfile;
@@ -227,6 +259,11 @@ begin
   // The database also refuses to issue for any other role.
   if Profile.RoleName = 'RL_SUPERVISOR' then
     DispatchForm.SetIssueFactory(DispatchIssueFactory(Profile));
+  DispatchForm.SetImportHandler(
+    procedure
+    begin
+      RunImport(Profile);
+    end);
   DispatchForm.SetPrintCenterHandler(
     procedure(DispatchID: TGUID)
     begin

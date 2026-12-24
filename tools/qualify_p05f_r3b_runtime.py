@@ -29,7 +29,7 @@ EXPECTED_FBCLIENT_SHA256 = '0b8b81b733820008a0287498912c0a308cfcc35370de8cc4d496
 REQUIRED_SCENARIOS = {
     'RadheT01Integration': 6,
     'RadheT02Integration': 6,
-    'RadheT03Integration': 11,
+    'RadheT03Integration': 12,
     'RadheT05AIntegration': 36,
 }
 PLAIN_PASSWORD_RE = re.compile(r'(?im)^\s*(?:password|passwd|pwd|secret)\s*=')
@@ -45,10 +45,10 @@ def read_json(path):
 
 
 def verify_migrations(root=ROOT):
-    baseline = read_json(root / 'database/baseline-p05-rt7.json')
+    baseline = read_json(root / 'database/baseline-p06.json')
     rows = baseline['migrations']
-    if len(rows) != 17:
-        raise RuntimeError('Migration baseline must contain exactly 001-017.')
+    if len(rows) != 18:
+        raise RuntimeError('Migration baseline must contain exactly 001-018.')
     for n, row in enumerate(rows, 1):
         path = root / row['active_file']
         if not path.is_file() or path.name[:4] != f'{n:03}_':
@@ -57,8 +57,8 @@ def verify_migrations(root=ROOT):
             raise RuntimeError(f'Migration checksum mismatch: {row["active_file"]}')
     if rows[14]['active_sha256'] != MIGRATION_015_SHA256:
         raise RuntimeError('Migration 015 pinned checksum mismatch.')
-    if list((root / 'database').glob('018_*.sql')):
-        raise RuntimeError('Unexpected migration 018 exists.')
+    if list((root / 'database').glob('019_*.sql')):
+        raise RuntimeError('Unexpected migration 019 exists.')
     return rows
 
 
@@ -66,7 +66,7 @@ def source_inventory(root=ROOT):
     inv = r4.source_inventory()
     if len(inv['targets']) != 10:
         raise RuntimeError(f'Expected all 10 DPR targets, found {len(inv["targets"])}')
-    if inv['authored'] != 847 or inv['p05a_authored'] != 67:
+    if inv['authored'] != 885 or inv['p05a_authored'] != 67:
         raise RuntimeError('Authored test inventory is inconsistent with R3B baseline.')
     verify_migrations(root)
     return inv
@@ -408,7 +408,7 @@ def main():
         print('SOURCE', len(inv['targets']), 'DPR targets;', inv['authored'],
               'authored tests;', inv['p05a_authored'], 'P05-A', flush=True)
         if args.mode == 'source':
-            print('MIGRATIONS 001-017 verified; 788 unit + 59 integration = 847 authored; zero executed.')
+            print('MIGRATIONS 001-018 verified; 825 unit + 60 integration = 885 authored; zero executed.')
             return
         if args.mode == 'plan':
             print('PLAN build: python -X utf8 -B tools/qualify_p05f_r3b_runtime.py build '

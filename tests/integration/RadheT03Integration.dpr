@@ -45,7 +45,13 @@ uses
   RL.FireDACConnector in '..\..\src\infrastructure\RL.FireDACConnector.pas',
   RL.FireDACMasters in '..\..\src\infrastructure\RL.FireDACMasters.pas',
   RL.FireDACLabelSetup in '..\..\src\infrastructure\RL.FireDACLabelSetup.pas',
+  RL.ImportXml in '..\..\src\application\RL.ImportXml.pas',
+  RL.ImportTable in '..\..\src\application\RL.ImportTable.pas',
+  RL.ImportXlsx in '..\..\src\application\RL.ImportXlsx.pas',
+  RL.DispatchImport in '..\..\src\application\RL.DispatchImport.pas',
+  RL.ImportFixtures in '..\unit\RL.ImportFixtures.pas',
   RL.FireDACDispatchDrafts in '..\..\src\infrastructure\RL.FireDACDispatchDrafts.pas',
+  RL.FireDACDispatchImport in '..\..\src\infrastructure\RL.FireDACDispatchImport.pas',
   RL.DispatchTransitionJournalFile in '..\..\src\infrastructure\RL.DispatchTransitionJournalFile.pas',
   RL.WindowsCredentials in '..\..\src\infrastructure\RL.WindowsCredentials.pas',
   RL.T03FirebirdTests in 'RL.T03FirebirdTests.pas';
@@ -72,7 +78,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(3)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 11) then
+    if not Results.AllPassed or (Results.PassCount <> 12) then
       ExitCode := 1;
   except
     Writeln('T03 integration runner failed. Check the disposable scenario setup.');

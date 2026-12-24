@@ -115,6 +115,12 @@ uses
   RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
   RL.LabelSetup in '..\..\src\application\RL.LabelSetup.pas',
   RL.LabelSetupTests in 'RL.LabelSetupTests.pas',
+  RL.ImportXml in '..\..\src\application\RL.ImportXml.pas',
+  RL.ImportTable in '..\..\src\application\RL.ImportTable.pas',
+  RL.ImportXlsx in '..\..\src\application\RL.ImportXlsx.pas',
+  RL.DispatchImport in '..\..\src\application\RL.DispatchImport.pas',
+  RL.ImportFixtures in 'RL.ImportFixtures.pas',
+  RL.DispatchImportTests in 'RL.DispatchImportTests.pas',
   RL.DispatchIssueReviewTests in 'RL.DispatchIssueReviewTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
@@ -145,6 +151,8 @@ begin
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
     TDUnitX.RegisterTestFixture(TDispatchIssueReviewTests);
     TDUnitX.RegisterTestFixture(TLabelSetupTests);
+    TDUnitX.RegisterTestFixture(TImportReaderTests);
+    TDUnitX.RegisterTestFixture(TDispatchImportTests);
     TDUnitX.RegisterTestFixture(TPrintQueueTests);
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
@@ -182,7 +190,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 788) then
+    if not Results.AllPassed or (Results.PassCount <> 825) then
       ExitCode := 1;
   except
     on E: Exception do

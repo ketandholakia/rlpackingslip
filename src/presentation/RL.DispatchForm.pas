@@ -30,7 +30,7 @@ type
     FSelection: TGUID;
     FDisplayCustomerID, FDisplayAddressID: Int64;
     FDisplayCustomerName, FDisplayAddressText: string;
-    FSave, FReload, FReconcile, FPreview, FPrintCenter, FIssue: TButton;
+    FSave, FReload, FReconcile, FPreview, FPrintCenter, FIssue, FImport: TButton;
     FIssueFactory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>;
     FIssues: TDispatchIssueReviewService;
     FHasPendingIssue: Boolean;
@@ -38,6 +38,7 @@ type
     FPendingIssueNumber: string;
     FLastIssued: TGUID;
     FOpenPrintCenter: TProc<TGUID>;
+    FOpenImport: TProc;
     FCanTransition, FHasPendingTransition: Boolean;
     FPendingTransition: TDispatchTransitionRequest;
     function Px(Value: Integer): Integer;
@@ -82,6 +83,7 @@ type
     procedure ManualClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
     procedure PrintCenterClick(Sender: TObject);
+    procedure ImportClick(Sender: TObject);
     procedure IssueClick(Sender: TObject);
     procedure PrepareIssue(const Draft: TDispatchDraft; const Context: TDispatchIssueContext);
     procedure ReviewIssue(const Review: TDispatchIssueReview; const Context: TDispatchIssueContext);
@@ -98,6 +100,7 @@ type
       const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
       const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
     procedure SetPrintCenterHandler(const Handler: TProc<TGUID>);
+    procedure SetImportHandler(const Handler: TProc);
     // Without a factory the form cannot issue.
     procedure SetIssueFactory(const Factory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>);
   end;
@@ -106,7 +109,7 @@ implementation
 
 uses
   Winapi.Windows, System.UITypes, System.Math, System.Types, Vcl.Dialogs,
-  RL.Masters, RL.PackingPlanner, RL.DispatchListForm, RL.FixedSlipModel, RL.SlipPreviewForm;
+  RL.ChooseRow, RL.Masters, RL.PackingPlanner, RL.DispatchListForm, RL.FixedSlipModel, RL.SlipPreviewForm;
 
 function AskPositive(const Title, Prompt: string; out Value: Int64): Boolean;
 var
@@ -119,62 +122,6 @@ begin
     if not Result or (TryStrToInt64(Trim(Input), Value) and (Value > 0)) then Exit;
     MessageDlg('Enter a positive whole number.', mtError, [mbOK], 0);
   until False;
-end;
-
-function ChooseRow(const Title: string; const Rows: TArray<string>): Integer;
-var
-  Dialog: TForm;
-  List: TListBox;
-  Buttons: TPanel;
-  Accept, Cancel: TButton;
-  Row: string;
-
-  function Px(Value: Integer): Integer;
-  begin
-    Result := MulDiv(Value, Dialog.CurrentPPI, 96);
-  end;
-
-begin
-  Result := -1;
-  if Length(Rows) = 0 then
-  begin
-    MessageDlg('No matching active records. Refine the search.', mtInformation, [mbOK], 0);
-    Exit;
-  end;
-  Dialog := TForm.CreateNew(nil);
-  try
-    Dialog.Caption := Title;
-    Dialog.Position := poMainFormCenter;
-    Dialog.Width := Px(640);
-    Dialog.Height := Px(420);
-    Dialog.BorderStyle := bsSizeable;
-    List := TListBox.Create(Dialog);
-    List.Parent := Dialog;
-    List.Align := alClient;
-    for Row in Rows do
-      List.Items.Add(StringReplace(AdjustLineBreaks(Row), sLineBreak, ', ', [rfReplaceAll]));
-    List.ItemIndex := 0;
-    Buttons := TPanel.Create(Dialog);
-    Buttons.Parent := Dialog;
-    Buttons.Align := alBottom;
-    Buttons.Height := Px(44);
-    Accept := TButton.Create(Dialog);
-    Accept.Parent := Buttons;
-    Accept.SetBounds(Px(12), Px(8), Px(100), Px(28));
-    Accept.Caption := 'Choose';
-    Accept.ModalResult := mrOk;
-    Accept.Default := True;
-    Cancel := TButton.Create(Dialog);
-    Cancel.Parent := Buttons;
-    Cancel.SetBounds(Px(122), Px(8), Px(100), Px(28));
-    Cancel.Caption := 'Cancel';
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    if Dialog.ShowModal = mrOk then
-      Result := List.ItemIndex;
-  finally
-    Dialog.Free;
-  end;
 end;
 
 function TDispatchForm.Px(Value: Integer): Integer;
@@ -250,6 +197,7 @@ begin
   AddButton('Dispatch &list', 756, 27, 110, BrowseClick);
   FReconcile := AddButton('Resolve action', 874, 27, 114, ReconcileClick);
   FPrintCenter := AddButton('Print Center', 994, 27, 84, PrintCenterClick);
+  FImport := AddButton('I&mport from Excel...', 924, 62, 154, ImportClick);
   FNumber := AddLabel('Dispatch number assigned on save', 12, 68);
   FNumber.ShowAccelChar := False;
   AddButton('Find customer', 12, 100, 126, CustomerClick, True);
@@ -321,6 +269,17 @@ end;
 procedure TDispatchForm.SetPrintCenterHandler(const Handler: TProc<TGUID>);
 begin
   FOpenPrintCenter := Handler;
+end;
+
+procedure TDispatchForm.SetImportHandler(const Handler: TProc);
+begin
+  FOpenImport := Handler;
+  UpdateControls;
+end;
+
+procedure TDispatchForm.ImportClick(Sender: TObject);
+begin
+  FOpenImport();
 end;
 
 procedure TDispatchForm.SetIssueFactory(
@@ -421,6 +380,7 @@ begin
   FIssue.Enabled := Editing and (FIssues <> nil) and not FHasPendingIssue;
   FPreview.Enabled := Editing and (FProofFactory <> nil) and (FLines.ItemIndex >= 0);
   FPrintCenter.Enabled := FWorker = nil;
+  FImport.Enabled := (FWorker = nil) and Assigned(FOpenImport);
 end;
 
 procedure TDispatchForm.RefreshView;

@@ -46,6 +46,7 @@ type
     [Test] procedure IssueIsAtomicIdempotentAndFrozen;
     [Test] procedure IssueReviewIsSupervisorOnlyAndStoresNothing;
     [Test] procedure LabelSetupIsPublishedByAdministratorsOnly;
+    [Test] procedure WorkbookImportIsSavedOnceAndWhole;
     [Test] procedure IssuedProofReadIsScopedAndReadOnly;
     [Test] procedure DispatchListAndDraftCancellation;
     [Test] procedure IssuedCancellationAndClosurePreserveHistory;
@@ -65,6 +66,11 @@ uses
   RL.DatabaseProfileFile,
   RL.FireDACMasters,
   RL.FireDACLabelSetup,
+  RL.ImportTable,
+  RL.ImportXlsx,
+  RL.ImportFixtures,
+  RL.DispatchImport,
+  RL.FireDACDispatchImport,
   RL.LabelSetup,
   RL.FixedSlipModel,
   RL.SlipPreviewData,
@@ -775,6 +781,161 @@ begin
     'where S.CONTEXT_ID = :ID', [Second.ContextID])));
   Assert.AreEqual(1, Integer(Length(Source.ListContexts)));
   Assert.AreEqual(Before + 3, Integer(Length(Store.List)));
+end;
+
+procedure TT03FirebirdTests.WorkbookImportIsSavedOnceAndWhole;
+var
+  Store: IDispatchImportStore;
+  Service: TDispatchImportService;
+  Plan: TImportPlan;
+  Table: TImportTable;
+  Request, Second, Broken: TImportRequest;
+  Numbers, Again: TArray<string>;
+  Hash: string;
+  Group: TImportGroup;
+  Loaded: TDispatchDraft;
+  Before, Batches: Int64;
+
+  procedure AddMasters;
+  var
+    Customer: TCustomerMaster;
+    Address: TDeliveryAddressMaster;
+    Product: TProductMaster;
+    Name: string;
+  begin
+    Customer := Default(TCustomerMaster);
+    Customer.State.Active := True;
+    Customer.Code := 'T03-IMPORT';
+    Customer.Name := 'Example Customer Ltd';
+    Address := Default(TDeliveryAddressMaster);
+    Address.State.Active := True;
+    Address.CustomerID := FAdmin.SaveCustomer(Customer).ID;
+    Address.AddressText := 'Plot 1, Example Estate' + #13#10 + 'Example Town';
+    FAdmin.SaveDeliveryAddress(Address);
+    for Name in TArray<string>.Create('203270 SAMPLE 250ML', '205901 SAMPLE GRANDE BOX', '206367 SAMPLE BOX LABEL',
+      '205703 SAMPLE 505 - 100ML', '203074 SAMPLE BOX LABEL') do
+    begin
+      Product := Default(TProductMaster);
+      Product.State.Active := True;
+      Product.Code := Copy(Name, 1, 6);
+      Product.LabelName := Copy(Name, 8, 100);
+      FAdmin.SaveProduct(Product);
+    end;
+  end;
+
+  function NewPlan: TImportPlan;
+  var
+    Names: TArray<TImportName>;
+    Name: TImportName;
+  begin
+    Result := TImportPlan.Create(Table, SuggestImportOptions(Table), FOperator.Limits);
+    try
+      Names := Service.Match(Result.Names);
+      for Name in Names do if Name.Kind = mkCustomer then Result.SetName(Name);
+      for Name in Names do if Name.Kind <> mkCustomer then Result.SetName(Name);
+      Result.Check;
+    except
+      Result.Free;
+      raise;
+    end;
+  end;
+
+  function Count(const SQL: string): Int64;
+  begin
+    if FObserver.InTransaction then FObserver.Commit;
+    Result := Scalar(FObserver, SQL, []);
+  end;
+
+begin
+  Assert.WillRaise(procedure begin CreateFireDACDispatchImportStore(FProfiles[taAdmin], FCredentials, FOperator.Limits); end,
+    EMastersAccessDenied);
+  AddMasters;
+  Table := OpenXlsx(SourceWorkbook).ReadSheet(0);
+  Hash := SHA256Bytes(SourceWorkbook);
+  Store := CreateFireDACDispatchImportStore(FProfiles[taOperator], FCredentials, FOperator.Limits);
+  Plan := nil;
+  Service := TDispatchImportService.Create(CreateFireDACDispatchDraftService(FProfiles[taOperator], FCredentials), Store);
+  try
+    Plan := NewPlan;
+    for Group in Plan.Groups do
+      if Group.HasPartialQuestion then Plan.DecidePartial(Group, pdPartialRolls);
+    Plan.Groups[4].Selected := False;
+    Assert.AreEqual(0, Integer(Length(Store.FindEarlier(Hash))));
+    Request := Plan.BuildRequest(Hash, 'Marks ' + #$0915 + '.xlsx', 'Sheet1', False);
+    Before := Count('select count(*) from DISPATCH');
+    Batches := Count('select count(*) from IMPORT_BATCH');
+
+    // A failure in the last draft leaves nothing of the import behind.
+    Broken := Request;
+    Broken.Drafts := Copy(Request.Drafts) + [CloneDispatchDraft(Request.Drafts[0])];
+    Broken.Drafts[1].DraftID := TGUID.NewGuid;
+    SetLength(Broken.Drafts[1].Lines, 1);
+    Broken.Drafts[1].Lines[0].LineID := TGUID.NewGuid;
+    Broken.Drafts[1].Lines[0].ProductRevision := 99;
+    Assert.WillRaise(procedure begin Store.Commit(Broken); end, EMastersConflict);
+    // So does a row that names a box the draft does not have.
+    Broken := Request;
+    Broken.Rows := Copy(Request.Rows);
+    Broken.Rows[20].BoxNo := 9;
+    Assert.WillRaise(procedure begin Store.Commit(Broken); end, EMastersConflict);
+    Assert.AreEqual(Before, Count('select count(*) from DISPATCH'));
+    Assert.AreEqual(Batches, Count('select count(*) from IMPORT_BATCH'));
+    Assert.AreEqual(0, Integer(Length(Store.FindEarlier(Hash))));
+
+    Numbers := Store.Commit(Request);
+    Assert.AreEqual(1, Integer(Length(Numbers)));
+    Assert.IsTrue(Numbers[0].StartsWith('D-'));
+    // Repeating the same request answers from the first one.
+    Again := Store.Commit(Request);
+    Assert.AreEqual(Numbers[0], Again[0]);
+    Assert.AreEqual(Before + 1, Count('select count(*) from DISPATCH'));
+    Assert.AreEqual<Int64>(26, Count('select count(*) from IMPORT_ROW R join IMPORT_BATCH B on B.ID = R.BATCH_ID ' +
+      'where B.SOURCE_HASH = ''' + Hash + ''''));
+    Assert.AreEqual<Int64>(21, Count('select count(*) from IMPORT_ROW R join DISPATCH_ITEM I on I.LINE_UUID = R.LINE_UUID ' +
+      'join DISPATCH_BOX B on B.ITEM_ID = I.ID and B.BOX_NO = R.BOX_NO where R.STATUS_CODE = ''IMPORTED'''));
+    Assert.AreEqual<Int64>(5, Count('select count(*) from IMPORT_ROW where STATUS_CODE = ''NOT_SELECTED'' and ' +
+      'DISPATCH_UUID is null and ISSUE_TEXT containing ''all box 1 of 2'''));
+    Assert.AreEqual<Int64>(1, Count('select count(*) from IMPORT_BATCH where SOURCE_NAME = ''Marks ' + #$0915 + '.xlsx'''));
+    Assert.AreEqual<Int64>(1, Count('select count(*) from IMPORT_ROW where SOURCE_ROW = 2 and RAW_JSON containing ''5400094336'' ' +
+      'and NORMALIZED_JSON containing ''2026-11-05'''));
+
+    Assert.IsTrue(FOperator.TryLoadDraft(Request.Drafts[0].DraftID, Loaded));
+    Assert.AreEqual(Numbers[0], Loaded.DispatchNumber);
+    Assert.AreEqual('5400094336', Loaded.PONumber);
+    Assert.IsTrue(Loaded.PODate = EncodeDate(2026, 10, 27));
+    Assert.IsTrue(Loaded.DispatchDate = EncodeDate(2026, 11, 5));
+    Assert.AreEqual(4, Integer(Length(Loaded.Lines)));
+    Assert.AreEqual<Int64>(100500, Loaded.Lines[0].Quantity);
+    Assert.AreEqual(17, Integer(Length(Loaded.Lines[0].Boxes)));
+    Assert.IsTrue(Loaded.Lines[3].Boxes[0].Components[2].IsPartialRoll);
+    FOperator.ValidatePackedDraft(Loaded);
+    // The draft stays a normal draft: lines and boxes can still be removed.
+    SetLength(Loaded.Lines, 1);
+    SetLength(Loaded.Lines[0].Boxes, 2);
+    Loaded.Lines[0].Quantity := 12000;
+    Assert.AreEqual(2, FOperator.SaveDraft(Loaded).Revision);
+
+    // The same file needs an explicit decision, for every person.
+    Second := Plan.BuildRequest(Hash, 'Copy.xlsx', 'Sheet1', False);
+    Assert.WillRaise(procedure begin Store.Commit(Second); end, EMastersDuplicate);
+    Assert.WillRaise(
+      procedure
+      begin
+        CreateFireDACDispatchImportStore(FProfiles[taSupervisor], FCredentials, FOperator.Limits).Commit(Second);
+      end, EMastersDuplicate);
+    Assert.AreEqual(1, Integer(Length(Store.FindEarlier(Hash))));
+    Assert.AreEqual(21, Store.FindEarlier(Hash)[0].RowCount);
+    Second.AllowRepeat := True;
+    Assert.AreNotEqual(Numbers[0], Store.Commit(Second)[0]);
+    Assert.AreEqual(2, Integer(Length(Store.FindEarlier(Hash))));
+    // Other content under a used identity is refused.
+    Second.SourceName := 'Other.xlsx';
+    Assert.WillRaise(procedure begin Store.Commit(Second); end, EMastersConflict);
+    Assert.AreEqual(Before + 2, Count('select count(*) from DISPATCH'));
+  finally
+    Plan.Free;
+    Service.Free;
+  end;
 end;
 
 procedure TT03FirebirdTests.AssertLateIssueRollback(const Request: TDispatchIssueRequest);
