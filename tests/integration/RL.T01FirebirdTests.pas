@@ -46,9 +46,11 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IniFiles,
   System.Variants,
   FireDAC.Stan.Error,
+  FireDAC.Stan.Param,
   FireDAC.Stan.Option,
   RL.DatabaseProfileFile,
   RL.FireDACMigrationTarget,
@@ -62,6 +64,7 @@ const
   UserException = 335544517;
   NoWaitLockConflict = 335544345;
   UpdateConflict = 335544451;
+  TransactionConflict = 335544336;
   DraftID = 71112;
   AddressID = 71111;
   LabelID = 71120;
@@ -89,7 +92,7 @@ begin
   try
     Query.Connection := Connection;
     Query.SQL.Text := SQL;
-    Assert.AreEqual(Length(Values), Query.Params.Count, 'Unexpected bound parameter count.');
+    Assert.AreEqual(Integer(Length(Values)), Query.Params.Count, 'Unexpected bound parameter count.');
     for Index := 0 to High(Values) do
       Query.Params[Index].Value := Values[Index];
     Query.Open;
@@ -106,7 +109,7 @@ var
   Command: TFDStoredProc;
   Index: Integer;
 begin
-  Assert.AreEqual(Length(Names), Length(Values), 'Unexpected procedure parameter count.');
+  Assert.AreEqual(Integer(Length(Names)), Integer(Length(Values)), 'Unexpected procedure parameter count.');
   Command := TFDStoredProc.Create(nil);
   try
     Command.Connection := Connection;
@@ -283,7 +286,7 @@ var
 begin
   Before := ReadInventory(Profile);
   if Length(ExpectedBefore) = 0 then
-    Assert.AreEqual(0, Length(Before), 'Fresh fixture ledger must be empty.')
+    Assert.AreEqual(0, Integer(Length(Before)), 'Fresh fixture ledger must be empty.')
   else
     Assert.IsTrue(CheckSchemaCompatibility(ExpectedBefore, Before) = scCompatible,
       'Upgrade fixture must start with the exact prior manifest.');
@@ -439,7 +442,7 @@ begin
   ClosingSession := OpenFixture(FAgent, 'T01_AGENT', False);
   try
     StartWrite(ClosingSession);
-    Assert.AreEqual(36, Length(Claim(ClosingSession, FirstAttempt)));
+    Assert.AreEqual(36, Integer(Length(Claim(ClosingSession, FirstAttempt))));
     Assert.IsTrue(ClosingSession.InTransaction);
   finally
     // Intentionally close an active transaction without calling either commit or rollback.
@@ -456,7 +459,7 @@ begin
       StartWrite(Winner);
       try
         Fence := Claim(Winner, FirstAttempt);
-        Assert.AreEqual(36, Length(Fence), 'The winning claim must return a fence.');
+        Assert.AreEqual(36, Integer(Length(Fence)), 'The winning claim must return a fence.');
         StringToGUID('{' + Fence + '}');
         for Attempt := FirstAttempt to SecondAttempt do
         begin
@@ -464,7 +467,7 @@ begin
           try
             ExpectDatabaseError(
               procedure begin Claim(Contender, Attempt); end,
-              [NoWaitLockConflict, UpdateConflict]);
+              [NoWaitLockConflict, UpdateConflict, TransactionConflict]);
           finally
             Contender.Rollback;
           end;

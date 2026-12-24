@@ -4,7 +4,8 @@ interface
 
 uses
   System.Classes, System.SysUtils, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
-  Vcl.ExtCtrls, RL.DispatchDrafts, RL.DispatchEditor, RL.DispatchWorkflow, RL.SlipRender, RL.SlipPreviewData;
+  Vcl.ExtCtrls, RL.DispatchDrafts, RL.DispatchEditor, RL.DispatchWorkflow, RL.SlipRender, RL.SlipPreviewData,
+  RL.DispatchIssue, RL.DispatchIssueReview;
 
 type
   TDispatchForm = class(TForm)
@@ -29,7 +30,14 @@ type
     FSelection: TGUID;
     FDisplayCustomerID, FDisplayAddressID: Int64;
     FDisplayCustomerName, FDisplayAddressText: string;
-    FSave, FReload, FReconcile, FPreview: TButton;
+    FSave, FReload, FReconcile, FPreview, FPrintCenter, FIssue: TButton;
+    FIssueFactory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>;
+    FIssues: TDispatchIssueReviewService;
+    FHasPendingIssue: Boolean;
+    FPendingIssue: TDispatchIssueRequest;
+    FPendingIssueNumber: string;
+    FLastIssued: TGUID;
+    FOpenPrintCenter: TProc<TGUID>;
     FCanTransition, FHasPendingTransition: Boolean;
     FPendingTransition: TDispatchTransitionRequest;
     function Px(Value: Integer): Integer;
@@ -73,6 +81,13 @@ type
     procedure GenerateClick(Sender: TObject);
     procedure ManualClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
+    procedure PrintCenterClick(Sender: TObject);
+    procedure IssueClick(Sender: TObject);
+    procedure PrepareIssue(const Draft: TDispatchDraft; const Context: TDispatchIssueContext);
+    procedure ReviewIssue(const Review: TDispatchIssueReview; const Context: TDispatchIssueContext);
+    procedure CommitIssue(const Review: TDispatchIssueReview);
+    procedure FinishIssue(const Request: TDispatchIssueRequest; const Number: string; LabelCount: Int64);
+    procedure ResolveIssue;
     procedure PreviewIssued(const DispatchID: TGUID);
     procedure ShowSlip(Session: TSlipPreviewSession; InitialBox: Integer);
     procedure SelectLineClick(Sender: TObject);
@@ -82,6 +97,9 @@ type
     procedure Configure(const Factory: TFunc<TDispatchDraftService>;
       const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
       const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
+    procedure SetPrintCenterHandler(const Handler: TProc<TGUID>);
+    // Without a factory the form cannot issue.
+    procedure SetIssueFactory(const Factory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>);
   end;
 
 implementation
@@ -94,13 +112,13 @@ function AskPositive(const Title, Prompt: string; out Value: Int64): Boolean;
 var
   Input: string;
 begin
+  // Ask again after a typing error; giving up would discard a half-entered packing plan.
   Input := '';
-  Result := InputQuery(Title, Prompt, Input);
-  if Result and (not TryStrToInt64(Trim(Input), Value) or (Value <= 0)) then
-  begin
+  repeat
+    Result := InputQuery(Title, Prompt, Input);
+    if not Result or (TryStrToInt64(Trim(Input), Value) and (Value > 0)) then Exit;
     MessageDlg('Enter a positive whole number.', mtError, [mbOK], 0);
-    Result := False;
-  end;
+  until False;
 end;
 
 function ChooseRow(const Title: string; const Rows: TArray<string>): Integer;
@@ -110,6 +128,12 @@ var
   Buttons: TPanel;
   Accept, Cancel: TButton;
   Row: string;
+
+  function Px(Value: Integer): Integer;
+  begin
+    Result := MulDiv(Value, Dialog.CurrentPPI, 96);
+  end;
+
 begin
   Result := -1;
   if Length(Rows) = 0 then
@@ -121,27 +145,28 @@ begin
   try
     Dialog.Caption := Title;
     Dialog.Position := poMainFormCenter;
-    Dialog.Width := 640;
-    Dialog.Height := 420;
+    Dialog.Width := Px(640);
+    Dialog.Height := Px(420);
     Dialog.BorderStyle := bsSizeable;
     List := TListBox.Create(Dialog);
     List.Parent := Dialog;
     List.Align := alClient;
-    for Row in Rows do List.Items.Add(Row);
+    for Row in Rows do
+      List.Items.Add(StringReplace(AdjustLineBreaks(Row), sLineBreak, ', ', [rfReplaceAll]));
     List.ItemIndex := 0;
     Buttons := TPanel.Create(Dialog);
     Buttons.Parent := Dialog;
     Buttons.Align := alBottom;
-    Buttons.Height := 44;
+    Buttons.Height := Px(44);
     Accept := TButton.Create(Dialog);
     Accept.Parent := Buttons;
-    Accept.SetBounds(12, 8, 100, 28);
+    Accept.SetBounds(Px(12), Px(8), Px(100), Px(28));
     Accept.Caption := 'Choose';
     Accept.ModalResult := mrOk;
     Accept.Default := True;
     Cancel := TButton.Create(Dialog);
     Cancel.Parent := Buttons;
-    Cancel.SetBounds(122, 8, 100, 28);
+    Cancel.SetBounds(Px(122), Px(8), Px(100), Px(28));
     Cancel.Caption := 'Cancel';
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
@@ -200,7 +225,7 @@ begin
   Caption := 'Radhe Labels - Dispatch drafts';
   Position := poScreenCenter;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
-  Width := Min(Px(1080), WorkArea.Width);
+  Width := Min(Px(1120), WorkArea.Width);
   Height := Min(Px(740), WorkArea.Height);
   KeyPreview := True;
   Scaled := True;
@@ -224,11 +249,18 @@ begin
   AddButton('Correct issued', 632, 27, 116, CorrectClick);
   AddButton('Dispatch &list', 756, 27, 110, BrowseClick);
   FReconcile := AddButton('Resolve action', 874, 27, 114, ReconcileClick);
+  FPrintCenter := AddButton('Print Center', 994, 27, 84, PrintCenterClick);
   FNumber := AddLabel('Dispatch number assigned on save', 12, 68);
+  FNumber.ShowAccelChar := False;
   AddButton('Find customer', 12, 100, 126, CustomerClick, True);
   FCustomer := AddLabel('No customer selected', 150, 106);
+  FCustomer.ShowAccelChar := False;
   AddButton('Find address', 12, 136, 126, AddressClick, True);
   FAddress := AddLabel('No address selected', 150, 142);
+  FAddress.ShowAccelChar := False;
+  FAddress.AutoSize := False;
+  FAddress.WordWrap := True;
+  FAddress.SetBounds(Px(150), Px(140), Px(838), Px(34));
   FPO := AddEdit('PO number', 12, 178, 220);
   FPO.MaxLength := 100;
   FPODate := AddEdit('PO date (yyyy-mm-dd)', 244, 178, 170);
@@ -258,6 +290,9 @@ begin
   AddButton('Generate packing', 510, 600, 145, GenerateClick, True);
   AddButton('Manual packing', 663, 600, 136, ManualClick, True);
   FPreview := AddButton('Preview slip', 807, 600, 122, PreviewClick);
+  FIssue := AddButton('Issue dispatch...', 937, 600, 141, IssueClick);
+  FIssue.Enabled := False;
+  FIssue.Visible := False;
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := 80;
@@ -269,13 +304,30 @@ end;
 
 destructor TDispatchForm.Destroy;
 begin
-  FTimer.Enabled := False;
-  FreeAndNil(FWorker);
+  if FTimer <> nil then FTimer.Enabled := False;
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   FComplete := nil;
   FreeAndNil(FEditor);
+  FreeAndNil(FIssues);
   FreeAndNil(FService);
   FreeAndNil(FWorkflow);
   inherited;
+end;
+
+procedure TDispatchForm.SetPrintCenterHandler(const Handler: TProc<TGUID>);
+begin
+  FOpenPrintCenter := Handler;
+end;
+
+procedure TDispatchForm.SetIssueFactory(
+  const Factory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>);
+begin
+  FIssueFactory := Factory;
+  FIssue.Visible := Assigned(Factory);
 end;
 
 procedure TDispatchForm.Configure(const Factory: TFunc<TDispatchDraftService>;
@@ -328,7 +380,7 @@ begin
         on E: EMastersError do Failure := E.Message;
         on E: EPackingValidation do Failure := E.Message;
         on E: EFixedSlipError do Failure := E.Message;
-        else Failure := 'Could not complete the dispatch operation.';
+        else Failure := 'Could not complete the dispatch operation. Check the database connection and try again.';
       end;
     end);
   FWorker.FreeOnTerminate := False;
@@ -365,8 +417,10 @@ begin
   FReference.ReadOnly := not Editing;
   FNotes.ReadOnly := not Editing;
   FReload.Enabled := FBody.Enabled and (FEditor.State <> deNoDraft) and not PendingAffectsEditor;
-  FReconcile.Enabled := FBody.Enabled and FHasPendingTransition;
+  FReconcile.Enabled := FBody.Enabled and (FHasPendingTransition or FHasPendingIssue);
+  FIssue.Enabled := Editing and (FIssues <> nil) and not FHasPendingIssue;
   FPreview.Enabled := Editing and (FProofFactory <> nil) and (FLines.ItemIndex >= 0);
+  FPrintCenter.Enabled := FWorker = nil;
 end;
 
 procedure TDispatchForm.RefreshView;
@@ -392,7 +446,7 @@ begin
     else FCustomer.Caption := 'Customer ID ' + IntToStr(Draft.CustomerID);
     if Draft.AddressID = 0 then FAddress.Caption := 'No address selected'
     else if (Draft.AddressID = FDisplayAddressID) and (FDisplayAddressText <> '') then
-      FAddress.Caption := FDisplayAddressText
+      FAddress.Caption := StringReplace(AdjustLineBreaks(FDisplayAddressText), sLineBreak, ', ', [rfReplaceAll])
     else FAddress.Caption := 'Delivery ID ' + IntToStr(Draft.AddressID);
     FPO.Text := Draft.PONumber;
     FPODate.Text := '';
@@ -497,8 +551,7 @@ end;
 function TDispatchForm.ConfirmDiscard: Boolean;
 begin
   Result := True;
-  if (FEditor <> nil) and (FHeaderDirty or FEditor.Dirty or
-      (FEditor.State in [deConflict, deCommitUnknown])) then
+  if (FEditor <> nil) and (FHeaderDirty or FEditor.HasWorkToLose) then
     Result := MessageDlg('Discard the visible changes and reconcile or leave the current draft?',
       mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes;
 end;
@@ -529,6 +582,7 @@ begin
     begin
       FService := FFactory();
       FWorkflow := FWorkflowFactory();
+      if Assigned(FIssueFactory) then FIssues := FIssueFactory(FService);
       FEditor := TDispatchEditor.Create(FService);
       FEditor.StartNew(False);
       if FCanTransition then
@@ -547,6 +601,12 @@ begin
       RefreshView;
       if RecoveryError then FStatus.Caption := 'Lifecycle recovery is unavailable. Draft editing remains available.'
       else if FHasPendingTransition then FStatus.Caption := 'Resolve the saved lifecycle action before another terminal action.';
+    end,
+    procedure(Unknown: Boolean)
+    begin
+      // Without an editor nothing on this form can work.
+      FStatus.Caption := 'Dispatch could not be opened. Check the profile and the database connection, ' +
+        'then close this window and start it again.';
     end);
 end;
 
@@ -557,6 +617,10 @@ begin
     CanClose := MessageDlg('Lifecycle action ' + GUIDToString(FPendingTransition.OperationID) +
       ' is still unconfirmed. Close the editor and reconcile the saved recovery record when you return?', mtWarning,
       [mbYes, mbNo], 0, mbNo) = mrYes;
+  if CanClose and FHasPendingIssue then
+    CanClose := MessageDlg('It is not confirmed whether ' + FPendingIssueNumber + ' was issued. ' +
+      'If you close now, look up its state in the dispatch list before doing anything else with it. Close?',
+      mtWarning, [mbYes, mbNo], 0, mbNo) = mrYes;
 end;
 
 procedure TDispatchForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -608,6 +672,11 @@ var
 begin
   if not ConfirmDiscard then Exit;
   RequestedID := ID;
+  if FHasPendingIssue and IsEqualGUID(RequestedID, FPendingIssue.DraftID) then
+  begin
+    FStatus.Caption := 'Use Resolve action to check whether this dispatch was issued.';
+    Exit;
+  end;
   if FHasPendingTransition and IsEqualGUID(RequestedID, FPendingTransition.DraftID) then
   begin
     FStatus.Caption := 'Resolve the pending action before reopening this dispatch.';
@@ -690,9 +759,10 @@ var
   Draft: TDispatchDraft;
 begin
   Result := False;
-  if not FHasPendingTransition or (FEditor = nil) then Exit;
+  if (FEditor = nil) or not (FHasPendingTransition or FHasPendingIssue) then Exit;
   Draft := FEditor.Draft;
-  Result := IsEqualGUID(Draft.DraftID, FPendingTransition.DraftID);
+  Result := (FHasPendingTransition and IsEqualGUID(Draft.DraftID, FPendingTransition.DraftID)) or
+    (FHasPendingIssue and IsEqualGUID(Draft.DraftID, FPendingIssue.DraftID));
 end;
 
 procedure TDispatchForm.BrowseClick(Sender: TObject);
@@ -702,7 +772,9 @@ var
   Action: TDispatchListAction;
 begin
   if (FWorker <> nil) or (FWorkflow = nil) then Exit;
-  Dialog := TDispatchListForm.CreateForWorkflow(FWorkflow, FCanTransition and not FHasPendingTransition);
+  Dialog := TDispatchListForm.CreateForWorkflow(FWorkflow,
+    FCanTransition and not FHasPendingTransition and not FHasPendingIssue);
+  Dialog.OnPrintCenter := FOpenPrintCenter;
   try
     if Dialog.ShowModal <> mrOk then Exit;
     Row := Dialog.Selected;
@@ -716,6 +788,9 @@ begin
     dlaCancel: TransitionRow(Row, dtCancel);
     dlaClose: TransitionRow(Row, dtClose);
     dlaPreview: PreviewIssued(Row.DraftID);
+    dlaPrintCenter:
+      if Assigned(FOpenPrintCenter) then FOpenPrintCenter(Row.DraftID)
+      else FStatus.Caption := 'Print Center is not configured.';
   end;
 end;
 
@@ -733,6 +808,157 @@ begin
   finally
     Session.Free;
   end;
+end;
+
+procedure TDispatchForm.PrintCenterClick(Sender: TObject);
+begin
+  if (FEditor = nil) or not Assigned(FOpenPrintCenter) then
+  begin
+    FStatus.Caption := 'Print Center is not configured.';
+    Exit;
+  end;
+  if (FEditor.State = deNoDraft) and not IsEqualGUID(FLastIssued, TGUID.Empty) then
+    FOpenPrintCenter(FLastIssued)
+  else
+    FOpenPrintCenter(FEditor.Draft.DraftID);
+end;
+
+procedure TDispatchForm.IssueClick(Sender: TObject);
+var
+  Draft: TDispatchDraft;
+  Contexts: TArray<TDispatchIssueContext>;
+begin
+  if not FIssue.Enabled then Exit;
+  Draft := FEditor.Draft;
+  if FHeaderDirty or FEditor.Dirty or (Draft.Revision = 0) then
+  begin
+    FStatus.Caption := 'Save the draft before issuing it.';
+    Exit;
+  end;
+  if (Trim(Draft.PONumber) = '') or not Draft.HasPODate then
+  begin
+    FStatus.Caption := 'Enter the PO number and PO date and save the draft before issuing.';
+    Exit;
+  end;
+  RunRequest('Looking for approved label setups...',
+    procedure
+    begin
+      Draft := FEditor.PackedDraftForIssue;
+      Contexts := FIssues.Contexts;
+    end,
+    procedure
+    var
+      Choices: TArray<string>;
+      Index: Integer;
+    begin
+      if Length(Contexts) = 0 then
+      begin
+        FStatus.Caption := 'This dispatch cannot be issued yet: no label setup (logo, template and label size) has been approved.';
+        Exit;
+      end;
+      Index := 0;
+      if Length(Contexts) > 1 then
+      begin
+        SetLength(Choices, Length(Contexts));
+        for Index := 0 to High(Contexts) do Choices[Index] := Contexts[Index].Description;
+        Index := ChooseRow('Choose the label setup', Choices);
+      end;
+      if Index >= 0 then PrepareIssue(Draft, Contexts[Index]);
+    end);
+end;
+
+procedure TDispatchForm.PrepareIssue(const Draft: TDispatchDraft; const Context: TDispatchIssueContext);
+var
+  Saved: TDispatchDraft;
+  Setup: TDispatchIssueContext;
+  Review: TDispatchIssueReview;
+begin
+  Saved := Draft;
+  Setup := Context;
+  RunRequest('Preparing the final labels...',
+    procedure begin Review := FIssues.Prepare(Saved, Setup.ContextID); end,
+    procedure begin ReviewIssue(Review, Setup); end);
+end;
+
+procedure TDispatchForm.ReviewIssue(const Review: TDispatchIssueReview; const Context: TDispatchIssueContext);
+var
+  Session: TSlipPreviewSession;
+  Dialog: TSlipPreviewForm;
+  Accepted: Boolean;
+begin
+  Session := TSlipPreviewSession.CreateForIssue(Review, FIssues.ProofFactory,
+    Format('Final labels for %s. Label setup: %s', [Review.DispatchNumber, Context.Description]));
+  try
+    Dialog := TSlipPreviewForm.CreateForIssue(Session);
+    try
+      Accepted := Dialog.ShowModal = mrOk;
+    finally
+      Dialog.Free;
+    end;
+  finally
+    Session.Free;
+  end;
+  if not Accepted or (MessageDlg(Format('Issue %s with %d label(s)?' + sLineBreak + sLineBreak +
+      'The dispatch and its labels can no longer be edited; a later change needs a correction. ' +
+      'Nothing is printed now.', [Review.DispatchNumber, Length(Review.Labels)]),
+      mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes) then
+  begin
+    FStatus.Caption := 'Not issued. ' + Review.DispatchNumber + ' is still a draft.';
+    Exit;
+  end;
+  CommitIssue(Review);
+end;
+
+procedure TDispatchForm.CommitIssue(const Review: TDispatchIssueReview);
+var
+  Approved: TDispatchIssueReview;
+  Receipt: TDispatchIssueReceipt;
+begin
+  Approved := Review;
+  RunRequest('Issuing ' + Approved.DispatchNumber + '...',
+    procedure begin Receipt := FIssues.Issue(Approved); end,
+    procedure begin FinishIssue(Approved.Request, Approved.DispatchNumber, Receipt.LabelCount); end,
+    procedure(Unknown: Boolean)
+    begin
+      if not Unknown then Exit;
+      FHasPendingIssue := True;
+      FPendingIssue := Approved.Request;
+      FPendingIssueNumber := Approved.DispatchNumber;
+      FStatus.Caption := 'The connection was lost while issuing ' + Approved.DispatchNumber +
+        '. Use Resolve action to check whether it was issued.';
+    end);
+end;
+
+procedure TDispatchForm.FinishIssue(const Request: TDispatchIssueRequest; const Number: string;
+  LabelCount: Int64);
+begin
+  FHasPendingIssue := False;
+  FLastIssued := Request.DraftID;
+  FEditor.ReconcileLifecycle(Request.DraftID, 0, False);
+  RefreshView;
+  FStatus.Caption := Format('%s issued with %d label(s). Nothing has been printed.', [Number, LabelCount]);
+end;
+
+procedure TDispatchForm.ResolveIssue;
+var
+  Request: TDispatchIssueRequest;
+  Receipt: TDispatchIssueReceipt;
+  Found: Boolean;
+begin
+  Request := FPendingIssue;
+  RunRequest('Checking whether ' + FPendingIssueNumber + ' was issued...',
+    procedure begin Found := FIssues.TryResolve(Request, Receipt); end,
+    procedure
+    begin
+      if Found then
+      begin
+        FinishIssue(Request, FPendingIssueNumber, Receipt.LabelCount);
+        Exit;
+      end;
+      // A dispatch can be issued only once, so a new attempt cannot duplicate it.
+      FHasPendingIssue := False;
+      FStatus.Caption := FPendingIssueNumber + ' was not issued and is still a draft. Reload it before trying again.';
+    end);
 end;
 
 procedure TDispatchForm.PreviewClick(Sender: TObject);
@@ -819,7 +1045,7 @@ var
   Draft: TDispatchDraft;
   RecoveryFound: Boolean;
 begin
-  if not FCanTransition or FHasPendingTransition or (FWorkflow = nil) or (FWorker <> nil) then Exit;
+  if not FCanTransition or FHasPendingTransition or FHasPendingIssue or (FWorkflow = nil) or (FWorker <> nil) then Exit;
   Draft := FEditor.Draft;
   if IsEqualGUID(Draft.DraftID, Row.DraftID) and not ConfirmDiscard then Exit;
   Reason := '';
@@ -869,7 +1095,13 @@ var
   Request: TDispatchTransitionRequest;
   Receipt: TDispatchTransitionResult;
 begin
-  if (FWorker <> nil) or not FHasPendingTransition then Exit;
+  if FWorker <> nil then Exit;
+  if FHasPendingIssue then
+  begin
+    ResolveIssue;
+    Exit;
+  end;
+  if not FHasPendingTransition then Exit;
   Request := FPendingTransition;
   RunRequest('Reconciling original dispatch action...',
     procedure begin Receipt := FWorkflow.Resolve(Request); end,

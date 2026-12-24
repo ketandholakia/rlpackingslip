@@ -102,3 +102,188 @@ Studio 37.0 is now absent and PATH selects Studio 23.0, but the same bin64 IDE H
 ## P05B-R1 source/database extension
 
 Firebird 5.0.4 isolated authenticated loopback: 011 fresh/upgrade and 134 declared native outcomes PASS, 0 failed/skipped. Current package requires 001-011; 001-010 preserved. Delphi 12 Win64 application, FireDAC adapters and 250 authored tests remain uncompiled/unexecuted. No new installation discovery, LAN, VCL or physical printer acceptance. Details: P05B-R1-exit-review.md.
+
+## P05B-R2 source harden and migration 012
+
+Firebird 5.0.4 isolated authenticated loopback: forward 012 supersession fence + module-only lifecycle lock grant fresh/upgrade/rollback/recovery PASS; existing 134 native outcomes re-run against 001-012 + 34 new supersession/migration outcomes =168 PASS, 0 FAIL/SKIPPED, cleanup verified. 001-011 byte-preserved. Delphi 12 Win64/FireDAC and 279 authored methods (250 prior +29 new; 222 unit/57 integration) remain uncompiled/unexecuted. JSON Schema bundle validation executed with project-local `.venv` `jsonschema==4.26.0` (5 schemas, 5 fixtures, 15 negative controls, packing/backlog/prompt/spec coverage). Windows journal durability, LAN, VCL and physical printing remain deferred. Details: P05B-R2-exit-review.md.
+
+## P05C mock printer backend and failure recovery
+
+P05-C adds hardware-independent `IPrinterBackend`/clock/failure/barrier/recovery
+application contracts and test-only deterministic mock printer/queue/fixtures
+under `tests/qualification/` (never production-selected). 77 new authored Delphi
+methods = 356 total (299 unit/57 integration), all unexecuted; optional isolated
+native contract verification executed 28 outcomes PASS on disposable 001-012
+(no migration changes). Real Windows driver/USB/spooler/LAN/physical and Delphi
+runtime qualification remain deferred. Details: P05C-exit-review.md.
+
+## P05-F Print Center UI source
+
+P05-F adds the source-only VCL Print Center (`RL.PrintCenterForm`) with
+application controllers/models (`RL.PrintCenterModels`, `RL.PrintCenterQueue`,
+`RL.PrintCenterController`) reusing protected dispatch search, issued catalog/
+proof validation, `ResolvePrintSelection`, print-request journal/recovery/
+fingerprint services and existing `RL_PRINT_STATUS`/`RL_PRINT_OBSERVE`.
+Selection by stable identities, copy/confirmation summary, immutable preview
+error states, bounded async refresh, queue status mapping, supervisor
+recovery/reprint workflow and authorization matrix are authored. 95 new unit
+methods = **684 total authored (627 unit/57 integration), zero executed**.
+Production composition uses default disabled policy and unavailable binding:
+Confirm/Submit disabled with explicit production/qualification reason; no
+mock/fake path, direct table access, printer hardware query or production
+printing activation. Protected job-list/dispatch-number/product-code/binding/
+agent-heartbeat contract gaps are documented honestly. Visual/DPI/runtime/DB
+and hardware acceptance remain deferred. Details: `P05F-exit-review.md`.
+
+## P05-E Windows printer backend source
+
+P05-E adds source-only Windows driver/GDI backend units
+(`RL.PrinterProfile`, `RL.PrinterPlatform`, `RL.PrinterFailure`,
+`RL.PrinterGeometry`, `RL.PrinterSubmission`, `RL.PrinterSpool`,
+`RL.WindowsPrintBackend`, `RL.WindowsPrintApi`) reusing `IPrinterBackend` and
+immutable proof contracts. Queue/capability discovery, private per-job DEVMODE,
+one-for-one geometry/blank-margin clip, document boundary state machine,
+read-only spool observation and best-effort verified cancellation are authored;
+qualification-only fake API/unit tests add **109 methods = 589 total authored
+(532 unit/57 integration), zero executed**. Production remains disabled:
+`RadhePrintAgent.dpr` passes nil backend and reports `BackendUnavailable`;
+unqualified backend gate reports `QualificationRequired` and performs no real
+Windows API call. Actual TSC TTP-384MT model/300 DPI/stock/driver/USB queue,
+physical print, Delphi runtime, LAN/restore and TSPL remain deferred. Details:
+`P05E-exit-review.md` and `P05E-hardware-qualification-plan.md`.
+
+## P05-D-R1 protected agent contract remediation
+
+Forward migration **013** (`database/013_protected_agent_queue_contract.sql`,
+SHA-256 `4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039`)
+adds protected `RL_PRINT_CLAIM_V2`, `RL_PRINT_READ_V2`,
+`RL_PRINT_ATTEMPT_STATE` and bounded `RL_PRINT_RECOVERY_LIST`; migrations
+001-012 remain byte-identical. FireDAC adapter verifies 013 checksum/capability,
+maps the new procedures and fails closed on missing schema/capabilities/
+inconsistent responses. Isolated Firebird 5.0.4 native qualification: **76
+new013 outcomes + 9 separately counted P05-B-R2/P05-C regression outcomes PASS**,
+including fresh 001-013, genuine 012->013 upgrade/rollback/injected failure,
+authenticated grants/denials, complete identity/read, cross-agent isolation,
+recovery lists/pagination, supersession, cancellation/claim races and lost-ack
+no-replay. Delphi authored inventory **480 methods (423 unit/57 integration)**,
+zero executed; Delphi/FireDAC runtime, P05-E Windows backend, LAN and physical
+printing remain deferred; production submission disabled. Details:
+`P05D-R1-exit-review.md`, `P05D-R1-native-qualification.md`.
+
+Historical P05-D pre-remediation section preserved below:
+
+## P05-D background print agent (blocked contract gap)
+
+P05-D adds source-only explicit lifecycle, validated agent configuration, host
+lease ownership, FireDAC adapter mapping to real 009/012 procedures, cancellable
+single-iteration/background worker, heartbeat scheduling/ownership checks,
+startup inspection, graceful shutdown, diagnostics/status and qualification
+doubles. **BLOCKED:** 009/012 agent-role procedures do not expose
+JOB_ID/DISPATCH_ID/COPY_NUMBER/DISPATCH_REVISION, AttemptState-by-ID or stale
+in-flight inspection; the adapter reports missing capabilities and refuses Claim
+with `qekContractGap` before mutation. Production `--agent` has no Windows backend
+(P05-E) and reports explicit `BackendUnavailable`; no mock enters production.
+92 new unit methods = 448 authored total (391 unit/57 integration), all
+unexecuted; no new migration/native/physical execution. Details:
+`P05D-exit-review.md` and `P05D-queue-adapter-mapping.md`.
+
+
+## P05-F-R1 protected Print Center readers (2026-12-22)
+
+Forward migration **014** (`database/014_protected_print_center_readers.sql`,
+SHA-256 `b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433`)
+adds six read-only invoker readers with operator/supervisor execute only and
+procedure-scoped grants; migrations 001-013 remain byte-identical. It adds
+bounded queue job/attempt headers+aggregates+reasons, server-side dispatch
+number search, immutable issued product code/name snapshots, and approved
+binding discovery with revocation/profile-hash/profile-revision validation.
+Isolated Firebird 5.0.4: fresh 001-014 and genuine 013->014 upgrade/rollback/
+injected-failure PASS; 97 new014 outcomes + 9 separate P05-B/P05-D regressions
+PASS; cleanup verified. Delphi inventory **732 authored (675 unit/57
+integration), zero executed**; Delphi/VCL/FireDAC runtime, visual/DPI, LAN and
+physical TSC TTP-384MT/USB printing remain deferred; production disabled.
+Details: `P05F-R1-exit-review.md`, `P05F-R1-native-qualification.md`.
+
+## P05-F-R2 protected operational status and readiness (2026-12-22)
+
+Forward migration **015** (`database/015_protected_print_operational_status.sql`,
+SHA-256 `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`)
+adds read-only invoker `RL_PRINT_OPERATIONAL_STATUS_V1` with procedure-scoped
+grants and operator/supervisor execute only; migrations 001-014 remain
+byte-identical through `database/baseline-p05f-r2.json`. It exposes DB-server
+observation time, queue gate/recovery/restore, agent authorization/heartbeat,
+binding/profile approval and explicit unavailable/unknown process-only
+stock/backend/printer state; no sensitive tokens/credentials/session/config/
+epoch values are returned. Delphi source adds typed snapshot/readiness/
+controller/FireDAC reader and compact Print Center status UI with manual and
+backed-off auto refresh, stale-result rejection, safe diagnostics and safe
+shutdown. Isolated Firebird 5.0.4 qualification: **45 new015 outcomes + 9
+separately counted P05-B/P05-D regressions PASS**, fresh 001-015 and genuine
+014-to-015 upgrade/rollback/injected-failure verified. Delphi authored
+inventory **780 methods (723 unit/57 integration), zero executed**; Delphi/VCL/
+FireDAC runtime, visual/DPI/theme, LAN and physical printer qualification
+remain deferred; production remains disabled. Details:
+`P05F-R2-exit-review.md`, `P05F-R2-native-qualification.md`.
+
+
+## P05-F-R3 consolidated source audit remediation (2026-12-22)
+
+No schema migration was added; migrations 001-015 remain byte-identical to
+`database/baseline-p05f-r2.json` and migration 015 retains SHA-256
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+Source hardening fixes async Print Center worker start, bounded agent shutdown
+without unsafe post-timeout joins/frees, prepared-submission binding/queue/policy
+revalidation and invalidation, queue refresh authorization/token invalidation,
+exact FireDAC procedure parameter names and read-only reader/request sessions,
+and worker waits before form/Startup teardown. Authored Delphi inventory is
+**788 methods (731 unit/57 integration), zero executed** (780 preserved + 8 R3
+regression methods); Delphi/VCL/FireDAC runtime, visual/DPI/theme, LAN and
+physical printer qualification remain deferred; production remains disabled.
+Details: `P05F-R3-exit-review.md`.
+
+## P05-F-R3B final stabilization review (2026-12-22)
+
+No schema migration changed; migrations 001-015 remain byte-identical and
+migration 015 retains SHA-256
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+R3B completed consolidated worker-lifetime, agent timeout ownership, FireDAC
+contract, prepared-submission/authorization, negative-control and runtime
+handover review. Focused source corrections: authenticated database-check
+worker close guard in `RL.FoundationForm`; deterministic prepared-submission
+failure invalidation in `RL.PrintCenterController`; two additional regression
+methods (total **790 authored = 733 unit/57 integration, zero executed**;
+all 788 prior preserved). Isolated negative controls: 8/8 PASS; synthetic
+runtime-package checks: 8/8 OK; runtime package prepared but not executed.
+Delphi/VCL/FireDAC/LAN/physical qualification remains deferred; production
+remains disabled. See `P05F-R3B-exit-review.md` and
+`P05F-R3B-runtime-handover.md`.
+
+## P05-RT4 agent recovery and Print Center update (2026-12-23)
+
+Win64 Debug and Release unit suites pass 752/752 with the existing Delphi
+toolchain. Coverage now includes agent reconnect and hold recovery with fakes,
+and construction of the real Print Center form. A private Firebird 5.0.4 outage
+and hold probe passes 33/33 in Debug and Release with a fake printer.
+Lost-save checks for masters, drafts, print requests and migrations pass 12/12
+and the 57 integration tests pass 57/57 in both builds. Not run:
+visible VCL, LAN and physical printer. No migration changed; production
+remains disabled. See `P05-RT4-exit-review.md`.
+
+## P05-RT5 visible application update (2026-12-24)
+
+The real Win64 Release application was driven on screen at 100% display scaling
+against a private Firebird 5.0.4 server: start screen, Masters, Dispatch and
+Print Center, including loss and return of the server. The program now links its
+manifest (visual styles, per-monitor DPI). Unit tests pass 764/764 and
+integration tests 57/57 in Debug and Release. Not run: other display scaling,
+LAN and physical printer. No migration changed; production remains disabled.
+See `P05-RT5-exit-review.md`.
+
+## P05-RT6 issue step update (2026-12-24)
+
+A supervisor can review the final labels and issue a dispatch from the Dispatch
+window. Migration 016 passed fresh, 015-to-016 upgrade, rollback and role-denial
+checks with the real `RadheMigrate` on a private Firebird 5.0.4 server. Unit
+tests pass 774/774 and integration tests 58/58 in Debug and Release. Not run:
+an approved logo and measured stock, other display scaling, LAN and physical
+printer. Production printing remains disabled. See `P05-RT6-exit-review.md`.

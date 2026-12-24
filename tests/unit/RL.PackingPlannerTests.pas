@@ -52,7 +52,7 @@ var
   Index: Integer;
 begin
   Boxes := PlanUniformPacking(100500, 1500, 4, LimitsForTest(), False);
-  Assert.AreEqual(17, Length(Boxes));
+  Assert.AreEqual(17, Integer(Length(Boxes)));
   for Index := 0 to 15 do
   begin
     Assert.AreEqual(Index + 1, Boxes[Index].Number);
@@ -71,7 +71,7 @@ var
   Boxes: TArray<TPackingBox>;
 begin
   Boxes := PlanUniformPacking(6000, 1500, 4, LimitsForTest(), False);
-  Assert.AreEqual(1, Length(Boxes));
+  Assert.AreEqual(1, Integer(Length(Boxes)));
   Assert.AreEqual(1, Boxes[0].Number);
   Assert.AreEqual<Int64>(6000, Boxes[0].Quantity);
   ValidateItemPacking(6000, Boxes, LimitsForTest(), False);
@@ -88,8 +88,8 @@ begin
     end,
     EPartialRollConfirmationRequired);
   Boxes := PlanUniformPacking(1, 1500, 4, LimitsForTest(), True);
-  Assert.AreEqual(1, Length(Boxes));
-  Assert.AreEqual(1, Length(Boxes[0].Components));
+  Assert.AreEqual(1, Integer(Length(Boxes)));
+  Assert.AreEqual(1, Integer(Length(Boxes[0].Components)));
   Assert.AreEqual<Int64>(1, Boxes[0].Quantity);
   Assert.AreEqual<Int64>(1, Boxes[0].Components[0].UnitsPerRoll);
   Assert.IsTrue(Boxes[0].Components[0].IsPartialRoll);
@@ -101,9 +101,9 @@ var
   Boxes: TArray<TPackingBox>;
 begin
   Boxes := PlanUniformPacking(7501, 1500, 4, LimitsForTest(), True);
-  Assert.AreEqual(2, Length(Boxes));
+  Assert.AreEqual(2, Integer(Length(Boxes)));
   Assert.AreEqual<Int64>(1501, Boxes[1].Quantity);
-  Assert.AreEqual(2, Length(Boxes[1].Components));
+  Assert.AreEqual(2, Integer(Length(Boxes[1].Components)));
   Assert.AreEqual<Int64>(1500, Boxes[1].Components[0].UnitsPerRoll);
   Assert.IsFalse(Boxes[1].Components[0].IsPartialRoll);
   Assert.AreEqual<Int64>(1, Boxes[1].Components[1].UnitsPerRoll);
@@ -173,7 +173,7 @@ var
   Boxes: TArray<TPackingBox>;
 begin
   Boxes := PlanUniformPacking(High(Int64), High(Int64), 1, LimitsForTest(1, 1), False);
-  Assert.AreEqual(1, Length(Boxes));
+  Assert.AreEqual(1, Integer(Length(Boxes)));
   Assert.AreEqual<Int64>(High(Int64), Boxes[0].Quantity);
   ValidateItemPacking(High(Int64), Boxes, LimitsForTest(1, 1), False);
 end;

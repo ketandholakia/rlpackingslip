@@ -15,6 +15,8 @@ type
     FStatus, FPosition: TLabel;
     FBox: TEdit;
     FNavigation: TArray<TButton>;
+    FAccept: TButton;
+    FNoun, FTitle: string;
     FTimer: TTimer;
     FWorker: TThread;
     FProof: TSlipProof;
@@ -33,6 +35,8 @@ type
     function Px(Value: Integer): Integer;
   public
     constructor CreateForSession(const Session: TSlipPreviewSession; InitialBox: Integer);
+    // Shows the final labels of a dispatch; mrOk means the reviewer accepted them.
+    constructor CreateForIssue(const Session: TSlipPreviewSession);
     destructor Destroy; override;
   end;
 
@@ -65,9 +69,11 @@ var
 
 begin
   inherited CreateNew(nil);
+  FNoun := 'Box';
+  FTitle := 'Packing slip preview';
   FSession := Session;
   FIndex := EnsureRange(InitialBox, 0, FSession.Count - 1);
-  Caption := 'Packing slip preview';
+  Caption := FTitle;
   Scaled := True;
   Position := poMainFormCenter;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
@@ -83,7 +89,7 @@ begin
   Toolbar.BevelOuter := bvNone;
   BoxLabel := TLabel.Create(Self);
   BoxLabel.Parent := Toolbar;
-  BoxLabel.Caption := '&Box';
+  BoxLabel.Caption := '&No.';
   BoxLabel.SetBounds(Px(264), Px(13), Px(28), Px(20));
   FBox := TEdit.Create(Self);
   FBox.Parent := Toolbar;
@@ -111,6 +117,7 @@ begin
   FStatus.Parent := Self;
   FStatus.Align := alBottom;
   FStatus.AutoSize := False;
+  FStatus.ShowAccelChar := False;
   FStatus.WordWrap := True;
   FStatus.Height := Px(80);
   FViewer := TScrollBox.Create(Self);
@@ -130,10 +137,28 @@ begin
   OnCloseQuery := CheckClose;
 end;
 
+constructor TSlipPreviewForm.CreateForIssue(const Session: TSlipPreviewSession);
+begin
+  CreateForSession(Session, 0);
+  FNoun := 'Label';
+  FTitle := 'Final labels - check before issuing';
+  FAccept := TButton.Create(Self);
+  FAccept.Parent := FBox.Parent;
+  FAccept.Caption := 'Issue these labels...';
+  FAccept.SetBounds(Px(470), Px(6), Px(150), Px(30));
+  FAccept.ModalResult := mrOk;
+  FAccept.Enabled := False;
+  Constraints.MinWidth := Max(Constraints.MinWidth, Px(650));
+end;
+
 destructor TSlipPreviewForm.Destroy;
 begin
   if FTimer <> nil then FTimer.Enabled := False;
-  FWorker.Free;
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   inherited;
 end;
 
@@ -153,15 +178,16 @@ var
 begin
   if FWorker <> nil then Exit;
   FIndex := Index;
-  Caption := 'Packing slip preview';
+  Caption := FTitle;
+  if FAccept <> nil then FAccept.Enabled := False;
   FBox.Text := IntToStr(Index + 1);
-  FPosition.Caption := Format('Box %.2d of %.2d', [Index + 1, FSession.Count]);
+  FPosition.Caption := Format(FNoun + ' %.2d of %.2d', [Index + 1, FSession.Count]);
   for Button in FNavigation do Button.Enabled := False;
   FBox.Enabled := False;
   FImage.Visible := False;
   FImage.Picture.Assign(nil);
   FFailure := '';
-  FStatus.Caption := FSession.Description + ' Loading box...';
+  FStatus.Caption := FSession.Description + ' Loading...';
   FWorker := TThread.CreateAnonymousThread(
     procedure
     begin
@@ -189,6 +215,7 @@ begin
   FNavigation[3].Enabled := FIndex + 1 < FSession.Count;
   FNavigation[4].Enabled := True;
   FBox.Enabled := True;
+  if FAccept <> nil then FAccept.Enabled := FFailure = '';
   try
     if FFailure <> '' then
       FStatus.Caption := FSession.Description + sLineBreak + FFailure
@@ -213,13 +240,14 @@ begin
       UpdateImage;
       FImage.Visible := True;
       StockText := 'Provisional stock';
+      if FAccept <> nil then StockText := 'Approved stock';
       if FProof.Historical then StockText := 'Recorded stock';
       if not FProof.Stock.Qualified then StockText := StockText + ' (unqualified)';
       FStatus.Caption := FSession.Description + sLineBreak +
         Format('%s %.3f x %.3f mm | %d x %d dots', [StockText,
           FProof.Stock.WidthUm / 1000.0, FProof.Stock.HeightUm / 1000.0,
           FProof.Scene.Geometry.PhysicalWidthDots, FProof.Scene.Geometry.PhysicalHeightDots]);
-      Caption := 'Packing slip preview - ' + FProof.LabelName;
+      Caption := FTitle + ' - ' + FProof.LabelName;
     except
       FImage.Visible := False;
       FStatus.Caption := FSession.Description + sLineBreak + 'The bitmap could not be displayed.';
@@ -241,7 +269,7 @@ begin
   else
     if not TryStrToInt(Trim(FBox.Text), Index) or (Index < 1) or (Index > FSession.Count) then
     begin
-      FStatus.Caption := FSession.Description + sLineBreak + Format('Enter a box number from 1 to %d.', [FSession.Count]);
+      FStatus.Caption := FSession.Description + sLineBreak + Format('Enter a number from 1 to %d.', [FSession.Count]);
       FBox.SetFocus;
       Exit;
     end;

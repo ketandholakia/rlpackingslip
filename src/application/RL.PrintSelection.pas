@@ -13,7 +13,9 @@ var R:TIssuedLabelRow; I,J,N,Matches:Integer; Total,Expected:Int64;
  begin
   PrintRequire(not Selected.ContainsKey(Row.LabelID),poValidationFailed);
   PrintRequire(Row.State<>'CANCELLED',poDispatchCancelled);
-  PrintRequire(Row.PrintEligible,poValidationFailed);
+  if not Row.PrintEligible then
+   if Row.State='ISSUED' then PrintRequire(False,poDispatchSuperseded)
+   else PrintRequire(False,poValidationFailed);
   Selected.Add(Row.LabelID,True);
  end;
 begin

@@ -35,7 +35,7 @@ begin
     raise EMigrationError.Create('Packaged migration statement is unterminated.');
   Delete(Entry.Sql, Length(Entry.Sql), 1);
   Definition := TRegEx.Match(Entry.Sql,
-    '^CREATE (TABLE|GLOBAL TEMPORARY TABLE|UNIQUE INDEX|INDEX|SEQUENCE|ROLE|EXCEPTION|PROCEDURE|TRIGGER|FUNCTION) ([A-Z][A-Z0-9_]*)\b');
+    '^CREATE (?:OR ALTER )?(TABLE|GLOBAL TEMPORARY TABLE|UNIQUE INDEX|INDEX|SEQUENCE|ROLE|EXCEPTION|PROCEDURE|TRIGGER|FUNCTION) ([A-Z][A-Z0-9_]*)\b');
   if Definition.Success then
   begin
     Entry.ObjectKind := Definition.Groups[1].Value;

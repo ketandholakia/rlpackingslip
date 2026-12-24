@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+R2 adds explicit typed recovery outcomes (`proFoundMatch`, `proFoundMismatch`, `proNotVisible`, `proDatabaseUnavailable`, `proExistenceUnknown`, `proSupervisorReconciliationRequired`, `proCompletedWithEvidence`) and a supervised auditable clear path (`SupervisorResolveUnresolved` + journal `ClearWithEvidence`). Missing/inaccessible receipt never proves enqueue failure; original UUID/fingerprint are preserved; no automatic new request/re-enqueue/replay. Journal loader now strictly validates typed JSON/size/version/GUID/fingerprint, uses unique exclusive temp file + flush + atomic write-through move + cleanup, rejects submitting downgrade, and never deletes corrupt/mismatched records. Evidence: [journal durability](P05B-R2-journal-durability.md), [recovery contract](P05B-R2-recovery-contract.md). Windows runtime crash/ACL/disk behavior still deferred; 8 journal tests +21 recovery/supervisor tests authored.
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 Implemented Q1 uses lower SHA256 of UTF8, numeric label-ID order, invariant IntToStr decimal and SQL U+0020-only outer reason trimming. The complete immutable parameters and copy/prior rows match 009; request UUID and volatile timestamps are excluded from fingerprint. A single UUID is generated only after successful validation and saved before any database write. Caller arrays are copied. The same pending UUID cannot be rebound to a different fingerprint.

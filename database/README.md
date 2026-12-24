@@ -115,3 +115,104 @@ CurrentMigrationManifest now requires migrations 001–010. The accepted R2B nin
 ## P05B-R1 current extension through 011
 
 The current package catalog is baseline-p05b-r1.json, extending the preserved R3 ten-version prefix. 011_protected_issued_label_catalog.sql adds protected versioned issued identity, approval observation and requester receipt readers plus issued item/box guards. Exact SHA-256: f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f. Migrations 001-010 remain byte-identical. Apply 011 and ledger atomically after verified backup/copy rehearsal. Native fresh/upgrade/rollback/recovery and permissions passed; Delphi adapter through 011 remains deferred. See ../docs/evidence/P05B-R1-migration-011.md and P05B-R1-native-qualification.md.
+
+## P05D-R1 current extension through 013
+
+The current package catalog is `database/baseline-p05d-r1.json`, extending the
+preserved twelve-entry `baseline-p05b-r2.json` prefix. `013_protected_agent_queue_contract.sql`
+(SHA-256 `4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039`)
+adds protected `RL_PRINT_CLAIM_V2`, `RL_PRINT_READ_V2`,
+`RL_PRINT_ATTEMPT_STATE` and bounded `RL_PRINT_RECOVERY_LIST`, with procedure-
+scoped grants and agent-role execute grants only; migrations 001-012 are
+byte-identical and legacy signatures/grants remain compatible.
+`CurrentMigrationManifest` and `PackagedMigrationSource` now require/map
+version 13. Apply 013 with its bound ledger row in one ordinary transaction
+after verified backup and copy rehearsal; rollback/failure leaves ledger 12 and
+prior procedures. Fresh 001-013, genuine 012->013 upgrade/rollback/injected-
+failure, authenticated grants and 76 new013 +9 separate regression isolated
+native outcomes passed on Firebird 5.0.4. Delphi adapter through 013 and
+Windows/runtime/physical qualification remain deferred; production submission
+is disabled. See `docs/evidence/P05D-R1-migration-013.md`,
+`P05D-R1-native-qualification.md`, `P05D-R1-exit-review.md` and
+`adr/ADR-021-protected-agent-queue-contract.md`.
+
+## Historical P05B-R2 extension through 012
+
+The current package catalog is `database/baseline-p05b-r2.json`, extending the preserved eleven-entry `baseline-p05b-r1.json` prefix. `012_print_request_supersession_guard.sql` (SHA-256 `be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a`) replaces only `RL_PRINT_VALIDATE` to lock source and successor dispatch rows and reject enqueue/claim/ARM after committed successor issuance, and adds one module-only `UPDATE (REVISION)` lock grant to `RL_RESOLVE_DISPATCH_TRANSITION` (closing the pre-existing 007 `WITH LOCK` authenticated lifecycle gap). No role/user/PUBLIC grant is added; migrations 001-011 are byte-identical. `CurrentMigrationManifest` and `PackagedMigrationSource` now require/map version 12. Apply 012 with its bound ledger row in one ordinary transaction after verified backup and copy rehearsal; rollback/failure leaves ledger 11 and the prior procedure body. Fresh/upgrade/rollback/recovery and 168 native outcomes (134 existing +34 new) passed on isolated Firebird 5.0.4; Delphi adapter through 012 and Windows/runtime qualification remain deferred. See ../docs/evidence/P05B-R2-supersession-review.md, P05B-R2-native-regression-results.md and [ADR-018](../adr/ADR-018-print-request-supersession-and-recovery-harden.md).
+
+
+## P05F-R1 current extension through 014
+
+The current package catalog is `database/baseline-p05f-r1.json`, extending the
+preserved thirteen-entry `baseline-p05d-r1.json` prefix. `014_protected_print_center_readers.sql`
+(SHA-256 `b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433`)
+adds read-only invoker readers `RL_SEARCH_DISPATCHES_V2`,
+`RL_READ_ISSUED_CATALOG_V2`, `RL_PRINT_QUEUE_LIST_V1`,
+`RL_PRINT_JOB_ATTEMPTS_V1`, `RL_LIST_PRINT_BINDINGS_V1` and
+`RL_READ_PRINT_BINDING_V2` with procedure-scoped grants and operator/supervisor
+execute only; migrations 001-013 remain byte-identical and no direct role
+table DML/SELECT is granted. `CurrentMigrationManifest` and
+`PackagedMigrationSource` require/map version 14. Apply 014 with its bound
+ledger row in one ordinary transaction after verified backup and copy
+rehearsal; rollback/failure leaves ledger 13 and prior procedures. Fresh
+001-014, genuine 013-to-014 upgrade/rollback/injected-failure and 97 new014
+outcomes (+9 separate P05-B/P05-D regressions) passed isolated Firebird 5.0.4
+qualification. Delphi/FireDAC/VCL runtime and physical printer qualification
+remain deferred; production printing is disabled. See
+`docs/evidence/P05F-R1-migration-014.md` and `P05F-R1-native-qualification.md`.
+
+## P05F-R2 current extension through 015
+
+The current package catalog is `database/baseline-p05f-r2.json`, extending the
+preserved fourteen-entry `baseline-p05f-r1.json` prefix. `015_protected_print_operational_status.sql`
+(SHA-256 `96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`)
+adds read-only invoker `RL_PRINT_OPERATIONAL_STATUS_V1` with procedure-scoped
+grants and operator/supervisor execute only; migrations 001-014 remain
+byte-identical and no direct role table DML/SELECT is granted. It reports DB
+server observation time, queue gate/recovery/restore, agent authorization and
+heartbeat freshness, binding/profile approval and explicit unavailable/unknown
+process-only stock/backend/printer qualification. `CurrentMigrationManifest`
+and `PackagedMigrationSource` require/map version 15. Apply 015 with its bound
+ledger row in one ordinary transaction after verified backup and copy
+rehearsal; rollback/failure leaves ledger 14 and prior procedures. Fresh
+001-015, genuine 014-to-015 upgrade/rollback/injected-failure and **45 new015
+outcomes (+9 separate P05-B/P05-D regressions)** passed isolated Firebird
+5.0.4 qualification. Delphi/FireDAC/VCL runtime and physical printer
+qualification remain deferred; production printing is disabled. See
+`docs/evidence/P05F-R2-migration-015.md` and
+`P05F-R2-native-qualification.md`.
+
+
+## P05F-R3 source-audit note (2026-12-22)
+
+P05-F-R3 performed consolidated source hardening only and added no migration.
+Migrations 001-015 remain byte-identical to `database/baseline-p05f-r2.json`;
+migration 015 SHA-256 remains
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+FireDAC caller mappings now match the existing 013/006/008 procedure parameter
+names and Print Center/Print Request sessions hold read-only flags for read
+operations. Production policy remains disabled; no database or physical print
+operation was performed. See `docs/evidence/P05F-R3-exit-review.md`.
+
+## P05F-R3B stabilization note (2026-12-22)
+
+R3B did not add or modify any migration. Migrations 001-015 remain
+byte-identical to `database/baseline-p05f-r2.json`; migration 015 SHA-256 is
+`96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694`.
+R3B reviewed all production FireDAC procedure mappings against 001-015 (44
+mapped procedures in `docs/evidence/P05F-R3B-firedac-contract-matrix.md`), with
+no additional static parameter mismatch confirmed. Database/printer/FireDAC
+runtime operations were not executed; production remains disabled. See
+`docs/evidence/P05F-R3B-exit-review.md`.
+
+## P05-RT6 current extension through 016 (2026-12-24)
+
+`baseline-p05-rt6.json` extends the preserved fifteen-entry
+`baseline-p05f-r2.json` prefix. `016_protected_dispatch_issue.sql` lets
+`RL_SUPERVISOR` list approved label setups and issue a dispatch; no other role
+receives access, and no label setup is installed. SHA-256:
+`36333e87ecd04e34e17405bf688b3e7e0876787cd97d077b5b83e0780a27ea50`.
+Apply it with its ledger row only after a verified backup and a rehearsal on a
+copy. A failure leaves ledger 15 and all earlier privileges. To go back after a
+commit, restore the verified backup. The current application requires version 16.
+See `docs/evidence/P05-RT6-exit-review.md` and `adr/ADR-027-supervisor-issue-of-reviewed-labels.md`.

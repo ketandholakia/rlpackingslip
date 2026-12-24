@@ -7,13 +7,36 @@ uses
   RL.PrintRequestFingerprint in '..\application\RL.PrintRequestFingerprint.pas',
   RL.PrintRequests in '..\application\RL.PrintRequests.pas',
   RL.PrintProofValidation in '..\application\RL.PrintProofValidation.pas',
+  RL.PrintCenterModels in '..\application\RL.PrintCenterModels.pas',
+  RL.PrintCenterQueue in '..\application\RL.PrintCenterQueue.pas',
+  RL.PrintCenterController in '..\application\RL.PrintCenterController.pas',
+  RL.PrintOperationalStatus in '..\application\RL.PrintOperationalStatus.pas',
+  RL.PrintReadiness in '..\application\RL.PrintReadiness.pas',
+  RL.PrintStatusController in '..\application\RL.PrintStatusController.pas',
   RL.FireDACPrintRequests in '..\infrastructure\RL.FireDACPrintRequests.pas',
+  RL.FireDACPrintCenterReaders in '..\infrastructure\RL.FireDACPrintCenterReaders.pas',
+  RL.FireDACPrintOperationalStatus in '..\infrastructure\RL.FireDACPrintOperationalStatus.pas',
   RL.PrintRequestJournalFile in '..\infrastructure\RL.PrintRequestJournalFile.pas',
   System.Classes,
   System.SysUtils,
   System.UITypes,
   Vcl.Dialogs,
   Vcl.Forms,
+  FireDAC.Stan.Intf,
+  FireDAC.Stan.Option,
+  FireDAC.Stan.Error,
+  FireDAC.Stan.Def,
+  FireDAC.Stan.Pool,
+  FireDAC.Stan.Async,
+  FireDAC.Stan.Param,
+  FireDAC.DatS,
+  FireDAC.DApt.Intf,
+  FireDAC.DApt,
+  FireDAC.Comp.Client,
+  FireDAC.Phys.Intf,
+  FireDAC.Phys,
+  FireDAC.Phys.FB,
+  FireDAC.Phys.FBDef,
   FireDAC.ConsoleUI.Wait,
   RL.SchemaCompatibility in '..\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\application\RL.StagedMigrations.pas',
@@ -25,6 +48,7 @@ uses
   RL.DispatchDrafts in '..\application\RL.DispatchDrafts.pas',
   RL.DispatchEditor in '..\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\application\RL.DispatchIssue.pas',
+  RL.DispatchIssueReview in '..\application\RL.DispatchIssueReview.pas',
   RL.DispatchWorkflow in '..\application\RL.DispatchWorkflow.pas',
   RL.FixedSlipModel in '..\application\RL.FixedSlipModel.pas',
   RL.FixedSlipLayout in '..\application\RL.FixedSlipLayout.pas',
@@ -45,7 +69,11 @@ uses
   RL.MastersViewData in '..\presentation\RL.MastersViewData.pas',
   RL.MastersForm in '..\presentation\RL.MastersForm.pas',
   RL.DispatchForm in '..\presentation\RL.DispatchForm.pas',
-  RL.DispatchListForm in '..\presentation\RL.DispatchListForm.pas';
+  RL.DispatchListForm in '..\presentation\RL.DispatchListForm.pas',
+  RL.PrintCenterForm in '..\presentation\RL.PrintCenterForm.pas';
+
+// Links the project manifest: Windows visual styles and per-monitor DPI.
+{$R *.res}
 
 function MastersFactory(Profile: TDatabaseProfile): TFunc<IMastersOperations>;
 begin
@@ -74,6 +102,101 @@ begin
     end;
 end;
 
+function DispatchIssueFactory(Profile: TDatabaseProfile): TFunc<TDispatchDraftService, TDispatchIssueReviewService>;
+begin
+  Result :=
+    function(Drafts: TDispatchDraftService): TDispatchIssueReviewService
+    begin
+      Result := TDispatchIssueReviewService.Create(Drafts,
+        CreateFireDACDispatchIssueStore(Profile, TWindowsCredentialProvider.Create),
+        CreateFireDACDispatchIssueReviewSource(Profile, TWindowsCredentialProvider.Create),
+        CreateWindowsSlipProofFactory);
+    end;
+end;
+
+procedure RunPrintCenter(const ProfileFile: string; const InitialDispatch: TGUID);
+var
+  Profile: TDatabaseProfile;
+  Catalog: IIssuedLabelCatalog;
+  Repository: IPrintRequestRepository;
+  Journal: IPrintRequestJournal;
+  Workflow: TDispatchWorkflowService;
+  Service: TPrintRequestService;
+  Auth: TPrintCenterAuthorization;
+  Policy: TPrintCenterProductionPolicy;
+  Binding: TPrintCenterApprovedBinding;
+  Controller: TPrintCenterController;
+  QueueReader: IPrintCenterQueueReader;
+  BindingReader: IPrintCenterBindingReader;
+  QueueController: TPrintCenterQueueController;
+  StatusReader: IPrintOperationalStatusReader;
+  StatusController: TPrintStatusController;
+  PrintCenterForm: TPrintCenterForm;
+  OwnedByForm: Boolean;
+begin
+  Profile := Default(TDatabaseProfile);
+  Catalog := nil;
+  Repository := nil;
+  Journal := nil;
+  Workflow := nil;
+  Service := nil;
+  Controller := nil;
+  QueueReader := nil;
+  BindingReader := nil;
+  QueueController := nil;
+  StatusReader := nil;
+  StatusController := nil;
+  OwnedByForm := False;
+  try
+    Profile := ReadDatabaseProfile(ProfileFile);
+    if (Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR') then
+      raise EDatabaseConnection.Create('A Print Center profile requires an operator or supervisor role.');
+    CreateFireDACPrintRequestRepositories(Profile, TWindowsCredentialProvider.Create,
+      Catalog, Repository);
+    Workflow := CreateFireDACDispatchWorkflowService(Profile, TWindowsCredentialProvider.Create);
+    Journal := TPrintRequestJournalFile.Create(ExtractFileDir(ExpandFileName(ProfileFile)),
+      Repository.Scope);
+    Service := TPrintRequestService.Create(Catalog, Repository, Journal,
+      TStoredPrintProofValidator.Create, Profile.RestoreEpoch);
+    Auth := PrintCenterAuthorizationForRole(Profile.RoleName);
+    Policy := DefaultPrintCenterProductionPolicy;
+    Binding := Default(TPrintCenterApprovedBinding);
+    BindingReader := CreateFireDACPrintCenterBindingReader(Profile, TWindowsCredentialProvider.Create);
+    Controller := TPrintCenterController.Create(Workflow, Catalog, Service, Auth, Policy, BindingReader);
+    Controller.SetApprovedBinding(Binding);
+    QueueReader := TPrintCenterProtectedQueueReader.Create(
+      CreateFireDACPrintCenterQueueRepository(Profile, TWindowsCredentialProvider.Create));
+    QueueController := TPrintCenterQueueController.Create(Service, QueueReader, Auth);
+    StatusReader := CreateFireDACPrintOperationalStatusReader(Profile,
+      TWindowsCredentialProvider.Create);
+    StatusController := TPrintStatusController.Create(StatusReader, Auth, Policy,
+      Profile.RestoreEpoch);
+    PrintCenterForm := TPrintCenterForm.Create(Application);
+    PrintCenterForm.Configure(Controller, QueueController, StatusController);
+    OwnedByForm := True;
+    if not IsEqualGUID(InitialDispatch, TGUID.Empty) then
+      PrintCenterForm.RequestDispatch(InitialDispatch);
+    PrintCenterForm.ShowModal;
+    PrintCenterForm.Free;
+  except
+    on E: EDatabaseConnection do
+      MessageDlg(E.Message, mtError, [mbOK], 0);
+    on E: EPrintRequest do
+      MessageDlg('Print Center could not be opened: ' + E.Message, mtError, [mbOK], 0);
+    on E: Exception do
+      MessageDlg('Print Center could not be opened. Check the approved profile and credentials.',
+        mtError, [mbOK], 0);
+  end;
+  if not OwnedByForm then
+  begin
+    StatusController.Free;
+    QueueController.Free;
+    Controller.Free;
+  end;
+  Service.Free;
+  Workflow.Free;
+end;
+
 procedure RunDispatch(const ProfileFile: string);
 var
   Profile: TDatabaseProfile;
@@ -98,6 +221,14 @@ begin
   Application.CreateForm(TDispatchForm, DispatchForm);
   DispatchForm.Configure(DispatchFactory(Profile), DispatchWorkflowFactory(Profile), Profile.RoleName = 'RL_SUPERVISOR',
     CreateWindowsSlipProofFactory, CreateFireDACIssuedSlipReader(Profile, TWindowsCredentialProvider.Create));
+  // The database also refuses to issue for any other role.
+  if Profile.RoleName = 'RL_SUPERVISOR' then
+    DispatchForm.SetIssueFactory(DispatchIssueFactory(Profile));
+  DispatchForm.SetPrintCenterHandler(
+    procedure(DispatchID: TGUID)
+    begin
+      RunPrintCenter(ProfileFile, DispatchID);
+    end);
   Application.Run;
 end;
 
@@ -144,7 +275,12 @@ begin
     Application.Run;
   finally
     // Keep FireDAC units initialized until the worker releases its session.
-    Worker.Free;
+    if Worker <> nil then
+    begin
+      Worker.WaitFor;
+      Worker.Free;
+      Worker := nil;
+    end;
   end;
 end;
 
@@ -156,6 +292,8 @@ begin
     RunMasters(ParamStr(2))
   else if (ParamCount = 2) and SameText(ParamStr(1), '--dispatch') then
     RunDispatch(ParamStr(2))
+  else if (ParamCount = 2) and SameText(ParamStr(1), '--print-center') then
+    RunPrintCenter(ParamStr(2), TGUID.Empty)
   else
     RunFoundation;
 end.

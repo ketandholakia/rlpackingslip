@@ -28,10 +28,13 @@ type
     FByteCount: NativeInt;
     FFonts: TDictionary<Integer,HFONT>;
     FIdentity: TSlipFontIdentity;
+    FFontSize: DWORD;
+    FFontHead: TBytes;
     FFamily: string;
     function FontForSize(CentiPt: Integer): HFONT;
     function CreateExactFont(CentiPt: Integer): HFONT;
     function InspectSelectedFont: TSlipFontIdentity;
+    function ReadFontHead: TBytes;
     function SelectFont(Font: HFONT): HGDIOBJ;
     function MeasurePixels(const Text: string; out Width, Height: Integer): Boolean;
     procedure DrawTextRun(const Primitive: TSlipPrimitive; const Font: TSlipFontIdentity; const Rect: TRect);
@@ -160,11 +163,22 @@ begin
   end;
 end;
 
+// The 'head' table holds the checksum of the whole font file.
+function TWindowsSlipProofDevice.ReadFontHead: TBytes;
+const
+  HeadTable = $64616568;
+  HeadBytes = 54;
+begin
+  SetLength(Result,HeadBytes);
+  if GetFontData(FDC,HeadTable,0,@Result[0],HeadBytes) <> HeadBytes then
+    raise ESlipFontError.Create('Could not read the font header.');
+end;
+
 function TWindowsSlipProofDevice.InspectSelectedFont: TSlipFontIdentity;
 var
   Face: array[0..LF_FACESIZE-1] of WideChar;
   Size: DWORD;
-  Bytes: TBytes;
+  Bytes, Head: TBytes;
 begin
   FillChar(Face,SizeOf(Face),0);
   if GetTextFaceW(FDC,Length(Face),@Face[0]) = 0 then raise ESlipFontError.Create('Could not identify the selected font.');
@@ -173,9 +187,19 @@ begin
   Size := GetFontData(FDC,0,0,nil,0);
   if (Size = GDI_ERROR) or (Size = 0) or (Size > MaxFontDataBytes) then
     raise ESlipFontError.Create('The selected font cannot be fingerprinted within the supported bounds.');
+  Head := ReadFontHead;
+  if FIdentity.SHA256 <> '' then
+  begin
+    // Hashing the whole font for every size tried made one label take seconds.
+    if (Size <> FFontSize) or not CompareMem(@Head[0],@FFontHead[0],Length(Head)) then
+      raise ESlipFontError.Create('Font fingerprint changed across layout sizes.');
+    Exit(FIdentity);
+  end;
   SetLength(Bytes,Integer(Size));
   if GetFontData(FDC,0,0,@Bytes[0],Size) <> Size then raise ESlipFontError.Create('Could not read the exact font fingerprint.');
   Result.SHA256 := SHA256Bytes(Bytes);
+  FFontSize := Size;
+  FFontHead := Head;
 end;
 
 function TWindowsSlipProofDevice.FontForSize(CentiPt: Integer): HFONT;
@@ -189,8 +213,6 @@ begin
     Previous := SelectFont(Result);
     try
       Identity := InspectSelectedFont;
-      if (FIdentity.SHA256 <> '') and (Identity.SHA256 <> FIdentity.SHA256) then
-        raise ESlipFontError.Create('Font fingerprint changed across layout sizes.');
       FIdentity := Identity;
     finally
       SelectObject(FDC,Previous);

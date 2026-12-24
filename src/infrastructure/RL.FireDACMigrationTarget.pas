@@ -15,7 +15,9 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Data.DB,
   FireDAC.Comp.Client,
+  FireDAC.Stan.Param,
   RL.FireDACConnector,
   RL.SchemaCompatibility,
   RL.PackagedMigrationSql, RL.StagedMigrations, RL.MigrationManifest, FireDAC.Stan.Option;
@@ -366,7 +368,7 @@ begin
   if not FCanCommit then
     raise EMigrationError.Create('Schema verification is required before commit.');
   FCanCommit := False;
-  FConnection.Commit;
+  CommitAndVerify(FConnection);
   FStarted := False;
   FCreatedObjects.Clear;
 end;

@@ -32,3 +32,7 @@ Migration 010 adds UPDATE(ACTIVE) on PACKING_PROFILE to RL_SAVE_PRODUCT, CUSTOME
 ## P05B-R1 additions
 
 011 grants RL_READ_ISSUED_CATALOG_V1, RL_READ_PRINT_BINDING_V1 and RL_PRINT_LOOKUP_V1 only to RL_OPERATOR/RL_SUPERVISOR. No PUBLIC/admin/agent or direct business-table privileges are added. Active actor validation and requester identity remain mandatory. Authenticated native allowed/denied checks passed; see P05B-R1-authorization-matrix.md. 010 grants and all prior revocations are preserved.
+
+## P05B-R2 additions
+
+012 preserves all role/user/PUBLIC grants and existing `RL_PRINT_VALIDATE` module privileges (verified before/after upgrade by native `rdb$user_privileges` comparison). It adds exactly one module-only lock privilege: `GRANT UPDATE (REVISION) ON DISPATCH TO PROCEDURE RL_RESOLVE_DISPATCH_TRANSITION;` - required for the existing 007 `SELECT ... WITH LOCK` in the protected supervisor cancel/close path, matching migration 010's module-only pattern. No application user/role/PUBLIC privilege, durable table DML or new callable role grant is added. Native fresh/upgrade plus authenticated supervisor cancel/close races passed; Delphi runtime pending. See P05B-R2-native-regression-results.md.

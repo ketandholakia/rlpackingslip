@@ -1,3 +1,13 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+P05B-R2 source hardening complete; implementation checkpoint remains uncommitted for operator review. Observed starting HEAD advanced from planned `659b45d` to `a13c274` (R1 implementation `ddd48bf` plus license commit); R1 source/evidence preserved. Current package extends 001-011 byte-for-byte with forward **012** (supersession fence in `RL_PRINT_VALIDATE` + one module-only lifecycle lock grant). New evidence: [findings](P05B-R2-findings-register.md), [supersession review](P05B-R2-supersession-review.md), [journal durability](P05B-R2-journal-durability.md), [recovery contract](P05B-R2-recovery-contract.md), [native results](P05B-R2-native-regression-results.md), [static verification](P05B-R2-static-verification.md), [exit review](P05B-R2-exit-review.md).
+
+Delphi hardening adds canonical epoch/fingerprint alignment, `poDispatchSuperseded`, missing-proof classification, numeric conservative DB error mapping, typed recovery/supervised audited workflow, hardened journal, and judgeable regression source: **29 new methods** in `RL.PrintRequestHardeningTests.pas`. Totals: 279 authored (250 prior preserved +29; 222 unit +57 integration), zero Delphi executed. Native final run: existing 134 (54 reader/migration +71 contract +9 races) + new 34 (28 checks +6 overlaps) = 168 PASS, 0 FAIL/SKIPPED; isolated cleanup verified. JSON Schema validation complete via project-local `.venv` (`jsonschema==4.26.0`, requirements pinned): 5 schemas, 5 fixtures, 15 negative controls, packing/backlog/prompt/spec coverage PASS. All listed static validators/source checks/unittest/diff checks pass. All Delphi/FireDAC/Windows file durability/LAN/physical printer qualification remains deferred; P05-C not ready/authorized.
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 The protected reader gap is resolved, and the authorized source implementation is complete. Planning checkpoint: 659b45d5270129584aa51c218cc94fccb0010c6d. Current branch: codex/phase-05b-print-request-services. Implementation remains uncommitted pending review.

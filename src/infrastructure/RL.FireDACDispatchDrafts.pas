@@ -6,6 +6,7 @@ uses
   RL.DatabaseConnections,
   RL.DispatchDrafts,
   RL.DispatchIssue,
+  RL.DispatchIssueReview,
   RL.DispatchWorkflow;
 
 function CreateFireDACDispatchDraftStore(const Profile: TDatabaseProfile;
@@ -14,6 +15,8 @@ function CreateFireDACDispatchDraftService(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): TDispatchDraftService;
 function CreateFireDACDispatchIssueStore(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): IDispatchIssueStore;
+function CreateFireDACDispatchIssueReviewSource(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider): IDispatchIssueReviewSource;
 function CreateFireDACDispatchWorkflowService(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): TDispatchWorkflowService; overload;
 function CreateFireDACDispatchWorkflowService(const Profile: TDatabaseProfile;
@@ -71,7 +74,7 @@ type
       out Draft: TDispatchDraft): Boolean;
   end;
 
-  TFireDACDispatchIssueStore = class(TInterfacedObject, IDispatchIssueStore)
+  TFireDACDispatchIssueStore = class(TInterfacedObject, IDispatchIssueStore, IDispatchIssueReviewSource)
   private
     FConnections: IDatabaseConnectionFactory;
   public
@@ -79,6 +82,8 @@ type
     function TryResolveIssue(const Request: TDispatchIssueRequest; out Receipt: TDispatchIssueReceipt): Boolean;
     function CommitIssue(const Request: TDispatchIssueRequest;
       const Validator: IDispatchIssueLayoutValidator): TDispatchIssueReceipt;
+    function ListContexts: TArray<TDispatchIssueContext>;
+    function ReadCandidates(const Request: TDispatchIssueRequest): TArray<TDispatchIssueCandidate>;
   end;
 
   TFireDACIssuedSlipReader = class(TInterfacedObject, IIssuedSlipReader)
@@ -121,6 +126,12 @@ end;
 
 function CreateFireDACDispatchIssueStore(const Profile: TDatabaseProfile;
   const Credentials: IDatabaseCredentialProvider): IDispatchIssueStore;
+begin
+  Result := TFireDACDispatchIssueStore.Create(DispatchConnections(Profile, Credentials));
+end;
+
+function CreateFireDACDispatchIssueReviewSource(const Profile: TDatabaseProfile;
+  const Credentials: IDatabaseCredentialProvider): IDispatchIssueReviewSource;
 begin
   Result := TFireDACDispatchIssueStore.Create(DispatchConnections(Profile, Credentials));
 end;
@@ -217,7 +228,7 @@ begin
     end;
     if WriteOperation then
       try
-        FConnection.Commit;
+        CommitAndVerify(FConnection);
       except
         raise EDispatchDraftCommitUnknown.Create('The dispatch operation outcome is unknown. Reconcile its original identity.');
       end
@@ -296,7 +307,8 @@ begin
     on Error: EFDDBEngineException do
       RaiseDispatchDatabaseError(Error);
     else
-      raise EDispatchDraftError.Create('Could not open or use the verified dispatch session.');
+      raise EDispatchDraftError.Create('Could not open or use the verified dispatch session. ' +
+        'Check the database connection and try again.');
   end;
 end;
 
@@ -702,6 +714,95 @@ begin
   end;
 end;
 
+procedure BindCandidates(Query: TFDQuery; const Request: TDispatchIssueRequest);
+begin
+  Query.SQL.Text := 'select * from RL_ISSUE_CANDIDATES(:P_DRAFT_UUID,:P_REVISION,:P_CONTEXT_ID)';
+  Query.ParamByName('P_DRAFT_UUID').AsString := DatabaseUUID(Request.DraftID);
+  Query.ParamByName('P_REVISION').AsInteger := Request.DraftRevision;
+  Query.ParamByName('P_CONTEXT_ID').AsLargeInt := Request.ApprovedContextID;
+end;
+
+function TFireDACDispatchIssueStore.ListContexts: TArray<TDispatchIssueContext>;
+var
+  Found: TArray<TDispatchIssueContext>;
+begin
+  RunVerifiedDispatchTransaction(FConnections,
+    procedure(Connection: TFDConnection)
+    var
+      Query: TFDQuery;
+      Context: TDispatchIssueContext;
+    begin
+      Query := TFDQuery.Create(nil);
+      try
+        Query.Connection := Connection;
+        Query.SQL.Text := 'select * from RL_LIST_ISSUE_CONTEXTS_V1';
+        Query.Open;
+        while not Query.Eof do
+        begin
+          Context.ContextID := Query.FieldByName('CONTEXT_ID').AsLargeInt;
+          Context.TemplateVersionID := Query.FieldByName('TEMPLATE_VERSION_ID').AsLargeInt;
+          Context.TemplateName := Query.FieldByName('TEMPLATE_NAME').AsString;
+          Context.TemplateVersion := Query.FieldByName('TEMPLATE_VERSION').AsInteger;
+          Context.ProfileID := Query.FieldByName('PROFILE_ID').AsLargeInt;
+          Context.ProfileRevision := Query.FieldByName('PROFILE_REVISION').AsInteger;
+          Context.ProfileName := Query.FieldByName('PROFILE_NAME').AsString;
+          Context.CompanyName := Query.FieldByName('COMPANY_NAME').AsString;
+          Context.LocationText := Query.FieldByName('LOCATION_TEXT').AsString;
+          Found := Found + [Context];
+          Query.Next;
+        end;
+      finally
+        Query.Free;
+      end;
+    end, False);
+  Result := Found;
+end;
+
+function TFireDACDispatchIssueStore.ReadCandidates(
+  const Request: TDispatchIssueRequest): TArray<TDispatchIssueCandidate>;
+var
+  Prepared: TDispatchIssueRequest;
+  Found: TArray<TDispatchIssueCandidate>;
+begin
+  Prepared := Request;
+  // The row locks taken by the procedure end with this rolled-back transaction.
+  RunVerifiedDispatchTransaction(FConnections,
+    procedure(Connection: TFDConnection)
+    var
+      Query: TFDQuery;
+      Candidate: TDispatchIssueCandidate;
+      Count: Integer;
+    begin
+      Query := TFDQuery.Create(nil);
+      try
+        Query.Connection := Connection;
+        Query.FetchOptions.Mode := fmOnDemand;
+        BindCandidates(Query, Prepared);
+        Query.Open;
+        Count := 0;
+        while not Query.Eof do
+        begin
+          Candidate := ReadCandidate(Query);
+          if Count > 0 then
+          begin
+            // All rows share one context, so keep a single copy of its assets.
+            Candidate.LogoBytes := Found[0].LogoBytes;
+            Candidate.TemplateConfigJSON := Found[0].TemplateConfigJSON;
+            Candidate.ProfileConfigJSON := Found[0].ProfileConfigJSON;
+          end;
+          if Count = Length(Found) then SetLength(Found, Count * 2 + 16);
+          Found[Count] := Candidate;
+          Inc(Count);
+          Query.Next;
+        end;
+        SetLength(Found, Count);
+      finally
+        Query.Free;
+      end;
+    end, False);
+  Result := Found;
+end;
+
 function TFireDACDispatchIssueStore.CommitIssue(const Request: TDispatchIssueRequest;
   const Validator: IDispatchIssueLayoutValidator): TDispatchIssueReceipt;
 var
@@ -732,10 +833,7 @@ begin
         Stage := TFDQuery.Create(nil);
         Query.Connection := Connection;
         Query.FetchOptions.Mode := fmOnDemand;
-        Query.SQL.Text := 'select * from RL_ISSUE_CANDIDATES(:UUID,:REV,:CONTEXT_ID)';
-        Query.ParamByName('UUID').AsString := DatabaseUUID(Prepared.DraftID);
-        Query.ParamByName('REV').AsInteger := Prepared.DraftRevision;
-        Query.ParamByName('CONTEXT_ID').AsLargeInt := Prepared.ApprovedContextID;
+        BindCandidates(Query, Prepared);
         Stage.Connection := Connection;
         Stage.SQL.Text := 'insert into RL_STAGE_ISSUE_PROOF (BOX_ID,FIELDS_HASH,PROOF_BYTES) values (:ID,:HASH,:PROOF)';
         Query.Open;
@@ -808,8 +906,8 @@ begin
       Query := TFDQuery.Create(nil);
       try
         Query.Connection := Connection;
-        Query.SQL.Text := 'select * from RL_LIST_ISSUED_SLIP_ITEMS(:UUID)';
-        Query.ParamByName('UUID').AsString := UUID;
+        Query.SQL.Text := 'select * from RL_LIST_ISSUED_SLIP_ITEMS(:P_UUID)';
+        Query.ParamByName('P_UUID').AsString := UUID;
         Query.Open;
         while not Query.Eof do
         begin
@@ -846,13 +944,13 @@ begin
       Query := TFDQuery.Create(nil);
       try
         Query.Connection := Connection;
-        Query.SQL.Text := 'select * from RL_READ_ISSUED_SLIP(:UUID,:ITEM,:BOX)';
-        Query.ParamByName('UUID').AsString := UUID;
-        Query.ParamByName('ITEM').AsLargeInt := ItemID;
-        Query.ParamByName('BOX').AsInteger := BoxNumber;
+        Query.SQL.Text := 'select * from RL_READ_ISSUED_SLIP(:P_UUID,:P_ITEM_ID,:P_BOX_NO)';
+        Query.ParamByName('P_UUID').AsString := UUID;
+        Query.ParamByName('P_ITEM_ID').AsLargeInt := ItemID;
+        Query.ParamByName('P_BOX_NO').AsInteger := BoxNumber;
         Query.Open;
         if Query.Eof then
-          raise EDispatchDraftError.Create('This box has no usable immutable issued proof.');
+          raise EIssuedSlipMissingProof.Create('This box has no usable immutable issued proof.');
         Snapshot.LabelID := Query.FieldByName('LABEL_ID').AsLargeInt;
         Snapshot.TemplateVersionID := Query.FieldByName('TEMPLATE_VERSION_ID').AsLargeInt;
         Snapshot.ProfileID := Query.FieldByName('PROFILE_ID').AsLargeInt;
@@ -898,13 +996,14 @@ begin
       try
         Query.Connection := Connection;
         Query.FetchOptions.Mode := fmOnDemand;
-        Query.SQL.Text := 'select * from RL_SEARCH_DISPATCHES(:P_FROM_DATE,:P_TO_DATE,:P_CUSTOMER,:P_PO,' +
-          ':P_PRODUCT,:P_STATE,:P_BEFORE_ID,:P_UUID)';
+        Query.SQL.Text := 'select * from RL_SEARCH_DISPATCHES_V2(:P_FROM_DATE,:P_TO_DATE,:P_CUSTOMER,:P_PO,' +
+          ':P_PRODUCT,:P_STATE,:P_BEFORE_ID,:P_UUID,:P_DISPATCH_NO)';
         BindDate(Query.ParamByName('P_FROM_DATE'), Prepared.HasFromDate, Prepared.FromDate);
         BindDate(Query.ParamByName('P_TO_DATE'), Prepared.HasToDate, Prepared.ToDate);
         Query.ParamByName('P_CUSTOMER').AsWideString := Prepared.Customer;
         Query.ParamByName('P_PO').AsWideString := Prepared.PONumber;
         Query.ParamByName('P_PRODUCT').AsWideString := Prepared.Product;
+        Query.ParamByName('P_DISPATCH_NO').AsWideString := Prepared.DispatchNumber;
         Query.ParamByName('P_STATE').AsString := DispatchStateCode(Prepared.State);
         Query.ParamByName('P_BEFORE_ID').AsLargeInt := Prepared.BeforeID;
         if IsEqualGUID(Prepared.ExactUUID, TGUID.Empty) then Query.ParamByName('P_UUID').AsString := ''

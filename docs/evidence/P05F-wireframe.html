@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radhe Labels Print Center wireframe (design reference only)</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 16px; color: #1f2937; background: #f3f4f6; }
+  .window { max-width: 1320px; margin: auto; background: #fff; border: 1px solid #9ca3af; }
+  .toolbar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #d1d5db; background: #eef2f7; }
+  .toolbar h1 { font-size: 18px; margin: 0 12px 0 0; }
+  .button { border: 1px solid #6b7280; background: #fff; padding: 4px 10px; border-radius: 3px; font-size: 12px; }
+  .status { font-size: 12px; color: #374151; }
+  .dispatch { padding: 8px 12px; border-bottom: 1px solid #d1d5db; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; }
+  label { display: flex; flex-direction: column; font-size: 11px; gap: 2px; }
+  input, select { padding: 3px 5px; border: 1px solid #9ca3af; min-width: 90px; font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; }
+  th { background: #f9fafb; }
+  .main { display: grid; grid-template-columns: 54% 1fr; min-height: 380px; }
+  .left { border-right: 4px solid #e5e7eb; display: grid; grid-template-rows: 1fr 6px 1fr; }
+  .splitter { background: #d1d5db; }
+  .panel-title { font-size: 12px; font-weight: 600; padding: 4px 6px; background: #f9fafb; border-bottom: 1px solid #d1d5db; }
+  .grid { height: 170px; overflow: hidden; }
+  .preview { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .preview-canvas { height: 280px; background: #e5e7eb; border: 1px dashed #9ca3af; display: flex; align-items: center; justify-content: center; color: #4b5563; font-size: 12px; }
+  .summary { padding: 8px 12px; border-top: 1px solid #d1d5db; background: #f9fafb; display: grid; grid-template-columns: 1fr 330px; gap: 8px; }
+  .warn { color: #7c2d12; font-size: 12px; min-height: 32px; }
+  .queue { padding: 10px 12px; border-top: 4px solid #e5e7eb; }
+  .gap { background: #fef3c7; border: 1px solid #f59e0b; padding: 6px 8px; font-size: 12px; margin: 6px 0; }
+  .small { font-size: 11px; color: #4b5563; }
+  .muted { color: #6b7280; }
+  .disabled { opacity: .55; }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="toolbar">
+    <h1>Print Center</h1>
+    <span class="button">Refresh status</span>
+    <span class="status">Agent: unavailable (no fabricated online status)</span>
+    <span class="status">Printer qualification/binding unavailable (protected reader gap)</span>
+    <span class="status">Queue: Disabled — BackendUnavailable / QualificationRequired</span>
+  </div>
+
+  <div class="dispatch">
+    <div class="filters">
+      <label>Dispatch no.<input placeholder="bounded page filter"></label>
+      <label>Customer<input></label>
+      <label>PO number<input></label>
+      <label>Product<input></label>
+      <label>From yyyy-mm-dd<input></label>
+      <label>To yyyy-mm-dd<input></label>
+      <label>Lifecycle<select><option>Eligible issued (default)</option><option>Draft</option><option>Issued</option><option>Closed</option><option>Cancelled</option></select></label>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+      <label style="flex-direction:row;align-items:center;"><input type="checkbox"> Authorized historical inspection (separate from print eligibility)</label>
+      <span class="button">Search dispatches</span>
+      <span class="button">Historical page</span>
+      <span class="button">Load selected</span>
+    </div>
+    <table>
+      <tr><th>Dispatch</th><th>Customer</th><th>PO number</th><th>Date</th><th>State</th><th>Revision</th></tr>
+      <tr><td>D1</td><td>Frozen customer</td><td>000001</td><td>2026-11-05</td><td>ISSUED</td><td>1</td></tr>
+    </table>
+    <div class="small" style="margin-top:6px;">Dispatch D1 | ISSUED | rev 1 | Frozen customer | PO 000001 | delivery address | queue TSC-TTP-384MT</div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div>
+        <div class="panel-title">Product selection (Space toggles; partial indicator [-])</div>
+        <table class="grid">
+          <tr><th>Select</th><th>Product ID / code</th><th>Product name</th><th>Total quantity</th><th>Boxes</th><th>Selected</th></tr>
+          <tr><td>[-] partial</td><td>Product ID 100</td><td>Frozen label 100</td><td>12000</td><td>2</td><td>1</td></tr>
+          <tr><td>[x]</td><td>Product ID 200</td><td>Frozen label 200</td><td>6000</td><td>1</td><td>1</td></tr>
+        </table>
+      </div>
+      <div class="splitter"></div>
+      <div>
+        <div class="panel-title">Individual boxes (box numbers are item-scoped)</div>
+        <table class="grid">
+          <tr><th>Select</th><th>Box / total</th><th>Quantity</th><th>Packing details</th><th>Print status</th><th>Label / product</th></tr>
+          <tr><td>[x]</td><td>1 / 2</td><td>6000</td><td>4 ROLL X 1500</td><td>Eligible</td><td>Frozen label 100 (item 20)</td></tr>
+          <tr><td>[ ]</td><td>2 / 2</td><td>6000</td><td>4 ROLL X 1500</td><td>Eligible</td><td>Frozen label 100 (item 20)</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="preview">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span class="button">First</span><span class="button">Prev</span><span class="button">Next</span><span class="button">Last</span>
+        <label style="flex-direction:row;align-items:center;">Box <input style="width:48px" value="1"> <span class="button">Go</span></label>
+        <span class="button">Fit</span><span class="button">Zoom out</span><span class="button">Zoom in</span>
+      </div>
+      <div class="small">Label 800 | box 1 of 2 | nav 1 | Stock 150000 x 100000 um | profile 1 rev 1 | qualified=True | kind=PrintableIssued | printable=True</div>
+      <div class="preview-canvas">Immutable issued packing-slip bitmap preview (zoom changes display only)</div>
+      <div class="small muted">Preview errors are explicit: MISSING_BITMAP / INVALID_CHECKSUM / CORRUPTED_PROOF / UNSUPPORTED_PROFILE / MISSING_STOCK_DIMENSIONS / UNQUALIFIED_PRINTER / SUPERSEDED_DISPATCH.</div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div>
+      <div style="font-size:12px;">Selected products: 2 | selected boxes: 2 | copies/label: 1 | total physical labels: 2 | queue TSC-TTP-384MT | profile 1 rev 1 | stock 150000 x 100000 um</div>
+      <div class="warn">PRODUCTION_PRINTING_DISABLED: Production print submission is disabled until deployment qualification is approved.</div>
+    </div>
+    <div>
+      <label>Copies / label <input style="width:56px" value="1"></label>
+      <div style="display:flex;gap:6px;margin-top:4px;">
+        <span class="button">Set copies</span>
+        <span class="button disabled">Confirm copies</span>
+        <span class="button disabled">Print Selected...</span>
+      </div>
+      <div class="small muted">Confirmation dialog shows dispatch, customer, PO, products, box range/count, copies, total physical labels, printer, stock, original history, reprint warnings; Confirm is disabled by production gate and is not default Enter.</div>
+    </div>
+  </div>
+
+  <div class="queue">
+    <h2 style="font-size:15px;margin:0 0 6px 0;">Queue &amp; Recovery tab</h2>
+    <div class="filters">
+      <label>Known job ID<input></label><label>Dispatch no.<input></label><label>Customer<input></label>
+      <label>Status<select><option>Any</option><option>Recovery required</option></select></label>
+      <label style="flex-direction:row;align-items:center;"><input type="checkbox"> Include historical (bounded)</label>
+      <span class="button">Refresh queue</span><span class="button">Lookup known job</span>
+    </div>
+    <div class="gap"><strong>Protected queue contract gap:</strong> RL_PRINT_STATUS requires a known job ID and returns attempt rows only; no operator/supervisor job-index procedure exposes dispatch number, customer, requesting operator, request timestamp or job aggregate counts. No table access or fabricated rows are used.</div>
+    <table>
+      <tr><th>Job</th><th>Dispatch</th><th>Customer</th><th>Operator</th><th>Requested UTC</th><th>Labels</th><th>Copies</th><th>Submitted</th><th>Pending</th><th>Unknown</th><th>Status</th><th>Recovery</th></tr>
+      <tr><td colspan="12" class="muted">No fabricated queue rows. Known-job lookup uses protected RL_PRINT_STATUS attempt detail.</td></tr>
+    </table>
+    <table style="margin-top:6px;">
+      <tr><th>Attempt</th><th>Job</th><th>Label</th><th>Copy</th><th>Outcome</th><th>Disposition</th><th>Status</th><th>Reason / evidence availability</th></tr>
+      <tr><td colspan="8" class="muted">Select a known job. Attempt error/reason text is not exposed by RL_PRINT_STATUS and is shown as unavailable.</td></tr>
+    </table>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:end;">
+      <label>Replacement category<select><option>DAMAGED_LABEL</option><option>MISSING_LABEL</option></select></label>
+      <label>Reason<input></label><label>Evidence<input></label><label>Prior attempt ID<input></label>
+      <label>Reconcile decision<select><option>NO_REPRINT</option><option>REPLACE</option></select></label>
+      <label>Journal action<select><option>Resolve verified receipt</option><option>Resolve verified absent</option></select></label>
+      <span class="button">Cancel remaining (supervisor)</span>
+      <span class="button">Reconcile UNKNOWN</span>
+      <span class="button">Confirm physical</span><span class="button">Void waste</span>
+      <span class="button">Resolve journal</span><span class="button">Prepare replacement</span>
+      <span class="button">Submit prepared</span>
+    </div>
+    <p class="small muted">This wireframe is a design reference only. It does not claim visual or runtime acceptance. Production policy, binding and backend remain disabled/unavailable until separate qualification.</p>
+  </div>
+</div>
+</body>
+</html>

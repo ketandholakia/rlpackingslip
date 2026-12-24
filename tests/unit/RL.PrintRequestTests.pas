@@ -18,10 +18,12 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
   function AcquireOperation:IInterface;
   function TryLoad(out Value:TPendingPrintRequest):Boolean;
   procedure Remember(const Value:TPendingPrintRequest);
   procedure Clear(const UUID:TGUID);
+  procedure ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
   procedure SeedReceipt;
  end;
  [TestFixture] TPrintRequestTests=class
@@ -83,6 +85,7 @@ type
   [Test] procedure QueueHeld;
   [Test] procedure SupervisorReconciliation;
   [Test] procedure RoleSubstitution;
+  [Test] procedure UnavailableDatabaseIsNamedInMessage;
  end;
 implementation
 uses RL.PrintSelection, RL.PrintRequestFingerprint, RL.PrintProofValidation,
@@ -126,6 +129,9 @@ procedure TPrintRequestMock.Cancel(JobID:Int64; const Reason:string);
 begin PrintRequire(Supervisor,poPermissionDenied); Inc(Decisions); end;
 procedure TPrintRequestMock.Reconcile(AttemptID:Int64; const Decision,Reason:string);
 begin PrintRequire(Supervisor,poPermissionDenied); Inc(Decisions); end;
+procedure TPrintRequestMock.RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
+begin
+end;
 function TPrintRequestMock.AcquireOperation:IInterface;
 begin Result:=TInterfacedObject.Create; end;
 function TPrintRequestMock.TryLoad(out Value:TPendingPrintRequest):Boolean;
@@ -134,6 +140,8 @@ procedure TPrintRequestMock.Remember(const Value:TPendingPrintRequest);
 begin Pending:=Value; Pending.Command:=ClonePrintCommand(Value.Command); HasPending:=True; end;
 procedure TPrintRequestMock.Clear(const UUID:TGUID);
 begin Assert.IsTrue(IsEqualGUID(UUID,Pending.Command.UUID)); HasPending:=False; end;
+procedure TPrintRequestMock.ClearWithEvidence(const UUID:TGUID; const Fingerprint,Action,Evidence:string);
+begin Assert.IsTrue(Fingerprint=Pending.Command.Fingerprint); Clear(UUID); end;
 procedure TPrintRequestTests.ExpandCatalog(Count:Integer);
 var I:Integer; Base:TIssuedLabelRow;
 begin
@@ -173,15 +181,15 @@ begin
 end;
 procedure TPrintRequestTests.CompleteDispatch;
 begin
- Expect(poSuccess); Assert.AreEqual(3,Length(B.Pending.Command.Rows));
+ Expect(poSuccess); Assert.AreEqual(3,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SelectedItems;
 begin
- Spec.Mode:=psItems; Spec.IDs:=[Int64(20)]; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psItems; Spec.IDs:=[Int64(20)]; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SingleProduct;
 begin
- Spec.Mode:=psProducts; Spec.IDs:=[Int64(30)]; Expect(poSuccess); Assert.AreEqual(3,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psProducts; Spec.IDs:=[Int64(30)]; Expect(poSuccess); Assert.AreEqual(3,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.SingleBox;
 begin
@@ -189,11 +197,11 @@ begin
 end;
 procedure TPrintRequestTests.MultipleBoxes;
 begin
- Spec.Mode:=psBoxes; SetLength(Spec.Boxes,2); Spec.Boxes[0].ItemID:=20; Spec.Boxes[0].BoxID:=40; Spec.Boxes[1].ItemID:=21; Spec.Boxes[1].BoxID:=42; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psBoxes; SetLength(Spec.Boxes,2); Spec.Boxes[0].ItemID:=20; Spec.Boxes[0].BoxID:=40; Spec.Boxes[1].ItemID:=21; Spec.Boxes[1].BoxID:=42; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.ValidRange;
 begin
- Spec.Mode:=psRange; Spec.RangeItem:=20; Spec.FirstBox:=1; Spec.LastBox:=2; Expect(poSuccess); Assert.AreEqual(2,Length(B.Pending.Command.Rows));
+ Spec.Mode:=psRange; Spec.RangeItem:=20; Spec.FirstBox:=1; Spec.LastBox:=2; Expect(poSuccess); Assert.AreEqual(2,Integer(Length(B.Pending.Command.Rows)));
 end;
 procedure TPrintRequestTests.ReversedRange;
 begin
@@ -257,7 +265,7 @@ begin
 end;
 procedure TPrintRequestTests.ExpandedAtLimit;
 begin
- ExpandCatalog(100); Spec.Copies:=100; Spec.Confirmed:=True; Assert.AreEqual(100,Length(ResolvePrintSelection(B.Catalog,Spec)));
+ ExpandCatalog(100); Spec.Copies:=100; Spec.Confirmed:=True; Assert.AreEqual(100,Integer(Length(ResolvePrintSelection(B.Catalog,Spec))));
 end;
 procedure TPrintRequestTests.ExpandedOverLimit;
 begin
@@ -340,7 +348,10 @@ begin
 end;
 procedure TPrintRequestTests.LookupUnavailable;
 begin
- Expect(poSuccess); B.Pending.Submitting:=True; B.FailLookup:=True; Last:=Service.RecoverPending; Assert.AreEqual(Ord(poRecoveryRequired),Ord(Last.Outcome)); Assert.AreEqual(0,B.Enqueues);
+ Expect(poSuccess); B.Pending.Submitting:=True; B.FailLookup:=True; Last:=Service.RecoverPending;
+ Assert.AreEqual(Ord(poDatabaseUnavailable),Ord(Last.Outcome));
+ Assert.AreEqual(Ord(proDatabaseUnavailable),Ord(Last.Recovery));
+ Assert.AreEqual(0,B.Enqueues);
 end;
 procedure TPrintRequestTests.LookupAbsentOrInvisible;
 begin
@@ -365,6 +376,14 @@ end;
 procedure TPrintRequestTests.SupervisorReconciliation;
 begin
  B.Supervisor:=True; Assert.AreEqual(Ord(poSuccess),Ord(Service.Reconcile(90,'REPLACE','Observed damage'))); Assert.AreEqual(1,B.Decisions); Assert.AreEqual(0,B.Enqueues);
+end;
+procedure TPrintRequestTests.UnavailableDatabaseIsNamedInMessage;
+var E:EPrintRequest;
+begin
+ E:=EPrintRequest.Create(poDatabaseUnavailable);
+ try Assert.Contains(E.Message,'database is unavailable'); finally E.Free; end;
+ E:=EPrintRequest.Create(poQueueHeld);
+ try Assert.AreEqual('The print request could not be completed.',E.Message); finally E.Free; end;
 end;
 procedure TPrintRequestTests.RoleSubstitution;
 begin

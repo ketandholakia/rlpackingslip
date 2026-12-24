@@ -40,6 +40,21 @@ const
   IssuedCatalogMigrationFile = 'database/011_protected_issued_label_catalog.sql';
   IssuedCatalogMigrationSHA256 = 'f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f';
 
+  PrintSupersessionMigrationFile = 'database/012_print_request_supersession_guard.sql';
+  PrintSupersessionMigrationSHA256 = 'be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a';
+
+  ProtectedAgentQueueContractFile = 'database/013_protected_agent_queue_contract.sql';
+  ProtectedAgentQueueContractSHA256 = '4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039';
+
+  PrintCenterReadersMigrationFile = 'database/014_protected_print_center_readers.sql';
+  PrintCenterReadersMigrationSHA256 = 'b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433';
+
+  OperationalStatusMigrationFile = 'database/015_protected_print_operational_status.sql';
+  OperationalStatusMigrationSHA256 = '96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694';
+
+  ProtectedIssueMigrationFile = 'database/016_protected_dispatch_issue.sql';
+  ProtectedIssueMigrationSHA256 = '36333e87ecd04e34e17405bf688b3e7e0876787cd97d077b5b83e0780a27ea50';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -68,7 +83,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 11);
+  SetLength(Result, 16);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -83,6 +98,16 @@ begin
   Result[9].Checksum := ModuleLocksMigrationSHA256;
   Result[10].Version := 11;
   Result[10].Checksum := IssuedCatalogMigrationSHA256;
+  Result[11].Version := 12;
+  Result[11].Checksum := PrintSupersessionMigrationSHA256;
+  Result[12].Version := 13;
+  Result[12].Checksum := ProtectedAgentQueueContractSHA256;
+  Result[13].Version := 14;
+  Result[13].Checksum := PrintCenterReadersMigrationSHA256;
+  Result[14].Version := 15;
+  Result[14].Checksum := OperationalStatusMigrationSHA256;
+  Result[15].Version := 16;
+  Result[15].Checksum := ProtectedIssueMigrationSHA256;
 end;
 
 end.

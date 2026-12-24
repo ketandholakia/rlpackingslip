@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+Service result now includes `Recovery:TPrintRecoveryOutcome`, `RecoveryRequiresSupervisor` and `RecoveryEvidence`; `poDispatchSuperseded` distinguishes an ISSUED dispatch whose catalog eligibility is zero. `RecoverPending` returns typed outcomes without automatic retry/new UUID; no pending record returns `poSuccess/proNone`. `SupervisorResolveUnresolved(UUID,Fingerprint,Evidence,Action)` provides the only clearing workflow: verified supervisor, exact identity match, same DB identity, bounded non-blank evidence, fresh protected lookup, explicit verified-receipt or verified-absent action, and journal audit log before delete. `SubmitPending` rechecks supersession (including DB 012), preserves durable SUBMITTING intent, checks positive job ID/fingerprint, and treats missing/inaccessible receipt as inconclusive. Fingerprint epoch is canonical uppercase raw-aligned with server; invalid epoch is typed validation failure. Adapter error classification is numeric/conservative (no localized message matching). Details: [recovery contract](P05B-R2-recovery-contract.md), [journal durability](P05B-R2-journal-durability.md).
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 Implemented source contract: TPrintRequestService.Prepare validates and records a logical request; SubmitPending performs fresh protected preflight, preserves identity and enqueues; RecoverPending only reconciles; RequestStatus returns a bounded job/copy page; Cancel and Reconcile require supervisor; replacements use Prepare with one matching positive prior per selected label, one copy, confirmation and reason. DefaultPrintSelection returns entire dispatch with one copy. There is no role override or physical submission/claim method.

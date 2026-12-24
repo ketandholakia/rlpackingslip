@@ -35,6 +35,7 @@ type
   function Status(JobID,AfterAttempt:Int64):TArray<TPrintCopyStatus>;
   procedure Cancel(JobID:Int64; const Reason:string);
   procedure Reconcile(AttemptID:Int64; const Decision,Reason:string);
+  procedure RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
  end;
 function UUIDText(const UUID:TGUID):string;
 begin Result:=UpperCase(Copy(GUIDToString(UUID),2,36)); end;
@@ -50,6 +51,9 @@ end;
 procedure TRequestSession.Run(const Work:TProc<TFDConnection>; WriteOperation:Boolean);
 begin
  PrintRequire(not FConnection.InTransaction,poTransactionConflict);
+ // Firebird 5 invoker actor helpers use SELECT WITH LOCK, which Firebird
+ // rejects in a read-only transaction. Read paths remain rollback-only.
+ FConnection.TxOptions.ReadOnly := False;
  FConnection.TxOptions.AutoCommit:=False; FConnection.TxOptions.AutoStart:=False;
  FConnection.TxOptions.AutoStop:=False; FConnection.TxOptions.EnableNested:=False;
  FConnection.TxOptions.Isolation:=xiReadCommitted; FConnection.StartTransaction;
@@ -60,7 +64,7 @@ begin
   raise;
  end;
  if WriteOperation then begin
-  try FConnection.Commit; except raise EPrintRequest.Create(poCommitOutcomeUnknown); end;
+  try CommitAndVerify(FConnection); except raise EPrintRequest.Create(poCommitOutcomeUnknown); end;
  end else FConnection.Rollback;
 end;
 function TRequestConnector.Open(const Profile:TDatabaseProfile; const Credential:TDatabaseCredential):IDatabaseConnection;
@@ -73,10 +77,14 @@ end;
 procedure CreateFireDACPrintRequestRepositories(const Profile:TDatabaseProfile;
  const Credentials:IDatabaseCredentialProvider; out Catalog:IIssuedLabelCatalog; out Requests:IPrintRequestRepository; const Diagnostics:IPrintRequestDiagnostics);
 var Connections:IDatabaseConnectionFactory; Connector:IDatabaseConnector; Repo:TRequestRepository;
+ Canonical:string;
 begin
  ValidateDatabaseProfile(Profile);
  PrintRequire((Profile.RoleName='RL_OPERATOR') or (Profile.RoleName='RL_SUPERVISOR'),poPermissionDenied);
- StringToGUID('{'+Profile.RestoreEpoch+'}');
+ Canonical:='';
+ try Canonical:=UpperCase(Copy(GUIDToString(StringToGUID('{'+Profile.RestoreEpoch+'}')),2,36));
+ except on E:Exception do PrintRequire(False,poValidationFailed); end;
+ PrintRequire(Canonical=Profile.RestoreEpoch,poValidationFailed);
  Connector:=TRequestConnector.Create(Profile.VendorLibraryPath);
  Connections:=TVerifiedDatabaseConnectionFactory.Create(Profile,CurrentMigrationManifest,Credentials,Connector);
  Repo:=TRequestRepository.Create(Connections,CreateFireDACIssuedSlipReader(Profile,Credentials),Profile,Diagnostics);
@@ -86,7 +94,7 @@ constructor TRequestRepository.Create(const Connections:IDatabaseConnectionFacto
  const ProofReader:IIssuedSlipReader; const Profile:TDatabaseProfile; const Diagnostics:IPrintRequestDiagnostics);
 begin inherited Create; FConnections:=Connections; FProofReader:=ProofReader; FProfile:=Profile; FDiagnostics:=Diagnostics; end;
 procedure TRequestRepository.Run(const Work:TProc<TFDConnection>; WriteOperation:Boolean);
-var Connection:IDatabaseConnection; Transaction:IRequestTransaction; I:Integer;
+var Connection:IDatabaseConnection; Transaction:IRequestTransaction; I:Integer; Outcome:TPrintOutcome;
 begin
  try
   Connection:=FConnections.OpenConnection;
@@ -99,15 +107,9 @@ begin
     for I:=0 to E.ErrorCount-1 do
      try FDiagnostics.RecordFailure(poDatabaseUnavailable,'Firebird',IntToStr(E.Errors[I].ErrorCode)); except end;
    for I:=0 to E.ErrorCount-1 do begin
-    case E.Errors[I].ErrorCode of
-     335544352:raise EPrintRequest.Create(poPermissionDenied);
-     335544336,335544345,335544451:raise EPrintRequest.Create(poTransactionConflict);
-    end;
+    Outcome:=MapPrintDatabaseErrorCode(E.Errors[I].ErrorCode);
+    if Outcome<>poDatabaseUnavailable then raise EPrintRequest.Create(Outcome);
    end;
-   if Pos('RL_ACCESS_DENIED',E.Message)>0 then raise EPrintRequest.Create(poPermissionDenied);
-   if Pos('RL_CONFLICT',E.Message)>0 then raise EPrintRequest.Create(poTransactionConflict);
-   if Pos('RL_IMMUTABLE',E.Message)>0 then raise EPrintRequest.Create(poValidationFailed);
-   if Pos('RL_INVALID_INPUT',E.Message)>0 then raise EPrintRequest.Create(poValidationFailed);
    raise EPrintRequest.Create(poDatabaseUnavailable);
   end;
   on E:Exception do raise EPrintRequest.Create(poDatabaseUnavailable);
@@ -132,7 +134,7 @@ begin
    var Q:TFDQuery; R:TIssuedLabelRow; Line,Box,Count:Integer;
    begin
     Line:=0; Box:=0;
-    Q:=Query(DB,'select * from RL_READ_ISSUED_CATALOG_V1(:P_UUID,:P_ITEM,:P_PRODUCT,:P_AFTER_LINE,:P_AFTER_BOX)');
+    Q:=Query(DB,'select * from RL_READ_ISSUED_CATALOG_V2(:P_UUID,:P_ITEM,:P_PRODUCT,:P_AFTER_LINE,:P_AFTER_BOX)');
     try
      repeat
       Q.Close; Q.ParamByName('P_UUID').AsString:=UUIDText(Dispatch);
@@ -154,6 +156,13 @@ begin
        R.DispatchNumber:=Q.FieldByName('DISPATCH_NUMBER').AsWideString; R.State:=Trim(Q.FieldByName('DISPATCH_STATE').AsString);
        R.PrintEligible:=Q.FieldByName('PRINT_ELIGIBLE').AsInteger=1;
        R.HasPrintHistory:=Q.FieldByName('HAS_PRINT_HISTORY').AsInteger=1;
+       if not Q.FieldByName('PRODUCT_CODE_SNAPSHOT').IsNull then
+        R.ProductCodeSnapshot:=Q.FieldByName('PRODUCT_CODE_SNAPSHOT').AsWideString;
+       if not Q.FieldByName('LABEL_NAME_SNAPSHOT').IsNull then
+        R.LabelNameSnapshot:=Q.FieldByName('LABEL_NAME_SNAPSHOT').AsWideString;
+       if not Q.FieldByName('UNIT_NAME_SNAPSHOT').IsNull then
+        R.UnitNameSnapshot:=Q.FieldByName('UNIT_NAME_SNAPSHOT').AsWideString;
+       R.HasHistoricalProduct:=Q.FieldByName('HISTORICAL_PRODUCT_CAPTURED').AsInteger=1;
        PrintRequire((R.LineNumber>Line) or ((R.LineNumber=Line) and (R.BoxNumber>Box)),poValidationFailed);
        Rows.Add(R); Line:=R.LineNumber; Box:=R.BoxNumber; Inc(Count); Q.Next;
       end;
@@ -234,6 +243,7 @@ begin
    P.ExecProc;
    if not P.ParamByName('JOB_ID').IsNull then Receipt.JobID:=P.ParamByName('JOB_ID').AsLargeInt;
    if not P.ParamByName('FINGERPRINT').IsNull then Receipt.Fingerprint:=Trim(P.ParamByName('FINGERPRINT').AsString);
+   PrintRequire(Receipt.JobID>0,poRecoveryRequired);
    PrintRequire(Receipt.Fingerprint=Command.Fingerprint,poFingerprintConflict);
    Receipt.Epoch:=Command.Epoch; Receipt.State:='PREPARED'; Receipt.IsRequester:=True;
   finally P.Free; end;
@@ -274,6 +284,16 @@ begin
  begin P:=PrepareStoredProc(DB,'RL_PRINT_RECONCILE');
   try P.ParamByName('P_ATTEMPT').AsLargeInt:=AttemptID; P.ParamByName('P_EPOCH').AsString:=FProfile.RestoreEpoch;
    P.ParamByName('P_DECISION').AsString:=Decision; P.ParamByName('P_REASON').AsWideString:=Reason;
+   P.ExecProc; finally P.Free; end;
+ end,True);
+end;
+procedure TRequestRepository.RecordObservation(AttemptID:Int64; const EventCode,Reason:string);
+begin
+ PrintRequire(AttemptID>0,poValidationFailed);
+ Run(procedure(DB:TFDConnection) var P:TFDStoredProc;
+ begin P:=PrepareStoredProc(DB,'RL_PRINT_OBSERVE');
+  try P.ParamByName('P_ATTEMPT').AsLargeInt:=AttemptID;
+   P.ParamByName('P_EVENT').AsString:=EventCode; P.ParamByName('P_REASON').AsWideString:=Reason;
    P.ExecProc; finally P.Free; end;
  end,True);
 end;

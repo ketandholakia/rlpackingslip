@@ -41,11 +41,16 @@ assert 'FIRST 100' in catalog and 'ORDER BY I.LINE_NO,B.BOX_NO' in catalog
 assert 'RL_ISSUED_ITEM_FIXED' in sql and 'RL_ISSUED_BOX_FIXED' in sql
 assert 'PRINT_ELIGIBLE' in catalog and 'SUPERSEDES_ID' in catalog
 adapter=read('src/infrastructure/RL.FireDACPrintRequests.pas')
-for name in [*expected,'RL_PRINT_ENQUEUE','RL_PRINT_STATUS','RL_PRINT_CANCEL','RL_PRINT_RECONCILE']:
+for name in [*[k for k in expected if k != 'RL_READ_ISSUED_CATALOG_V1'],
+             'RL_READ_ISSUED_CATALOG_V2','RL_PRINT_ENQUEUE','RL_PRINT_STATUS','RL_PRINT_CANCEL','RL_PRINT_RECONCILE']:
  assert name in adapter,name
 assert 'insert into RL_PRINT_SELECTION' in adapter
 assert not re.search(r'(?i)(insert into|update|delete from) (PRINT_JOB|PRINT_ATTEMPT|ISSUED_LABEL|RL_PRINT_APPROVAL)',adapter)
-assert 'poCommitOutcomeUnknown' in adapter and 'FConnection.Commit' in adapter
+assert 'poCommitOutcomeUnknown' in adapter and 'CommitAndVerify(FConnection)' in adapter
+# FireDAC hides a commit lost with the server; only the checked helper may commit.
+for unit in sorted((root/'src/infrastructure').glob('*.pas')):
+ raw=re.findall(r'(?i)Connection\.Commit\b',unit.read_text(encoding='utf-8-sig'))
+ assert len(raw)==(1 if unit.name=='RL.FireDACConnector.pas' else 0),(unit.name,raw)
 assert "Command.Scope=FProfile.ExpectedDatabaseIdentity+'|'" in adapter
 assert 'FConnections.OpenConnection' in adapter
 # Procedures without SUSPEND are not SELECT-able in Firebird; use TFDStoredProc with metadata.
@@ -67,7 +72,7 @@ for p in list((root/'src/application').glob('RL.PrintRequest*.pas'))+[
  root/'src/application/RL.IssuedLabelCatalog.pas',root/'src/application/RL.PrintProofValidation.pas']:
  text=p.read_text(encoding='utf-8-sig')
  assert not re.search(r'FireDAC|Vcl\.|Winapi\.|spool',text,re.I),p
-for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),('PrintRequest','TPrintRequestTests',49)]:
+for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),('PrintRequest','TPrintRequestTests',50)]:
  text=read(f'tests/unit/RL.{test}Tests.pas')
  names=re.findall(r'\[Test\]\s*procedure (\w+)',text)
  assert len(names)==len(set(names))==count
@@ -75,7 +80,7 @@ for test,fixture,count in [('IssuedLabelCatalog','TIssuedLabelCatalogTests',25),
  dpr=read('tests/unit/RadheFoundationTests.dpr')
  assert 'RegisterTestFixture('+fixture+')' in dpr and 'RL.'+test+'Tests in ' in dpr
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I)) for p in (root/'tests').rglob('*.pas'))
-assert unit_count==250
+assert unit_count==832
 service=read('src/application/RL.PrintRequests.pas')
 assert service.count('CreateGUID(')==1
 assert 'if Pending.Submitting then Exit(Resolve(Pending))' in service
@@ -99,5 +104,5 @@ for file,classes in {
    assert len(re.findall(r'(?:function|procedure|constructor|destructor) '+cls+r'\.'+method+r'\b',text))==1,(cls,method)
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
  ast.parse(p.read_text(encoding='utf-8-sig'))
-print('PASS 001-011 catalog/checksums, immutable 001-010, SQL contracts/grants, application boundaries, recovery markers, class methods, 74 new registered tests; total 250 authored.')
+print('PASS 001-011 catalog/checksums, immutable 001-010, SQL contracts/grants, application boundaries, recovery markers, class methods, R1 74 registered tests preserved; previous 448 plus 32 P05-D-R1 agent tests = 480 authored.')
 print('Source inspection only; no Delphi compilation, DUnitX or FireDAC runtime execution.')

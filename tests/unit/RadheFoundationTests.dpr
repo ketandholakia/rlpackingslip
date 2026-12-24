@@ -15,6 +15,25 @@ uses
   RL.PrintProofValidation in '..\..\src\application\RL.PrintProofValidation.pas',
   RL.IssuedLabelCatalogTests in 'RL.IssuedLabelCatalogTests.pas',
   RL.PrintRequestTests in 'RL.PrintRequestTests.pas',
+  RL.PrintRequestHardeningTests in 'RL.PrintRequestHardeningTests.pas',
+  RL.PrintFailureInjection in '..\..\src\application\RL.PrintFailureInjection.pas',
+  RL.PrintBackend in '..\..\src\application\RL.PrintBackend.pas',
+  RL.PrintRecovery in '..\..\src\application\RL.PrintRecovery.pas',
+  RL.MockPrinterBackend in '..\qualification\RL.MockPrinterBackend.pas',
+  RL.MockPrintQueue in '..\qualification\RL.MockPrintQueue.pas',
+  RL.PrintTestFixtures in '..\qualification\RL.PrintTestFixtures.pas',
+  RL.AgentTestDoubles in '..\qualification\RL.AgentTestDoubles.pas',
+  RL.PrintBackendTests in 'RL.PrintBackendTests.pas',
+  RL.PrintRecoveryTests in 'RL.PrintRecoveryTests.pas',
+  RL.PrintBatchTests in 'RL.PrintBatchTests.pas',
+  RL.PrintAgentConfigTests in 'RL.PrintAgentConfigTests.pas',
+  RL.PrintAgentLifecycleTests in 'RL.PrintAgentLifecycleTests.pas',
+  RL.PrintAgentQueueContractTests in 'RL.PrintAgentQueueContractTests.pas',
+  RL.PrintAgentDiagnosticsStatusTests in 'RL.PrintAgentDiagnosticsStatusTests.pas',
+  RL.PrintAgentRuntimeTests in 'RL.PrintAgentRuntimeTests.pas',
+  RL.PrintAgentReconnectTests in 'RL.PrintAgentReconnectTests.pas',
+  RL.PrintAgentV2ContractTests in 'RL.PrintAgentV2ContractTests.pas',
+  RL.PrintAgentStartupV2Tests in 'RL.PrintAgentStartupV2Tests.pas',
   RL.SchemaCompatibility in '..\..\src\application\RL.SchemaCompatibility.pas',
   RL.StagedMigrations in '..\..\src\application\RL.StagedMigrations.pas',
   RL.MigrationManifest in '..\..\src\application\RL.MigrationManifest.pas',
@@ -23,12 +42,53 @@ uses
   RL.RecoveryEvidence in '..\..\src\application\RL.RecoveryEvidence.pas',
   RL.PackagedMigrationSql in '..\..\src\application\RL.PackagedMigrationSql.pas',
   RL.PrintAgent in '..\..\src\application\RL.PrintAgent.pas',
+  RL.PrintAgentConfig in '..\..\src\application\RL.PrintAgentConfig.pas',
+  RL.PrintAgentDiagnostics in '..\..\src\application\RL.PrintAgentDiagnostics.pas',
+  RL.PrintAgentLifecycle in '..\..\src\application\RL.PrintAgentLifecycle.pas',
+  RL.PrintAgentPorts in '..\..\src\application\RL.PrintAgentPorts.pas',
+  RL.PrintAgentQueueContract in '..\..\src\application\RL.PrintAgentQueueContract.pas',
+  RL.PrintAgentRuntime in '..\..\src\application\RL.PrintAgentRuntime.pas',
+  RL.PrintAgentStatus in '..\..\src\application\RL.PrintAgentStatus.pas',
+  RL.PrinterProfile in '..\..\src\application\RL.PrinterProfile.pas',
+  RL.PrinterPlatform in '..\..\src\application\RL.PrinterPlatform.pas',
+  RL.PrinterFailure in '..\..\src\application\RL.PrinterFailure.pas',
+  RL.PrinterGeometry in '..\..\src\application\RL.PrinterGeometry.pas',
+  RL.PrinterSubmission in '..\..\src\application\RL.PrinterSubmission.pas',
+  RL.PrinterSpool in '..\..\src\application\RL.PrinterSpool.pas',
+  RL.WindowsPrintBackend in '..\..\src\infrastructure\RL.WindowsPrintBackend.pas',
+  RL.WindowsPrintApi in '..\..\src\infrastructure\RL.WindowsPrintApi.pas',
+  RL.FakeWindowsPrintApi in '..\qualification\RL.FakeWindowsPrintApi.pas',
+  RL.WindowsPrinterTestFixtures in '..\qualification\RL.WindowsPrinterTestFixtures.pas',
+  RL.PrinterProfileTests in 'RL.PrinterProfileTests.pas',
+  RL.PrinterPlatformTests in 'RL.PrinterPlatformTests.pas',
+  RL.PrinterGeometryTests in 'RL.PrinterGeometryTests.pas',
+  RL.PrinterSpoolTests in 'RL.PrinterSpoolTests.pas',
+  RL.WindowsPrintBackendTests in 'RL.WindowsPrintBackendTests.pas',
   RL.Masters in '..\..\src\application\RL.Masters.pas',
   RL.PackingPlanner in '..\..\src\application\RL.PackingPlanner.pas',
   RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
   RL.DispatchEditor in '..\..\src\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\..\src\application\RL.DispatchIssue.pas',
+  RL.DispatchIssueReview in '..\..\src\application\RL.DispatchIssueReview.pas',
   RL.DispatchWorkflow in '..\..\src\application\RL.DispatchWorkflow.pas',
+  RL.PrintCenterModels in '..\..\src\application\RL.PrintCenterModels.pas',
+  RL.PrintCenterQueue in '..\..\src\application\RL.PrintCenterQueue.pas',
+  RL.PrintCenterController in '..\..\src\application\RL.PrintCenterController.pas',
+  RL.PrintOperationalStatus in '..\..\src\application\RL.PrintOperationalStatus.pas',
+  RL.PrintReadiness in '..\..\src\application\RL.PrintReadiness.pas',
+  RL.PrintStatusController in '..\..\src\application\RL.PrintStatusController.pas',
+  RL.PrintCenterTestDoubles in '..\qualification\RL.PrintCenterTestDoubles.pas',
+  RL.PrintCenterSelectionTests in 'RL.PrintCenterSelectionTests.pas',
+  RL.PrintCenterPreviewTests in 'RL.PrintCenterPreviewTests.pas',
+  RL.PrintCenterQueueRecoveryTests in 'RL.PrintCenterQueueRecoveryTests.pas',
+  RL.PrintCenterQueueReaderTests in 'RL.PrintCenterQueueReaderTests.pas',
+  RL.PrintCenterSearchProductTests in 'RL.PrintCenterSearchProductTests.pas',
+  RL.PrintCenterBindingTests in 'RL.PrintCenterBindingTests.pas',
+  RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas',
+  RL.PrintOperationalStatusTests in 'RL.PrintOperationalStatusTests.pas',
+  RL.PrintStatusControllerTests in 'RL.PrintStatusControllerTests.pas',
+  RL.PrintCenterForm in '..\..\src\presentation\RL.PrintCenterForm.pas',
+  RL.PrintCenterFormTests in 'RL.PrintCenterFormTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -53,6 +113,7 @@ uses
   RL.StagedMigrationTests in 'RL.StagedMigrationTests.pas',
   RL.PrintQueueTests in 'RL.PrintQueueTests.pas',
   RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
+  RL.DispatchIssueReviewTests in 'RL.DispatchIssueReviewTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
 var
@@ -80,17 +141,45 @@ begin
     TDUnitX.RegisterTestFixture(TDispatchDraftTests);
     TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
+    TDUnitX.RegisterTestFixture(TDispatchIssueReviewTests);
     TDUnitX.RegisterTestFixture(TPrintQueueTests);
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
     TDUnitX.RegisterTestFixture(TPrintRequestTests);
+    TDUnitX.RegisterTestFixture(TPrintRequestHardeningTests);
+    TDUnitX.RegisterTestFixture(TPrintBackendTests);
+    TDUnitX.RegisterTestFixture(TPrintRecoveryTests);
+    TDUnitX.RegisterTestFixture(TPrintBatchTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentConfigTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentLifecycleTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentQueueContractTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentDiagnosticsStatusTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentRuntimeTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentReconnectTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentV2ContractTests);
+    TDUnitX.RegisterTestFixture(TPrintAgentStartupV2Tests);
+    TDUnitX.RegisterTestFixture(TPrinterProfileTests);
+    TDUnitX.RegisterTestFixture(TPrinterPlatformTests);
+    TDUnitX.RegisterTestFixture(TPrinterGeometryTests);
+    TDUnitX.RegisterTestFixture(TPrinterSpoolTests);
+    TDUnitX.RegisterTestFixture(TWindowsPrintBackendTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterSelectionTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterPreviewTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterQueueRecoveryTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterQueueReaderTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterSearchProductTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterBindingTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterRemediationTests);
+    TDUnitX.RegisterTestFixture(TPrintOperationalStatusTests);
+    TDUnitX.RegisterTestFixture(TPrintStatusControllerTests);
+    TDUnitX.RegisterTestFixture(TPrintCenterFormTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 193) then
+    if not Results.AllPassed or (Results.PassCount <> 774) then
       ExitCode := 1;
   except
     on E: Exception do

@@ -1,0 +1,365 @@
+{
+  "final_build_root": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01",
+  "artifacts": [
+    {
+      "project": "src/app/RadheLabels.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 2.96,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheLabels\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheLabels\\RadheLabels.exe",
+      "exists": true,
+      "size": 8622080,
+      "amd64": true,
+      "sha256": "d15c3b186dd677ccfbc0bf5c57f9ec33e04b5a29b693f5297559a49dfcc78a35"
+    },
+    {
+      "project": "src/migrate/RadheMigrate.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 1.18,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheMigrate\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheMigrate\\RadheMigrate.exe",
+      "exists": true,
+      "size": 5186560,
+      "amd64": true,
+      "sha256": "f31ba8f362037ff827da4f0b8e77a858f36d4dc5cf2852cabd42d31823e84b3d"
+    },
+    {
+      "project": "src/printagent/RadhePrintAgent.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 1.24,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadhePrintAgent\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadhePrintAgent\\RadhePrintAgent.exe",
+      "exists": true,
+      "size": 4835840,
+      "amd64": true,
+      "sha256": "8df691d035ca2715428e0622e25e15cba6a018fc740a212cfb9d3445b0d0d75c"
+    },
+    {
+      "project": "tests/unit/RadheFoundationTests.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 3.59,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheFoundationTests\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheFoundationTests\\RadheFoundationTests.exe",
+      "exists": true,
+      "size": 5779968,
+      "amd64": true,
+      "sha256": "1d1af25c79053c9f3e4e06a85c8c3b2647d2b716927765c04d7bf485172b4ced"
+    },
+    {
+      "project": "tests/integration/RadheT01Integration.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 2.25,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT01Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT01Integration\\RadheT01Integration.exe",
+      "exists": true,
+      "size": 6209024,
+      "amd64": true,
+      "sha256": "24364e4a0147171add1591c223e0f0eb5550848722fba2ee77d1aee3a0f4a8c0"
+    },
+    {
+      "project": "tests/integration/RadheT02Integration.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 2.28,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT02Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT02Integration\\RadheT02Integration.exe",
+      "exists": true,
+      "size": 6322176,
+      "amd64": true,
+      "sha256": "b720092cfd0ed8850a9e08e556256f193abb940468e9b2626d273f12242b5154"
+    },
+    {
+      "project": "tests/integration/RadheT03Integration.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 2.45,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT03Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT03Integration\\RadheT03Integration.exe",
+      "exists": true,
+      "size": 6639104,
+      "amd64": true,
+      "sha256": "79a147ffc56ab779fe05695869f94d985d49f40b57d42fb8a351ef4937d306cc"
+    },
+    {
+      "project": "tests/integration/RadheT05AIntegration.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 2.71,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT05AIntegration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\RadheT05AIntegration\\RadheT05AIntegration.exe",
+      "exists": true,
+      "size": 6273024,
+      "amd64": true,
+      "sha256": "ef8a68555fb815e23478b9b43772552b1947a3bd878d38b6be406c2b0aedb522"
+    },
+    {
+      "project": "spikes/p00/FireDACSpike.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 0.33,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\FireDACSpike\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\FireDACSpike\\FireDACSpike.exe",
+      "exists": true,
+      "size": 4608512,
+      "amd64": true,
+      "sha256": "5bb3509edcc7a16186c5939e844ab34c223646dc83a028b3ca6c36ab203dd98a"
+    },
+    {
+      "project": "spikes/p00/P00Tests.dpr",
+      "config": "Debug",
+      "rc": 0,
+      "duration": 1.64,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\P00Tests\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Debug\\P00Tests\\P00Tests.exe",
+      "exists": true,
+      "size": 3236864,
+      "amd64": true,
+      "sha256": "8a35fd51a1ce3d08811965688ef7ac2cf1078bb812d3344aa776649ff8460c80"
+    },
+    {
+      "project": "src/app/RadheLabels.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 2.5,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheLabels\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheLabels\\RadheLabels.exe",
+      "exists": true,
+      "size": 8539648,
+      "amd64": true,
+      "sha256": "e7b30cb60fd49f3c4b2ea1bbd289657d47add0b0fa8fe96ad7509e6446299c06"
+    },
+    {
+      "project": "src/migrate/RadheMigrate.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 1.05,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheMigrate\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheMigrate\\RadheMigrate.exe",
+      "exists": true,
+      "size": 5176832,
+      "amd64": true,
+      "sha256": "6a75f3667934e9d77580289317868363c4a0192ba7dd7f3d99d30baf9c63ac9a"
+    },
+    {
+      "project": "src/printagent/RadhePrintAgent.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 0.98,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadhePrintAgent\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadhePrintAgent\\RadhePrintAgent.exe",
+      "exists": true,
+      "size": 4827136,
+      "amd64": true,
+      "sha256": "d303a38dca59abd1e7ca850930739609af91583d3fafbb05b3d051215acdeeef"
+    },
+    {
+      "project": "tests/unit/RadheFoundationTests.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 3.5,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheFoundationTests\\RadheFoundationTests.exe",
+      "exists": true,
+      "size": 5604864,
+      "amd64": true,
+      "sha256": "af623af44ca53f17e55b6fb060a5a11bfe142a0eac188ad8a919039c8406e18d"
+    },
+    {
+      "project": "tests/integration/RadheT01Integration.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 2.12,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT01Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT01Integration\\RadheT01Integration.exe",
+      "exists": true,
+      "size": 6127104,
+      "amd64": true,
+      "sha256": "810c90cdf12e7ae249e230a6b529aa0646ef69ae39626c0afdb74bcecad09c5d"
+    },
+    {
+      "project": "tests/integration/RadheT02Integration.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 2.12,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT02Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT02Integration\\RadheT02Integration.exe",
+      "exists": true,
+      "size": 6228992,
+      "amd64": true,
+      "sha256": "827c3677c3c7e18fcf1e2c870d98d97066ea051fef700b209b35de97899742fd"
+    },
+    {
+      "project": "tests/integration/RadheT03Integration.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 2.26,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT03Integration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT03Integration\\RadheT03Integration.exe",
+      "exists": true,
+      "size": 6539776,
+      "amd64": true,
+      "sha256": "b8a0a55c01b11c219553960d3002e2f0e03d537e04734fdfff38a4f9555a2a68"
+    },
+    {
+      "project": "tests/integration/RadheT05AIntegration.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 2.21,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT05AIntegration\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\RadheT05AIntegration\\RadheT05AIntegration.exe",
+      "exists": true,
+      "size": 6188544,
+      "amd64": true,
+      "sha256": "2a4249202186c9a3b4bd5cd8c28aeb2863de7d8dbae5645c70f6280db3bf0b37"
+    },
+    {
+      "project": "spikes/p00/FireDACSpike.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 0.45,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\FireDACSpike\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\FireDACSpike\\FireDACSpike.exe",
+      "exists": true,
+      "size": 4608512,
+      "amd64": true,
+      "sha256": "4adb0c88d26968ea9812c703ca1ab8d5d06c665a7c3659a7518dd6781ca3f373"
+    },
+    {
+      "project": "spikes/p00/P00Tests.dpr",
+      "config": "Release",
+      "rc": 0,
+      "duration": 1.69,
+      "log": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\P00Tests\\build.log",
+      "counts": {
+        "warning": 0,
+        "error": 0,
+        "hint": 0,
+        "fatal": 0
+      },
+      "exe": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT2_final_build_20261222_01\\Release\\P00Tests\\P00Tests.exe",
+      "exists": true,
+      "size": 3162624,
+      "amd64": true,
+      "sha256": "c9c2d554c19c8ef3d417b2bd7a8dfe077c4c4daa6de11965ae73b65ae3a47a2a"
+    }
+  ]
+}

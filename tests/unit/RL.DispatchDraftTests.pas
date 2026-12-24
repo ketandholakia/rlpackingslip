@@ -41,6 +41,8 @@ type
     [Test] procedure AutomaticDispatchNumberAndRequiredIssuePO;
     [Test] procedure CorrectionUsesNewIdentityAndPreservesReason;
     [Test] procedure IssueTokenReplayAndUnknownCommit;
+    [Test] procedure UntouchedNewDraftHasNoWorkToLose;
+    [Test] procedure EnteredDraftHasWorkToLoseUntilSaved;
   end;
 
 implementation
@@ -348,7 +350,7 @@ begin
   Assert.IsFalse(Saved.HasPODate);
   Assert.AreEqual('00041', Saved.Lines[0].ProductCode);
   Assert.AreEqual(7, Saved.Lines[0].ProductRevision);
-  Assert.AreEqual(2, Length(Saved.Lines));
+  Assert.AreEqual(2, Integer(Length(Saved.Lines)));
 
   Saved.Lines := [Saved.Lines[1], Saved.Lines[0]];
   Saved := FService.SaveDraft(Saved);
@@ -367,12 +369,12 @@ begin
   Criteria := Default(TMasterSearch);
   Criteria.IncludeInactive := True;
   Criteria.Term := 'lookup';
-  Assert.AreEqual(1, Length(FService.FindCustomers(Criteria)));
+  Assert.AreEqual(1, Integer(Length(FService.FindCustomers(Criteria))));
   Assert.IsFalse((FMasters as TTestMasters).LastCriteria.IncludeInactive);
-  Assert.AreEqual(1, Length(FService.FindAddresses(CustomerID, Criteria)));
+  Assert.AreEqual(1, Integer(Length(FService.FindAddresses(CustomerID, Criteria))));
   Assert.AreEqual<Int64>(CustomerID, (FMasters as TTestMasters).LastCustomerID);
   Assert.IsFalse((FMasters as TTestMasters).LastCriteria.IncludeInactive);
-  Assert.AreEqual(1, Length(FService.FindProducts(Criteria)));
+  Assert.AreEqual(1, Integer(Length(FService.FindProducts(Criteria))));
   Assert.AreEqual('lookup', (FMasters as TTestMasters).LastCriteria.Term);
   Assert.IsFalse((FMasters as TTestMasters).LastCriteria.IncludeInactive);
   Assert.WillRaise(
@@ -569,7 +571,7 @@ begin
   Draft := FEditor.Draft;
   Assert.IsTrue(IsEqualGUID(Line, Draft.Lines[0].LineID));
   Assert.AreEqual<Int64>(3000, Draft.Lines[0].Quantity);
-  Assert.AreEqual(0, Length(Draft.Lines[0].Boxes));
+  Assert.AreEqual(0, Integer(Length(Draft.Lines[0].Boxes)));
   Assert.IsFalse(Draft.Lines[0].PartialRollConfirmed);
 end;
 
@@ -642,7 +644,7 @@ end;
 procedure TDispatchDraftTests.PackedIssueDraftRequiresSavedCompletePacking;
 var
   First, Second: TGUID;
-  Packed, Draft: TDispatchDraft;
+  PackedDraft, Draft: TDispatchDraft;
 begin
   First := StartEditorWithLine;
   FEditor.GeneratePacking(First, 1500, 4, False, True);
@@ -660,11 +662,11 @@ begin
       FEditor.PackedDraftForIssue;
     end, EDispatchDraftInvalid);
   FEditor.Save;
-  Packed := FEditor.PackedDraftForIssue;
-  Assert.AreEqual(2, Packed.Revision);
-  Assert.AreEqual(1, Packed.Lines[0].Boxes[0].Number);
-  Assert.AreEqual(1, Packed.Lines[1].Boxes[0].Number);
-  Packed.Lines[0].Boxes[0].Quantity := 1;
+  PackedDraft := FEditor.PackedDraftForIssue;
+  Assert.AreEqual(2, PackedDraft.Revision);
+  Assert.AreEqual(1, PackedDraft.Lines[0].Boxes[0].Number);
+  Assert.AreEqual(1, PackedDraft.Lines[1].Boxes[0].Number);
+  PackedDraft.Lines[0].Boxes[0].Quantity := 1;
   Draft := FEditor.Draft;
   Assert.AreEqual<Int64>(1501, Draft.Lines[0].Boxes[0].Quantity);
 end;
@@ -689,7 +691,7 @@ begin
     end, EDispatchEditConfirmationRequired);
   FEditor.RemoveLine(First, True);
   Draft := FEditor.Draft;
-  Assert.AreEqual(2, Length(Draft.Lines));
+  Assert.AreEqual(2, Integer(Length(Draft.Lines)));
   NewDraft := FService.NewDraft;
   Other := NewDraft.DraftID;
   Assert.WillRaise(
@@ -700,10 +702,10 @@ begin
   Assert.IsFalse(FEditor.TryOpen(Other, True));
   Assert.IsTrue(FEditor.Dirty);
   Draft := FEditor.Draft;
-  Assert.AreEqual(2, Length(Draft.Lines));
+  Assert.AreEqual(2, Integer(Length(Draft.Lines)));
   FEditor.StartNew(True);
   Draft := FEditor.Draft;
-  Assert.AreEqual(0, Length(Draft.Lines));
+  Assert.AreEqual(0, Integer(Length(Draft.Lines)));
 end;
 
 procedure TDispatchDraftTests.RejectsInvalidTextAndClearingRequiresConfirmation;
@@ -730,10 +732,10 @@ begin
       FEditor.ClearPacking(Line, False);
     end, EDispatchEditConfirmationRequired);
   Draft := FEditor.Draft;
-  Assert.AreEqual(1, Length(Draft.Lines[0].Boxes));
+  Assert.AreEqual(1, Integer(Length(Draft.Lines[0].Boxes)));
   FEditor.ClearPacking(Line, True);
   Draft := FEditor.Draft;
-  Assert.AreEqual(0, Length(Draft.Lines[0].Boxes));
+  Assert.AreEqual(0, Integer(Length(Draft.Lines[0].Boxes)));
   Assert.IsFalse(Draft.Lines[0].PartialRollConfirmed);
   Draft.Notes := 'bad' + #0;
   FEditor.UpdateHeader(Draft);
@@ -762,7 +764,7 @@ begin
       FEditor.SetManualPacking(Line, Boxes, False, True);
     end, EDispatchDraftInvalid);
   Draft := FEditor.Draft;
-  Assert.AreEqual(0, Length(Draft.Lines[0].Boxes));
+  Assert.AreEqual(0, Integer(Length(Draft.Lines[0].Boxes)));
   Assert.AreEqual(0, (FStore as TTestDraftStore).Attempts);
 end;
 
@@ -825,6 +827,27 @@ begin
   Correction := FEditor.Draft;
   Assert.AreEqual('Corrected packing', Correction.CorrectionReason);
   Assert.IsTrue(IsEqualGUID(Original.DraftID, Correction.SupersedesDraftID));
+end;
+
+procedure TDispatchDraftTests.UntouchedNewDraftHasNoWorkToLose;
+begin
+  FEditor.StartNew(True);
+  Assert.IsTrue(FEditor.Dirty, 'A new draft is still unsaved');
+  Assert.IsFalse(FEditor.HasWorkToLose);
+end;
+
+procedure TDispatchDraftTests.EnteredDraftHasWorkToLoseUntilSaved;
+var
+  Draft: TDispatchDraft;
+begin
+  StartEditorWithLine;
+  Assert.IsTrue(FEditor.HasWorkToLose);
+  FEditor.Save;
+  Assert.IsFalse(FEditor.HasWorkToLose);
+  Draft := FEditor.Draft;
+  Draft.Notes := 'Changed after saving';
+  FEditor.UpdateHeader(Draft);
+  Assert.IsTrue(FEditor.HasWorkToLose);
 end;
 
 procedure TDispatchDraftTests.IssueTokenReplayAndUnknownCommit;

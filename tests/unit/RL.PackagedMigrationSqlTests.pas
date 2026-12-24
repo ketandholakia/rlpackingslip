@@ -31,7 +31,7 @@ var
 begin
   S := ParsePackagedMigration(TEncoding.UTF8.GetBytes(
     'UPDATE DISPATCH_ITEM SET LINE_UUID = UPPER(UUID_TO_CHAR(GEN_UUID())) WHERE LINE_UUID IS NULL;'));
-  Assert.AreEqual(1,Length(S));
+  Assert.AreEqual(1,Integer(Length(S)));
 end;
 
 procedure TPackagedMigrationSqlTests.RejectsArbitraryUpdate;
@@ -48,11 +48,15 @@ begin
   Statements := ParsePackagedMigration(TEncoding.UTF8.GetBytes(
     '-- @statement'#10'CREATE PROCEDURE TEST_P (VAL INTEGER)'#10'AS'#10'BEGIN'#10 +
     '  UPDATE EXAMPLE SET N = :VAL;'#10'END;'#10 +
+    '-- @statement'#10'CREATE OR ALTER PROCEDURE TEST_P2 (VAL INTEGER)'#10'AS'#10'BEGIN'#10 +
+    '  UPDATE EXAMPLE SET N = :VAL;'#10'END;'#10 +
     '-- @statement'#10'GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE;'));
-  Assert.AreEqual(2, Length(Statements));
+  Assert.AreEqual(3, Integer(Length(Statements)));
   Assert.AreEqual('PROCEDURE', Statements[0].ObjectKind);
   Assert.IsTrue(Statements[0].Sql.Contains(':VAL;'#10'END'));
-  Assert.AreEqual('GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE', Statements[1].Sql);
+  Assert.AreEqual('PROCEDURE', Statements[1].ObjectKind);
+  Assert.AreEqual('TEST_P2', Statements[1].ObjectName);
+  Assert.AreEqual('GRANT EXECUTE ON PROCEDURE TEST_P TO ROLE TEST_ROLE', Statements[2].Sql);
 end;
 
 procedure TPackagedMigrationSqlTests.RecognizesUniqueIndexAsMetadataIndex;
@@ -71,7 +75,7 @@ var
 begin
   Statements := ParsePackagedMigration(TEncoding.UTF8.GetBytes('-- @statement'#10 +
     'ALTER TABLE COMPANY ADD ACTIVE SMALLINT DEFAULT 1 NOT NULL CHECK (ACTIVE IN (0,1));'));
-  Assert.AreEqual(1, Length(Statements));
+  Assert.AreEqual(1, Integer(Length(Statements)));
   Assert.AreEqual('COLUMN', Statements[0].ObjectKind);
   Assert.AreEqual('COMPANY.ACTIVE', Statements[0].ObjectName);
 end;
@@ -86,7 +90,7 @@ begin
     '-- @statement'#10'CREATE GLOBAL TEMPORARY TABLE RL_STAGE (ID INTEGER) ON COMMIT DELETE ROWS;'#10 +
     '-- @statement'#10'EXECUTE BLOCK AS'#10'BEGIN'#10'  UPDATE TEST_T SET N = 1;'#10'END;'#10 +
     '-- @statement'#10'REVOKE EXECUTE ON PROCEDURE TEST_P FROM ROLE TEST_ROLE;'));
-  Assert.AreEqual(5, Length(Statements));
+  Assert.AreEqual(5, Integer(Length(Statements)));
   Assert.AreEqual('NULLABLE_COLUMN', Statements[0].ObjectKind);
   Assert.AreEqual('DISPATCH.PO_DATE', Statements[0].ObjectName);
   Assert.AreEqual('NULLABLE_COLUMN', Statements[1].ObjectKind);

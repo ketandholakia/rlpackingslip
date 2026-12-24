@@ -7,7 +7,7 @@ uses
   Vcl.ComCtrls, Vcl.ExtCtrls, RL.DispatchWorkflow;
 
 type
-  TDispatchListAction = (dlaOpen, dlaCorrect, dlaCancel, dlaClose, dlaPreview);
+  TDispatchListAction = (dlaOpen, dlaCorrect, dlaCancel, dlaClose, dlaPreview, dlaPrintCenter);
 
   TDispatchListForm = class(TForm)
   private
@@ -19,7 +19,7 @@ type
     FFilters: TPanel;
     FFrom, FTo, FCustomer, FPO, FProduct: TEdit;
     FState: TComboBox;
-    FSearch, FNext, FOpen, FCorrect, FCancelDispatch, FCloseDispatch, FPreview: TButton;
+    FSearch, FNext, FOpen, FCorrect, FCancelDispatch, FCloseDispatch, FPreview, FPrintCenter: TButton;
     FList: TListView;
     FDetails: TMemo;
     FStatus: TLabel;
@@ -47,11 +47,13 @@ type
     procedure CorrectClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
+    procedure PrintCenterClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
     procedure Choose(Action: TDispatchListAction);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormShown(Sender: TObject);
   public
+    OnPrintCenter: TProc<TGUID>;
     constructor CreateForWorkflow(const Service: TDispatchWorkflowService; CanTransition: Boolean);
     destructor Destroy; override;
     property Selected: TDispatchListRow read FSelected;
@@ -166,7 +168,8 @@ begin
   FCancelDispatch := AddButton(Actions, 'Cancel dispatch', 262, 7, 128, CancelClick);
   FCloseDispatch := AddButton(Actions, 'Close issued', 398, 7, 116, CloseClick);
   FPreview := AddButton(Actions, 'Issued preview', 522, 7, 110, PreviewClick);
-  ExitButton := AddButton(Actions, 'Back', 640, 7, 80, nil);
+  FPrintCenter := AddButton(Actions, 'Print Center', 640, 7, 104, PrintCenterClick);
+  ExitButton := AddButton(Actions, 'Back', 752, 7, 80, nil);
   ExitButton.ModalResult := mrCancel;
   ExitButton.Cancel := True;
   FDetails := TMemo.Create(Self);
@@ -203,7 +206,11 @@ end;
 destructor TDispatchListForm.Destroy;
 begin
   if FTimer <> nil then FTimer.Enabled := False;
-  FreeAndNil(FWorker);
+  if FWorker <> nil then
+  begin
+    FWorker.WaitFor;
+    FreeAndNil(FWorker);
+  end;
   FComplete := nil;
   if FList <> nil then FList.OnSelectItem := nil;
   inherited;
@@ -339,6 +346,7 @@ begin
   HasSelection := Ready and not FFiltersChanged and SelectedRow(Row);
   FOpen.Enabled := HasSelection and (Row.State = dsDraft);
   FPreview.Enabled := HasSelection and Row.HasIssue and (Row.State in [dsIssued, dsClosed, dsCancelled]);
+  FPrintCenter.Enabled := HasSelection and Row.HasIssue and (Row.State in [dsIssued, dsClosed, dsCancelled]);
   FCorrect.Enabled := HasSelection and Row.HasIssue and (Row.State in [dsIssued, dsClosed, dsCancelled]);
   FCancelDispatch.Enabled := HasSelection and FCanTransition and CanTransition(Row, dtCancel);
   FCloseDispatch.Enabled := HasSelection and FCanTransition and CanTransition(Row, dtClose);
@@ -382,7 +390,7 @@ begin
   if (FWorker <> nil) or FFiltersChanged or not SelectedRow(Row) then Exit;
   case Action of
     dlaOpen: if Row.State <> dsDraft then Exit;
-    dlaPreview, dlaCorrect: if not Row.HasIssue or not (Row.State in [dsIssued, dsClosed, dsCancelled]) then Exit;
+    dlaPreview, dlaCorrect, dlaPrintCenter: if not Row.HasIssue or not (Row.State in [dsIssued, dsClosed, dsCancelled]) then Exit;
     dlaCancel: if not FCanTransition or not CanTransition(Row, dtCancel) then Exit;
     dlaClose: if not FCanTransition or not CanTransition(Row, dtClose) then Exit;
   end;
@@ -404,6 +412,9 @@ procedure TDispatchListForm.PreviewClick(Sender: TObject);
 begin
   Choose(dlaPreview);
 end;
+
+procedure TDispatchListForm.PrintCenterClick(Sender: TObject);
+begin Choose(dlaPrintCenter); end;
 
 procedure TDispatchListForm.CloseClick(Sender: TObject);
 begin Choose(dlaClose); end;

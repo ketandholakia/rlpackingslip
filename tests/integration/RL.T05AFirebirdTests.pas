@@ -70,8 +70,8 @@ type
 implementation
 
 uses
-  System.SysUtils, System.IniFiles, System.Variants,
-  FireDAC.Stan.Error, FireDAC.Stan.Option, RL.DatabaseProfileFile,
+  System.SysUtils, System.Classes, System.IniFiles, System.Variants,
+  FireDAC.Stan.Error, FireDAC.Stan.Option, FireDAC.Stan.Param, RL.DatabaseProfileFile,
   RL.FireDACMigrationTarget, RL.MigrationManifest, RL.PackagedMigrationSource,
   RL.RecoveryEvidenceFile, RL.WindowsCredentials;
 
@@ -96,7 +96,7 @@ begin
   try
     Query.Connection := Connection;
     Query.SQL.Text := SQL;
-    Assert.AreEqual(Length(Values), Query.Params.Count, 'Unexpected bound parameter count.');
+    Assert.AreEqual(Integer(Length(Values)), Query.Params.Count, 'Unexpected bound parameter count.');
     for Index := 0 to High(Values) do
       Query.Params[Index].Value := Values[Index];
     Query.Open;
@@ -113,7 +113,7 @@ var
   Command: TFDStoredProc;
   Index: Integer;
 begin
-  Assert.AreEqual(Length(Names), Length(Values), 'Unexpected procedure parameter count.');
+  Assert.AreEqual(Integer(Length(Names)), Integer(Length(Values)), 'Unexpected procedure parameter count.');
   Command := TFDStoredProc.Create(nil);
   try
     Command.Connection := Connection;
@@ -274,7 +274,7 @@ begin
   Prior := Copy(Expected,0,Prefix);
   C := Open(Key,'',AliasName);
   try
-    if Prefix = 0 then Assert.AreEqual(0,Length(ReadFireDACMigrationInventory(C)))
+    if Prefix = 0 then Assert.AreEqual(0,Integer(Length(ReadFireDACMigrationInventory(C))))
     else
     begin
       Assert.IsTrue(CheckSchemaCompatibility(Prior,ReadFireDACMigrationInventory(C)) = scCompatible);
@@ -399,7 +399,7 @@ procedure TT05AFirebirdTests.ClaimCopy;
 begin
   Beat(FAgent);
   FFence := Claim(FAgent,FAttempt);
-  Assert.AreEqual(36,Length(FFence));
+  Assert.AreEqual(36,Integer(Length(FFence)));
   CommitStep(FAgent);
 end;
 
@@ -688,8 +688,8 @@ procedure TT05AFirebirdTests.ArmOnceAndSeparatePhysical;
 begin
   PrepareCopy(906,2);
   ClaimCopy;
-  Assert.AreEqual(64,Length(VarToStr(ExecuteProcedure(FAgent,'RL_PRINT_READ','PROOF_HASH',
-    ['P_ATTEMPT','P_GENERATION','P_EPOCH','P_FENCE'],[FAttempt,7,Epoch,FFence]))));
+  Assert.AreEqual(64,Integer(Length(VarToStr(ExecuteProcedure(FAgent,'RL_PRINT_READ','PROOF_HASH',
+    ['P_ATTEMPT','P_GENERATION','P_EPOCH','P_FENCE'],[FAttempt,7,Epoch,FFence])))));
   FTag := Arm(FAgent,FAttempt,FFence);
   ExpectDatabaseError(procedure begin Finish(FAgent,FAttempt,FFence,'SUBMITTED',FTag,10); end,
     [UserException]);

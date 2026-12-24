@@ -1,0 +1,1753 @@
+{
+  "phase": "P05-RT3 FireDAC integration qualification",
+  "date": "2026-12-23",
+  "branch": "codex/phase-05-rt3-firedac-integration",
+  "head": "3560171fec77b3233270e955429c2aa40cb69ba7",
+  "verdict": "PASSED - READY FOR OPERATOR REVIEW (RT3 corrections uncommitted)",
+  "toolchain_provenance": "NOT QUALIFIED (existing operator-authorized project toolchain used; no provenance/licensing resolution claimed)",
+  "environment": {
+    "server": "installed Firebird 5.0.4 x86 runtime copied to fresh private temp roots; private SECURITY5.FDB seeded per run; no shared service/port 3050/config change",
+    "client": {
+      "path": "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll",
+      "sha256": "0b8b81b733820008a0287498912c0a308cfcc35370de8cc4d496538df7aa93a6",
+      "pe": "AMD64",
+      "version": "WI-V5.0.4.1812"
+    },
+    "isolation": "loopback only; non-3050 private ports 43050/43051/43052/43053/43054; private DB/FDB/credentials removed after each suite; shared snapshot unchanged every run"
+  },
+  "migrations": {
+    "first_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa",
+    "last_sha256": "96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694",
+    "all_byte_identical": true,
+    "entries": [
+      {
+        "version": 1,
+        "file": "database/001_initial.sql",
+        "baseline_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa",
+        "actual_sha256": "4e9ef8ac18f2a3ed86d6941eb689fe8e8caaa1ec42337fd892a7a6f37fc3c8aa",
+        "preserved": true
+      },
+      {
+        "version": 2,
+        "file": "database/002_authorization.sql",
+        "baseline_sha256": "c7202f031574998ecf1b727ac00890eb4535166c1980f5bfd6d84bc394a25f89",
+        "actual_sha256": "c7202f031574998ecf1b727ac00890eb4535166c1980f5bfd6d84bc394a25f89",
+        "preserved": true
+      },
+      {
+        "version": 3,
+        "file": "database/003_customer_masters.sql",
+        "baseline_sha256": "2d7676b4ce937010313488f803d46b8c9094c21adad0eedc3efb77fedd0f186f",
+        "actual_sha256": "2d7676b4ce937010313488f803d46b8c9094c21adad0eedc3efb77fedd0f186f",
+        "preserved": true
+      },
+      {
+        "version": 4,
+        "file": "database/004_catalog_masters.sql",
+        "baseline_sha256": "1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56",
+        "actual_sha256": "1937de92b283a4bc374d2892f0f51ddaf0caefb38c84a8b8310e662494605e56",
+        "preserved": true
+      },
+      {
+        "version": 5,
+        "file": "database/005_dispatch_drafts.sql",
+        "baseline_sha256": "41fc2610a16e19adccaa9c32164fd5f66468e15d2bbffa5c80bbc3c5d7eb4c88",
+        "actual_sha256": "41fc2610a16e19adccaa9c32164fd5f66468e15d2bbffa5c80bbc3c5d7eb4c88",
+        "preserved": true
+      },
+      {
+        "version": 6,
+        "file": "database/006_dispatch_issue.sql",
+        "baseline_sha256": "1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c",
+        "actual_sha256": "1121e569c8e667c23981ea768b14179738920fc4225a3878882cfb9dff3ad90c",
+        "preserved": true
+      },
+      {
+        "version": 7,
+        "file": "database/007_dispatch_lifecycle.sql",
+        "baseline_sha256": "245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354",
+        "actual_sha256": "245d774278611f4119b55929ac029ad1f30c6756b6429cf4ead32117339e6354",
+        "preserved": true
+      },
+      {
+        "version": 8,
+        "file": "database/008_issued_slip_preview.sql",
+        "baseline_sha256": "5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf",
+        "actual_sha256": "5392880c976d7479c588adcf2bd3cca3fadd25c75fbbb8d834ccbc4aa64dafdf",
+        "preserved": true
+      },
+      {
+        "version": 9,
+        "file": "database/009_protected_queue.sql",
+        "baseline_sha256": "5d162a1d224728fdb542962ea051cb18651c77cfbdb14bbc30dd558ed22a59b5",
+        "actual_sha256": "5d162a1d224728fdb542962ea051cb18651c77cfbdb14bbc30dd558ed22a59b5",
+        "preserved": true
+      },
+      {
+        "version": 10,
+        "file": "database/010_module_lock_privileges.sql",
+        "baseline_sha256": "ba7be05a5806357fbbff25f2e907046ca2266f67034685a0dc671a53b1cc5eb6",
+        "actual_sha256": "ba7be05a5806357fbbff25f2e907046ca2266f67034685a0dc671a53b1cc5eb6",
+        "preserved": true
+      },
+      {
+        "version": 11,
+        "file": "database/011_protected_issued_label_catalog.sql",
+        "baseline_sha256": "f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f",
+        "actual_sha256": "f77b011bbeaf83224c1fc6d3580c3a038b64180776d16569ed2feaca01534f3f",
+        "preserved": true
+      },
+      {
+        "version": 12,
+        "file": "database/012_print_request_supersession_guard.sql",
+        "baseline_sha256": "be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a",
+        "actual_sha256": "be35ae1fabbe2d0cb61615124c7c7b54f8a65df2a2b24e711f4253575631f20a",
+        "preserved": true
+      },
+      {
+        "version": 13,
+        "file": "database/013_protected_agent_queue_contract.sql",
+        "baseline_sha256": "4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039",
+        "actual_sha256": "4874e56bd790fff8a177c5b0c8e050df882b8dc21071028ed3f666f1cd4e6039",
+        "preserved": true
+      },
+      {
+        "version": 14,
+        "file": "database/014_protected_print_center_readers.sql",
+        "baseline_sha256": "b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433",
+        "actual_sha256": "b1c1be79e9fedd7a16a710b881afd5f2b8676d02e4d5e0e2990d6dd719ee7433",
+        "preserved": true
+      },
+      {
+        "version": 15,
+        "file": "database/015_protected_print_operational_status.sql",
+        "baseline_sha256": "96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694",
+        "actual_sha256": "96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694",
+        "preserved": true
+      }
+    ]
+  },
+  "baseline": {
+    "debug_rt2_executables": {
+      "T01": {
+        "ok": false,
+        "exit": 1,
+        "total": 6,
+        "errors": 6,
+        "failures": 0,
+        "first_message": "Could not open a verified Firebird session.",
+        "exe_sha256": "24364e4a0147171add1591c223e0f0eb5550848722fba2ee77d1aee3a0f4a8c0",
+        "report_sha256": "3bced1e7e779ce7f3cd753fa28364a28d0419da8d58e712f6a9f6d933ac22f84"
+      },
+      "T02": {
+        "ok": false,
+        "exit": 1,
+        "total": 6,
+        "errors": 6,
+        "failures": 0,
+        "first_message": "Could not open a verified Firebird session.",
+        "exe_sha256": "b720092cfd0ed8850a9e08e556256f193abb940468e9b2626d273f12242b5154",
+        "report_sha256": "9586577d9ee005f59f53d05cf0ec85581ec6934ea41e4ba731512a62d29e8704"
+      },
+      "T03": {
+        "ok": false,
+        "exit": 1,
+        "total": 9,
+        "errors": 9,
+        "failures": 0,
+        "first_message": "Could not open a verified Firebird session.",
+        "exe_sha256": "79a147ffc56ab779fe05695869f94d985d49f40b57d42fb8a351ef4937d306cc",
+        "report_sha256": "f010df9ebc6b04bafc00eead9eb4f773f7e29108fe7b88364db7376f1d3c9530"
+      },
+      "T05A": {
+        "ok": false,
+        "exit": 1,
+        "total": 36,
+        "errors": 36,
+        "failures": 0,
+        "first_message": "Could not open a verified Firebird session.",
+        "exe_sha256": "ef8a68555fb815e23478b9b43772552b1947a3bd878d38b6be406c2b0aedb522",
+        "report_sha256": "8216270f28f8aa1af4c5436b7412870002d2e29a4d019076da3cc057b00a6047"
+      }
+    },
+    "total_methods": 57,
+    "total_errors": 57,
+    "total_failures": 0
+  },
+  "final_integration": {
+    "total_methods": 57,
+    "suites": {
+      "Debug": {
+        "T01": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 2.188,
+          "total": 6,
+          "passed": 6,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "FreshLedgerAppliesBothMigrations",
+            "VersionOneUpgradePreservesExistingRows",
+            "OperatorCanUpdateDraftButCannotBypassGrants",
+            "DisabledOperatorAndAgentRemainRestricted",
+            "OwnerCannotRewriteIssuedSnapshot",
+            "OverlappingClaimsProduceOneDurableFence"
+          ],
+          "exe_sha256": "cfb9be9fa68c01679868241a60b29afedf57a86839aef1274f165ebe33acf408",
+          "exe_bytes": 6348288,
+          "report_sha256": "ac939f847b3ec9833cd6e3e4abafd5a4cbd99eeee5a34abc52771df01118cda3",
+          "stdout_sha256": "42014d9755c16fefa12db0593aab2c2fdd62f5cb2af9d1d731faa459ad17d936",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 87
+          },
+          "database_guids": {
+            "fresh": "{C32F3E6A-3607-4556-8A75-C8A73C6F2277}",
+            "upgrade": "{4C3814FB-3CB6-4916-9D4F-56B096CD6E7A}",
+            "runtime": "{6AC8DF98-A5F2-4FA8-8E4D-A30A7FBD7202}"
+          },
+          "database_post_state": {
+            "fresh": {
+              "ledger_versions": 2,
+              "shutdown_mode": "2"
+            },
+            "upgrade": {
+              "ledger_versions": 2,
+              "shutdown_mode": "2"
+            },
+            "runtime": {
+              "ledger_versions": 2,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 26724,
+            "credentials_removed": [
+              "RL_RT3_E0BDC0D0_T01_AGENT",
+              "RL_RT3_E0BDC0D0_T01_DISABLED",
+              "RL_RT3_E0BDC0D0_T01_OPERATOR",
+              "RL_RT3_E0BDC0D0_T01_OWNER"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T02": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 5.463,
+          "total": 6,
+          "passed": 6,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "CustomerAndAddressCRUD",
+            "CompanyProductAndPackingProfileCRUD",
+            "RoleDenialsAndActiveLookup",
+            "AddressOwnershipAndInactiveCustomer",
+            "InactiveProfileReferencesArePreserved",
+            "OverlappingEditsRejectTheLosingRevision"
+          ],
+          "exe_sha256": "e58ae4ee7b35320550c35c26ca8a48bc3a0f9963c19ad5dc879858b5329a1414",
+          "exe_bytes": 6463488,
+          "report_sha256": "5c67ec7d2947df92b1aae39e2e2db2c0ed4218fd6066788f505df2bff4fae03a",
+          "stdout_sha256": "022abfea7d5581233ff3cdf0195c8ef72461f84b69ef8fb7a4270a6be2f5df11",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 226
+          },
+          "database_guids": {
+            "masters": "{CEE02050-985B-458A-BFD4-E13B3F9A5B87}"
+          },
+          "database_post_state": {
+            "masters": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 16460,
+            "credentials_removed": [
+              "RL_RT3_B07245D3_T02_ADMIN_A",
+              "RL_RT3_B07245D3_T02_ADMIN_B",
+              "RL_RT3_B07245D3_T02_AGENT",
+              "RL_RT3_B07245D3_T02_DISABLED_ADMIN",
+              "RL_RT3_B07245D3_T02_OPERATOR",
+              "RL_RT3_B07245D3_T02_OWNER",
+              "RL_RT3_B07245D3_T02_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T03": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 12.771,
+          "total": 9,
+          "passed": 9,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "DraftRoundTripAndStableIdentities",
+            "PORequiredAtIssueAndNumbersUnique",
+            "OverlappingDraftRevision",
+            "NativeDenialAndWholeAggregateRollback",
+            "CorrectionPreservesOriginalAndReconcilesToken",
+            "IssueIsAtomicIdempotentAndFrozen",
+            "IssuedProofReadIsScopedAndReadOnly",
+            "DispatchListAndDraftCancellation",
+            "IssuedCancellationAndClosurePreserveHistory"
+          ],
+          "exe_sha256": "b81a38d7f9bc3a027c1d214eb03329919e34aec611696b99f9772964bd030f41",
+          "exe_bytes": 6777856,
+          "report_sha256": "1342e20748c120f56fcaec88deb95a5486d3586382626061aaeeeba00e513a0d",
+          "stdout_sha256": "169276caa3e290b70d81e407da8bb56cbc21cf07a8214e251ac5879730e15d40",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 554
+          },
+          "database_guids": {
+            "dispatch": "{8D80AAE3-8124-43B6-9967-2669DD48CBA2}"
+          },
+          "database_post_state": {
+            "dispatch": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 18192,
+            "credentials_removed": [
+              "RL_RT3_C17191A9_T03_ADMIN",
+              "RL_RT3_C17191A9_T03_OPERATOR",
+              "RL_RT3_C17191A9_T03_OWNER",
+              "RL_RT3_C17191A9_T03_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ],
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T05A": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 13.496,
+          "total": 36,
+          "passed": 36,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "FreshThroughNine",
+            "UpgradeEightPreservesProof",
+            "DefaultCopy",
+            "EmptySelection",
+            "InvalidUUID",
+            "SameUUID",
+            "ChangedFingerprint",
+            "DuplicateOriginal",
+            "ConcurrentOriginals",
+            "ConcurrentMatchingToken",
+            "ZeroCopies",
+            "TooManyCopies",
+            "ExtraCopiesNeedConsent",
+            "ConfirmedExpansion",
+            "MissingBitmap",
+            "MalformedMatchingHash",
+            "TamperedProof",
+            "UnknownProfileBinding",
+            "ForeignLabelRollsBackBatch",
+            "ExplicitRollback",
+            "DisabledPrincipal",
+            "UnassignedAgent",
+            "ForbiddenMutations",
+            "LegacyBypassDenied",
+            "WrongGeneration",
+            "WrongEpoch",
+            "OverlappingClaims",
+            "CancelWins",
+            "ClaimWins",
+            "HeldArmDenied",
+            "StaleFenceAndGeneration",
+            "ArmOnceAndSeparatePhysical",
+            "UnknownNoReplay",
+            "SupervisorReplacement",
+            "RestoreRotationHoldsOldWork",
+            "ExpiredHeartbeatRequiresIsolation"
+          ],
+          "exe_sha256": "a34407caedff51cf7282fa5262161ae8cddbb542a21b91102081224c1b1ee949",
+          "exe_bytes": 6412288,
+          "report_sha256": "d320246262bd2e576948eaf7ee060dfe8c9f9a65b7eb1f676cd0c32586973e9d",
+          "stdout_sha256": "e9a8a8521b987dc4bcc3a544e5cea1e69d454e45a117d49fd970822d25036f90",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 585
+          },
+          "database_guids": {
+            "fresh": "{8A168F70-43F5-4BAA-A4F3-D9370320BEF4}",
+            "upgrade": "{C8031314-EF03-4F36-839D-B3789B21C7E2}",
+            "runtime": "{BD74D6E9-5092-4F5F-93EB-048C49DBE3EC}",
+            "restore": "{7F2017B7-9C2C-4A81-85CE-F9D0564225C5}",
+            "stale": "{DE29807C-E433-4DF9-927C-2391591A5193}"
+          },
+          "database_post_state": {
+            "fresh": {
+              "ledger_versions": 15,
+              "shutdown_mode": "2"
+            },
+            "upgrade": {
+              "ledger_versions": 15,
+              "shutdown_mode": "2"
+            },
+            "runtime": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            },
+            "restore": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            },
+            "stale": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 7584,
+            "credentials_removed": [
+              "RL_RT3_D2252C6F_T05A_OWNER",
+              "RL_RT3_D2252C6F_T05_ADMIN",
+              "RL_RT3_D2252C6F_T05_AGENT",
+              "RL_RT3_D2252C6F_T05_DISABLED",
+              "RL_RT3_D2252C6F_T05_OPERATOR",
+              "RL_RT3_D2252C6F_T05_OTHER",
+              "RL_RT3_D2252C6F_T05_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ],
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        }
+      },
+      "Release": {
+        "T01": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 2.166,
+          "total": 6,
+          "passed": 6,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "FreshLedgerAppliesBothMigrations",
+            "VersionOneUpgradePreservesExistingRows",
+            "OperatorCanUpdateDraftButCannotBypassGrants",
+            "DisabledOperatorAndAgentRemainRestricted",
+            "OwnerCannotRewriteIssuedSnapshot",
+            "OverlappingClaimsProduceOneDurableFence"
+          ],
+          "exe_sha256": "891cd744d4456d37008a7a0921966efe46bda18e46f8e50698f92b18cb47d1f5",
+          "exe_bytes": 6266368,
+          "report_sha256": "d6615c9de3080873b11e2e1e34c757d1fab6c8afca7200770e644dc10256e681",
+          "stdout_sha256": "42014d9755c16fefa12db0593aab2c2fdd62f5cb2af9d1d731faa459ad17d936",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 89
+          },
+          "database_guids": {
+            "fresh": "{92AF35E9-063C-45CC-8809-77462F963BF6}",
+            "upgrade": "{0EEEBC0A-DE98-4F97-819F-A21EA16443E7}",
+            "runtime": "{50BC3209-14D3-469A-B6C7-38D35AFD3B15}"
+          },
+          "database_post_state": {
+            "fresh": {
+              "ledger_versions": 2,
+              "shutdown_mode": "2"
+            },
+            "upgrade": {
+              "ledger_versions": 2,
+              "shutdown_mode": "2"
+            },
+            "runtime": {
+              "ledger_versions": 2,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 25376,
+            "credentials_removed": [
+              "RL_RT3_FC4DCB3B_T01_AGENT",
+              "RL_RT3_FC4DCB3B_T01_DISABLED",
+              "RL_RT3_FC4DCB3B_T01_OPERATOR",
+              "RL_RT3_FC4DCB3B_T01_OWNER"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T02": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 5.09,
+          "total": 6,
+          "passed": 6,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "CustomerAndAddressCRUD",
+            "CompanyProductAndPackingProfileCRUD",
+            "RoleDenialsAndActiveLookup",
+            "AddressOwnershipAndInactiveCustomer",
+            "InactiveProfileReferencesArePreserved",
+            "OverlappingEditsRejectTheLosingRevision"
+          ],
+          "exe_sha256": "1d2ca2e98c3ca62dd7a7d5ee51efd671e59ecbae3da55c6ce15461e767f29aa4",
+          "exe_bytes": 6370304,
+          "report_sha256": "154b2e63ac7b8135a5dbb5fa9dcdbca5a8552655a601db69fa26f1e8277db2c5",
+          "stdout_sha256": "022abfea7d5581233ff3cdf0195c8ef72461f84b69ef8fb7a4270a6be2f5df11",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 213
+          },
+          "database_guids": {
+            "masters": "{753DD326-D5BB-4F52-A2CB-56917852723C}"
+          },
+          "database_post_state": {
+            "masters": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 31312,
+            "credentials_removed": [
+              "RL_RT3_7C9B7CB6_T02_ADMIN_A",
+              "RL_RT3_7C9B7CB6_T02_ADMIN_B",
+              "RL_RT3_7C9B7CB6_T02_AGENT",
+              "RL_RT3_7C9B7CB6_T02_DISABLED_ADMIN",
+              "RL_RT3_7C9B7CB6_T02_OPERATOR",
+              "RL_RT3_7C9B7CB6_T02_OWNER",
+              "RL_RT3_7C9B7CB6_T02_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T03": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 11.944,
+          "total": 9,
+          "passed": 9,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "DraftRoundTripAndStableIdentities",
+            "PORequiredAtIssueAndNumbersUnique",
+            "OverlappingDraftRevision",
+            "NativeDenialAndWholeAggregateRollback",
+            "CorrectionPreservesOriginalAndReconcilesToken",
+            "IssueIsAtomicIdempotentAndFrozen",
+            "IssuedProofReadIsScopedAndReadOnly",
+            "DispatchListAndDraftCancellation",
+            "IssuedCancellationAndClosurePreserveHistory"
+          ],
+          "exe_sha256": "35494171e5baa7f0ae815a12cdcf7932b010dcff44d3e0a1d839f5887ff6c62f",
+          "exe_bytes": 6679040,
+          "report_sha256": "9734f113c9e30e79114a5c4bfc40c245d886630b451c117797dc6d308ddc8616",
+          "stdout_sha256": "169276caa3e290b70d81e407da8bb56cbc21cf07a8214e251ac5879730e15d40",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 517
+          },
+          "database_guids": {
+            "dispatch": "{D30AC50D-400C-4DD4-BD48-0E1E273C0619}"
+          },
+          "database_post_state": {
+            "dispatch": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 14292,
+            "credentials_removed": [
+              "RL_RT3_3E356AFE_T03_ADMIN",
+              "RL_RT3_3E356AFE_T03_OPERATOR",
+              "RL_RT3_3E356AFE_T03_OWNER",
+              "RL_RT3_3E356AFE_T03_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ],
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        },
+        "T05A": {
+          "ok": true,
+          "exit": 0,
+          "duration_seconds": 13.317,
+          "total": 36,
+          "passed": 36,
+          "failures": 0,
+          "attrs": {
+            "errors": "0",
+            "failures": "0",
+            "ignored": "0",
+            "not-run": "0",
+            "skipped": "0",
+            "invalid": "0",
+            "inconclusive": "0"
+          },
+          "names": [
+            "FreshThroughNine",
+            "UpgradeEightPreservesProof",
+            "DefaultCopy",
+            "EmptySelection",
+            "InvalidUUID",
+            "SameUUID",
+            "ChangedFingerprint",
+            "DuplicateOriginal",
+            "ConcurrentOriginals",
+            "ConcurrentMatchingToken",
+            "ZeroCopies",
+            "TooManyCopies",
+            "ExtraCopiesNeedConsent",
+            "ConfirmedExpansion",
+            "MissingBitmap",
+            "MalformedMatchingHash",
+            "TamperedProof",
+            "UnknownProfileBinding",
+            "ForeignLabelRollsBackBatch",
+            "ExplicitRollback",
+            "DisabledPrincipal",
+            "UnassignedAgent",
+            "ForbiddenMutations",
+            "LegacyBypassDenied",
+            "WrongGeneration",
+            "WrongEpoch",
+            "OverlappingClaims",
+            "CancelWins",
+            "ClaimWins",
+            "HeldArmDenied",
+            "StaleFenceAndGeneration",
+            "ArmOnceAndSeparatePhysical",
+            "UnknownNoReplay",
+            "SupervisorReplacement",
+            "RestoreRotationHoldsOldWork",
+            "ExpiredHeartbeatRequiresIsolation"
+          ],
+          "exe_sha256": "80ed4db444a0a6d3f4edbf693d433fa6476768b9ae5ec24cf50a302e3bab0fae",
+          "exe_bytes": 6328320,
+          "report_sha256": "beb1fafe1fe886ba590e1531762e5ea7abdf7316b1dab682fe7bd330e2e7f5c6",
+          "stdout_sha256": "e9a8a8521b987dc4bcc3a544e5cea1e69d454e45a117d49fd970822d25036f90",
+          "loaded_fbclient_modules": {
+            "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 574
+          },
+          "database_guids": {
+            "fresh": "{3E1350AC-6A9F-4B0F-889B-FBDA774CD091}",
+            "upgrade": "{4C078479-AF7C-43D4-A127-5BC7E2D74CD8}",
+            "runtime": "{AE42A765-DEBE-450F-9ABE-7676F63DF727}",
+            "restore": "{F0FC8137-86E6-415B-841F-10AF227903A3}",
+            "stale": "{A1DB9DFB-39CF-4EFC-90AA-2FA2E8A3A2B6}"
+          },
+          "database_post_state": {
+            "fresh": {
+              "ledger_versions": 15,
+              "shutdown_mode": "2"
+            },
+            "upgrade": {
+              "ledger_versions": 15,
+              "shutdown_mode": "2"
+            },
+            "runtime": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            },
+            "restore": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            },
+            "stale": {
+              "ledger_versions": 15,
+              "shutdown_mode": "0"
+            }
+          },
+          "cleanup": {
+            "server_stopped": true,
+            "server_pid": 31364,
+            "credentials_removed": [
+              "RL_RT3_80D17AF6_T05A_OWNER",
+              "RL_RT3_80D17AF6_T05_ADMIN",
+              "RL_RT3_80D17AF6_T05_AGENT",
+              "RL_RT3_80D17AF6_T05_DISABLED",
+              "RL_RT3_80D17AF6_T05_OPERATOR",
+              "RL_RT3_80D17AF6_T05_OTHER",
+              "RL_RT3_80D17AF6_T05_SUPERVISOR"
+            ],
+            "shared_unchanged": true,
+            "shared_after": {
+              "services": [
+                {
+                  "Name": "FirebirdServerDefaultInstance",
+                  "State": "Running",
+                  "ProcessId": 4544,
+                  "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+                }
+              ],
+              "port3050": [
+                {
+                  "LocalAddress": "::",
+                  "LocalPort": 3050,
+                  "OwningProcess": 4544
+                }
+              ],
+              "configuration": [
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+                  "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+                  "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+                },
+                {
+                  "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+                  "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+                }
+              ]
+            },
+            "private_root_exists": false,
+            "fdb_remaining": []
+          }
+        }
+      }
+    }
+  },
+  "fireDAC_mappings": {
+    "total": 44,
+    "qualified": 44,
+    "mappings": [
+      {
+        "procedure": "RL_READ_ISSUED_CATALOG_V2",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.ReadCatalog`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_READ_PRINT_BINDING_V1",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.ReadBinding`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_LOOKUP_V1",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.Lookup`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_ENQUEUE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.Enqueue`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_STATUS",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.Status`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_CANCEL",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.Cancel`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_RECONCILE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.Reconcile`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_OBSERVE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintRequests` / `TRequestRepository.RecordObservation`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_READ_DISPATCH_LIMITS",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `ConnectFireDACDispatchDraftService`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_DISPATCH_DRAFT",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchDraftStore.Save`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_CREATE_DISPATCH_CORRECTION",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchDraftStore.CreateCorrection`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_LOAD_DISPATCH_DRAFT",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchDraftStore.TryOpen/TryReload`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_LOOKUP_ISSUE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchIssueStore.TryResolveIssue`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_ISSUE_CANDIDATES",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchIssueStore.CommitIssue`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_ISSUE_DISPATCH",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchIssueStore.CommitIssue`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_LIST_ISSUED_SLIP_ITEMS",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACIssuedSlipReader.ListItems`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_READ_ISSUED_SLIP",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACIssuedSlipReader.ReadBox`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_DISPATCHES_V2",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchWorkflowStore.Search`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_RESOLVE_DISPATCH_TRANSITION",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchWorkflowStore.RunTransition`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_APPLY_DISPATCH_TRANSITION",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACDispatchDrafts` / `TFireDACDispatchWorkflowStore.RunTransition`",
+        "evidence": "T03 Integration (9/9 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_COMPANY",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SaveCompany`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_CUSTOMER",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SaveCustomer`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_DELIVERY_ADDRESS",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SaveDeliveryAddress`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_PACKING_PROFILE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SavePackingProfile`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SAVE_PRODUCT",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SaveProduct`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_COMPANIES",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SearchCompanies`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_CUSTOMERS",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SearchCustomers`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_DELIVERY_ADDRESSES",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SearchDeliveryAddresses`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_PACKING_PROFILES",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SearchPackingProfiles`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_SEARCH_PRODUCTS",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACMasters` / `TFireDACMastersRepository.SearchProducts`",
+        "evidence": "T02 Integration (6/6 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_QUEUE_LIST_V1",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintCenterReaders` / `TPrintCenterFireDACReaders.ListJobsInTransaction/ReadJobDetailInTransaction`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_JOB_ATTEMPTS_V1",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintCenterReaders` / `TPrintCenterFireDACReaders.ReadJobDetailInTransaction`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_LIST_PRINT_BINDINGS_V1",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintCenterReaders` / `TPrintCenterFireDACReaders.ListBindingsInTransaction`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_READ_PRINT_BINDING_V2",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintCenterReaders` / `TPrintCenterFireDACReaders.ReadBindingInTransaction`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_OPERATIONAL_STATUS_V1",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintOperationalStatus` / `TFireDACOperationalStatusReader.ReadInTransaction`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_HEARTBEAT",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.PublishHeartbeat`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_NEXT_ATTEMPT",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.NextAttempt/ProbeClaim`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_CLAIM_V2",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.Claim/ProbeClaim`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_READ_V2",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.ReadMaterial`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_ARM",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.Arm`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_FINISH",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.Finish`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_RECEIPT",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.TryStoredReceipt`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_ATTEMPT_STATE",
+        "kind": "EXECUTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.AttemptState`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      },
+      {
+        "procedure": "RL_PRINT_RECOVERY_LIST",
+        "kind": "SELECTABLE",
+        "mapping": "`RL.FireDACPrintAgentQueue` / `TFireDACPrintAgentQueue.InspectStartup`",
+        "evidence": "RT3 FireDAC production probe (22/22 Debug + Release)",
+        "status": "PASS"
+      }
+    ]
+  },
+  "probe": {
+    "Debug": {
+      "ok": true,
+      "exit": 0,
+      "exe_sha256": "ce2be9007651f000e81664615e878f9d1ba052c9e75551c621985903a683a4d2",
+      "exe_bytes": 5151744,
+      "duration_seconds": 1.762,
+      "stdout_sha256": "74e63e130756d33cfda2da65d3d3c0f26604af9c33dc9242f5eee050e1ce11cd",
+      "passed": [
+        "RL_READ_ISSUED_CATALOG_V2",
+        "RL_READ_PRINT_BINDING_V1",
+        "RL_PRINT_LOOKUP_V1",
+        "RL_PRINT_STATUS",
+        "RL_PRINT_QUEUE_LIST_V1",
+        "RL_PRINT_JOB_ATTEMPTS_V1",
+        "RL_LIST_PRINT_BINDINGS_V1",
+        "RL_READ_PRINT_BINDING_V2",
+        "RL_PRINT_OPERATIONAL_STATUS_V1",
+        "RL_PRINT_HEARTBEAT",
+        "RL_PRINT_RECOVERY_LIST",
+        "RL_NEXT_ATTEMPT",
+        "RL_PRINT_CLAIM_V2",
+        "RL_PRINT_READ_V2",
+        "RL_PRINT_ARM",
+        "RL_PRINT_FINISH",
+        "RL_PRINT_RECEIPT",
+        "RL_PRINT_ATTEMPT_STATE",
+        "RL_PRINT_OBSERVE",
+        "RL_PRINT_ENQUEUE",
+        "RL_PRINT_CANCEL",
+        "RL_PRINT_RECONCILE"
+      ],
+      "failed": [],
+      "loaded_fbclient_modules": {
+        "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 64
+      },
+      "database_guid": "{5CB3982F-C760-4518-B105-4225944D13DC}",
+      "fixture": {
+        "stock_sha256": "1d0e101a78d50182ab6f5bb20ee7a3648f1657d574afd4d1e2ddbe2317bd1aae",
+        "snapshot_sha256": "94bfe19d9b66d87817360a3c3647d027c46eeb9f6e0d9ff0185dc83227290148",
+        "proof_sha256": "17e1bc525b7c7d0b41acdbadd311095e331c4c42ce3bb41063d388481caf1a29",
+        "proof_bytes": 66
+      },
+      "cleanup": {
+        "server_stopped": true,
+        "server_pid": 28516,
+        "credentials_removed": [
+          "RL_RT3_C5B7CFF8_T05_AGENT",
+          "RL_RT3_C5B7CFF8_T05_OPERATOR",
+          "RL_RT3_C5B7CFF8_T05_SUPERVISOR"
+        ],
+        "shared_unchanged": true,
+        "shared_after": {
+          "port3050": [
+            {
+              "LocalAddress": "::",
+              "LocalPort": 3050,
+              "OwningProcess": 4544
+            }
+          ],
+          "configuration": [
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+              "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+            },
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+              "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+            },
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+              "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+            }
+          ],
+          "services": [
+            {
+              "Name": "FirebirdServerDefaultInstance",
+              "State": "Running",
+              "ProcessId": 4544,
+              "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+            }
+          ]
+        },
+        "private_root_exists": false,
+        "fdb_remaining": []
+      },
+      "raw_result": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_probe_run_20261223_03\\result_PROBE.json"
+    },
+    "Release": {
+      "ok": true,
+      "exit": 0,
+      "exe_sha256": "37610c82601611135d38a73e8ad18ee88b59c45e6e067189bacf344db02c695e",
+      "exe_bytes": 5133824,
+      "duration_seconds": 1.595,
+      "stdout_sha256": "74e63e130756d33cfda2da65d3d3c0f26604af9c33dc9242f5eee050e1ce11cd",
+      "passed": [
+        "RL_READ_ISSUED_CATALOG_V2",
+        "RL_READ_PRINT_BINDING_V1",
+        "RL_PRINT_LOOKUP_V1",
+        "RL_PRINT_STATUS",
+        "RL_PRINT_QUEUE_LIST_V1",
+        "RL_PRINT_JOB_ATTEMPTS_V1",
+        "RL_LIST_PRINT_BINDINGS_V1",
+        "RL_READ_PRINT_BINDING_V2",
+        "RL_PRINT_OPERATIONAL_STATUS_V1",
+        "RL_PRINT_HEARTBEAT",
+        "RL_PRINT_RECOVERY_LIST",
+        "RL_NEXT_ATTEMPT",
+        "RL_PRINT_CLAIM_V2",
+        "RL_PRINT_READ_V2",
+        "RL_PRINT_ARM",
+        "RL_PRINT_FINISH",
+        "RL_PRINT_RECEIPT",
+        "RL_PRINT_ATTEMPT_STATE",
+        "RL_PRINT_OBSERVE",
+        "RL_PRINT_ENQUEUE",
+        "RL_PRINT_CANCEL",
+        "RL_PRINT_RECONCILE"
+      ],
+      "failed": [],
+      "loaded_fbclient_modules": {
+        "D:\\github\\RLpackingslip\\third_party\\firebird\\5.0.4.1812-x64-client\\fbclient.dll": 62
+      },
+      "database_guid": "{83B9E998-4421-4AA2-A186-3808BDAA0E07}",
+      "fixture": {
+        "stock_sha256": "1d0e101a78d50182ab6f5bb20ee7a3648f1657d574afd4d1e2ddbe2317bd1aae",
+        "snapshot_sha256": "94bfe19d9b66d87817360a3c3647d027c46eeb9f6e0d9ff0185dc83227290148",
+        "proof_sha256": "17e1bc525b7c7d0b41acdbadd311095e331c4c42ce3bb41063d388481caf1a29",
+        "proof_bytes": 66
+      },
+      "cleanup": {
+        "server_stopped": true,
+        "server_pid": 23024,
+        "credentials_removed": [
+          "RL_RT3_00E401BE_T05_AGENT",
+          "RL_RT3_00E401BE_T05_OPERATOR",
+          "RL_RT3_00E401BE_T05_SUPERVISOR"
+        ],
+        "shared_unchanged": true,
+        "shared_after": {
+          "configuration": [
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.conf",
+              "Hash": "FC9EEA73F1CDB44574CBF28DB37C0B424F264ACF681D1259438AE6427BBA12A9"
+            },
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\databases.conf",
+              "Hash": "0E6D966E8523260FE6677572BF5481CD2284E942F45AAAE4211442CAF7A04E0B"
+            },
+            {
+              "Path": "C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\plugins.conf",
+              "Hash": "4839AA44C4F3976965F698232C001DCB52C8E1C10D2B362D01AD11994E9E1DF6"
+            }
+          ],
+          "services": [
+            {
+              "Name": "FirebirdServerDefaultInstance",
+              "State": "Running",
+              "ProcessId": 4544,
+              "PathName": "\"C:\\Program Files (x86)\\Firebird\\Firebird_5_0\\firebird.exe\" -s DefaultInstance"
+            }
+          ],
+          "port3050": [
+            {
+              "LocalAddress": "::",
+              "LocalPort": 3050,
+              "OwningProcess": 4544
+            }
+          ]
+        },
+        "private_root_exists": false,
+        "fdb_remaining": []
+      },
+      "raw_result": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_probe_release_20261223_01\\result_PROBE.json"
+    }
+  },
+  "unit": {
+    "total": 733,
+    "results": {
+      "Debug-normal": {
+        "exit": 0,
+        "total": 733,
+        "errors": 0,
+        "failures": 0,
+        "report_sha256": "ee55472eb93430a346e71b31ba684224a53b8dee594330db7b9b853303345596",
+        "log_sha256": "4bcee590f262cdc5e61f87d42dee5a0744edc80e2d79cf5cd7c682685be72278",
+        "temp_mode": "normal"
+      },
+      "Debug-long": {
+        "exit": 0,
+        "total": 733,
+        "errors": 0,
+        "failures": 0,
+        "report_sha256": "78bee9a662cdf636c64e69d20e1d0fd64bb8caf0786185d2d3ee24f1010a216f",
+        "log_sha256": "4bcee590f262cdc5e61f87d42dee5a0744edc80e2d79cf5cd7c682685be72278",
+        "temp_mode": "long"
+      },
+      "Release-normal": {
+        "exit": 0,
+        "total": 733,
+        "errors": 0,
+        "failures": 0,
+        "report_sha256": "57c81b05f48c68f229b7200f3c85bad8811969c9789c5ee9abf446dd8473dbb8",
+        "log_sha256": "4bcee590f262cdc5e61f87d42dee5a0744edc80e2d79cf5cd7c682685be72278",
+        "temp_mode": "normal"
+      },
+      "Release-long": {
+        "exit": 0,
+        "total": 733,
+        "errors": 0,
+        "failures": 0,
+        "report_sha256": "d0d5612ecded1cd4f81c9ed7ff509e5d58a409ccfff443cda17d8fbe2d96b13f",
+        "log_sha256": "4bcee590f262cdc5e61f87d42dee5a0744edc80e2d79cf5cd7c682685be72278",
+        "temp_mode": "long"
+      }
+    }
+  },
+  "build": {
+    "targets": 20,
+    "all_ok": true,
+    "artifacts": [
+      {
+        "config": "Debug",
+        "target": "RadheLabels",
+        "bytes": 8761344,
+        "sha256": "b88093243c36b32dc6d1f3d8de334b81ef623460e4b6cd2c924a33f20b3ca485",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheMigrate",
+        "bytes": 5326336,
+        "sha256": "2c7c6ebed19f9bb3c1e406b4c90a89747d1270503eab5a5bf65ef5a82090c813",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadhePrintAgent",
+        "bytes": 4975616,
+        "sha256": "647a6a4f01926585af6841225840d82c3b478e3e9179c9ae366e55095d254d92",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheFoundationTests",
+        "bytes": 5781504,
+        "sha256": "b441baf9f22f11474b7f522d73a7ba810c4d385ff1f69206425d2395f6de4007",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheT01Integration",
+        "bytes": 6348288,
+        "sha256": "cfb9be9fa68c01679868241a60b29afedf57a86839aef1274f165ebe33acf408",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheT02Integration",
+        "bytes": 6463488,
+        "sha256": "e58ae4ee7b35320550c35c26ca8a48bc3a0f9963c19ad5dc879858b5329a1414",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheT03Integration",
+        "bytes": 6777856,
+        "sha256": "b81a38d7f9bc3a027c1d214eb03329919e34aec611696b99f9772964bd030f41",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "RadheT05AIntegration",
+        "bytes": 6412288,
+        "sha256": "a34407caedff51cf7282fa5262161ae8cddbb542a21b91102081224c1b1ee949",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "FireDACSpike",
+        "bytes": 4608512,
+        "sha256": "58a545122603561c0f8106c4fdfcd2e92b613febef15615fd418abfbc695db73",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Debug",
+        "target": "P00Tests",
+        "bytes": 3236864,
+        "sha256": "494b8e18168d1e2c7d24d7edbff95349795de1357638b52976c6b342d9aaf98b",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheLabels",
+        "bytes": 8678912,
+        "sha256": "283cc23a1f7d611dbed976ad946340f89bb28c3a0cd66b84609752fec49f98dd",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheMigrate",
+        "bytes": 5316608,
+        "sha256": "87c8062b7d45611a52ee2e18a9d8e91cb43a0fb7d02996c48ddbbc7d5032b090",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadhePrintAgent",
+        "bytes": 4966912,
+        "sha256": "d1175be4d2cc4946c853daa1167f8239368a01849ecb9128120e2b3f0c60b6d0",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheFoundationTests",
+        "bytes": 5605888,
+        "sha256": "b881c53b98d77d020423c8a2e2f922bf2feefb25c95e22f83277f52057b74945",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheT01Integration",
+        "bytes": 6266368,
+        "sha256": "891cd744d4456d37008a7a0921966efe46bda18e46f8e50698f92b18cb47d1f5",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheT02Integration",
+        "bytes": 6370304,
+        "sha256": "1d2ca2e98c3ca62dd7a7d5ee51efd671e59ecbae3da55c6ce15461e767f29aa4",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheT03Integration",
+        "bytes": 6679040,
+        "sha256": "35494171e5baa7f0ae815a12cdcf7932b010dcff44d3e0a1d839f5887ff6c62f",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "RadheT05AIntegration",
+        "bytes": 6328320,
+        "sha256": "80ed4db444a0a6d3f4edbf693d433fa6476768b9ae5ec24cf50a302e3bab0fae",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "FireDACSpike",
+        "bytes": 4608512,
+        "sha256": "1e1d6d36b96596b51ec24156e396d80a63581021a9b020516d572ea6ad300231",
+        "exit": 0,
+        "ok": true
+      },
+      {
+        "config": "Release",
+        "target": "P00Tests",
+        "bytes": 3162624,
+        "sha256": "3b6fd70f26cf74cd188ebcfcaa4ddba1fe38dd4855f8f5b551fcb5b27a978b40",
+        "exit": 0,
+        "ok": true
+      }
+    ]
+  },
+  "f18_journal": {
+    "previous_failure": "Release stability with long qualification root reached Windows 260-character temp path limit (262 chars)",
+    "correction": "short sibling .tmp name under journal lock plus Win32 extended-length path (\\\\?\\) in both journal file adapters",
+    "verification": "Debug and Release full unit suites 733/733 pass under old long qualification root and fresh normal roots"
+  },
+  "static_validation": {
+    "validators_17_exit0": true,
+    "qualify_p05a_r4_source": 0,
+    "qualify_p05f_r3b_runtime_source": 0,
+    "test_qualify_p05a_r4": 6,
+    "test_qualify_p05f_r3b_runtime": 8,
+    "negative_controls": 8,
+    "python_ast_checked": true,
+    "git_diff_check": "clean",
+    "python_files_parsed": 22,
+    "python_ast_errors": 0
+  },
+  "changed_files": [
+    "src/app/RadheLabels.dpr",
+    "src/application/RL.PackagedMigrationSql.pas",
+    "src/infrastructure/RL.DispatchTransitionJournalFile.pas",
+    "src/infrastructure/RL.FireDACPrintCenterReaders.pas",
+    "src/infrastructure/RL.FireDACPrintOperationalStatus.pas",
+    "src/infrastructure/RL.FireDACPrintRequests.pas",
+    "src/infrastructure/RL.PrintRequestJournalFile.pas",
+    "src/migrate/RadheMigrate.dpr",
+    "src/printagent/RadhePrintAgent.dpr",
+    "tests/integration/README.md",
+    "tests/integration/RL.T01FirebirdTests.pas",
+    "tests/integration/RL.T02FirebirdTests.pas",
+    "tests/integration/RL.T03FirebirdTests.pas",
+    "tests/integration/RadheT01Integration.dpr",
+    "tests/integration/RadheT02Integration.dpr",
+    "tests/integration/RadheT03Integration.dpr",
+    "tests/integration/RadheT05AIntegration.dpr",
+    "tests/integration/fixtures/t01-roles-and-claims.sql",
+    "tests/integration/fixtures/t03-actors-and-limits.sql",
+    "tests/unit/RL.PackagedMigrationSqlTests.pas",
+    "tools/validate_p05f_r2.py",
+    "tools/validate_p05f_r3.py",
+    "docs/evidence/P05-RT3-exit-review.md",
+    "docs/evidence/P05-RT3-firedac-contract-qualification.md",
+    "docs/evidence/P05-RT3-results.json"
+  ],
+  "raw_evidence": {
+    "baseline": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_debug_baseline_evidence_20261223_01",
+    "integration": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_final_integration_evidence_20261223_01",
+    "build": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_final_build_20261223_01",
+    "unit": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_final_unit_20261223_01",
+    "probe_debug": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_probe_run_20261223_03",
+    "probe_release": "C:\\Users\\ketan\\AppData\\Local\\Temp\\RL_RT3_probe_release_20261223_01"
+  }
+}

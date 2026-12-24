@@ -1,3 +1,11 @@
+# Current P05B-R2 disposition - 2026-12-21
+
+R2 adds distinct `poDispatchSuperseded` when catalog returns ISSUED state with `PRINT_ELIGIBLE=0` (closed/cancelled remain validation/cancelled outcomes), both in Prepare and SubmitPending preflight. DB 012 independently enforces the same supersession invariant under locks; later claim/ARM revalidates through `RL_PRINT_ELIGIBLE`. Correction draft alone remains non-superseding per approved 011/012 policy; committed successor issuance supersedes. See [supersession review](P05B-R2-supersession-review.md).
+
+---
+
+## Preserved P05B-R1 disposition (historical)
+
 # Current P05B-R1 disposition - 2026-12-21
 
 Implemented in RL.PrintSelection using IIssuedLabelCatalog from 011. Product mode accepts multiple stable product IDs and includes all matching issued items; item mode stays distinct. Box mode requires ItemID plus BoxID; ranges require ItemID and bounded inclusive numbers. Entire dispatch consumes the complete validated catalog. Empty, foreign, duplicate, missing, incomplete or out-of-order identities fail explicitly. Input mode is a single discriminant; repeated IDs/boxes are rejected rather than merged. Line/box order is preserved and identical displayed numbers remain distinct.
