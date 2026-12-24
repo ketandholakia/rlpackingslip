@@ -48,6 +48,7 @@ uses
   RL.DispatchDrafts in '..\application\RL.DispatchDrafts.pas',
   RL.DispatchEditor in '..\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\application\RL.DispatchIssue.pas',
+  RL.DispatchIssueReview in '..\application\RL.DispatchIssueReview.pas',
   RL.DispatchWorkflow in '..\application\RL.DispatchWorkflow.pas',
   RL.FixedSlipModel in '..\application\RL.FixedSlipModel.pas',
   RL.FixedSlipLayout in '..\application\RL.FixedSlipLayout.pas',
@@ -98,6 +99,18 @@ begin
     function: TDispatchWorkflowService
     begin
       Result := CreateFireDACDispatchWorkflowService(Profile, TWindowsCredentialProvider.Create);
+    end;
+end;
+
+function DispatchIssueFactory(Profile: TDatabaseProfile): TFunc<TDispatchDraftService, TDispatchIssueReviewService>;
+begin
+  Result :=
+    function(Drafts: TDispatchDraftService): TDispatchIssueReviewService
+    begin
+      Result := TDispatchIssueReviewService.Create(Drafts,
+        CreateFireDACDispatchIssueStore(Profile, TWindowsCredentialProvider.Create),
+        CreateFireDACDispatchIssueReviewSource(Profile, TWindowsCredentialProvider.Create),
+        CreateWindowsSlipProofFactory);
     end;
 end;
 
@@ -208,6 +221,9 @@ begin
   Application.CreateForm(TDispatchForm, DispatchForm);
   DispatchForm.Configure(DispatchFactory(Profile), DispatchWorkflowFactory(Profile), Profile.RoleName = 'RL_SUPERVISOR',
     CreateWindowsSlipProofFactory, CreateFireDACIssuedSlipReader(Profile, TWindowsCredentialProvider.Create));
+  // The database also refuses to issue for any other role.
+  if Profile.RoleName = 'RL_SUPERVISOR' then
+    DispatchForm.SetIssueFactory(DispatchIssueFactory(Profile));
   DispatchForm.SetPrintCenterHandler(
     procedure(DispatchID: TGUID)
     begin

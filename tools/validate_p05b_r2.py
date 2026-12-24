@@ -18,7 +18,7 @@ for n,row in enumerate(r2['migrations'],1):
         assert row['active_sha256']==r1['migrations'][n-1]['active_sha256'],p
 manifest=read('src/application/RL.MigrationManifest.pas')
 package=read('src/infrastructure/RL.PackagedMigrationSource.pas')
-assert 'SetLength(Result, 15);' in manifest
+assert 'SetLength(Result, 16);' in manifest
 assert 'Result[11].Version := 12;' in manifest
 assert 'Result[11].Checksum := PrintSupersessionMigrationSHA256;' in manifest
 assert digest(r2['migrations'][-1]['active_file']) in manifest
@@ -73,19 +73,19 @@ for name in new_names:
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 assert 'RL.PrintRequestHardeningTests in ' in dpr
 assert 'RegisterTestFixture(TPrintRequestHardeningTests)' in dpr
-assert 'Results.PassCount <> 764' in dpr
+assert 'Results.PassCount <> 774' in dpr
 legacy={'RL.IssuedLabelCatalogTests':25,'RL.PrintRequestTests':50}
 for fixture,count in legacy.items():
     text=read(f'tests/unit/{fixture}.pas')
     assert len(re.findall(r'\[Test\]\s*procedure \w+',text))==count,fixture
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                for p in (root/'tests').rglob('*.pas'))
-assert unit_count==821
+assert unit_count==832
 unit=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(764, 57, 821)
+assert (unit,integration,unit_count)==(774, 58, 832)
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 print('PASS R2 package: 001-011 preserved, 012 mapped/pinned, only module-only lock grant (no role/user/PUBLIC expansion), supersession lock/check present, conservative numeric error mapping, typed recovery/supervised evidence, hardened journal, 29 R2 regression methods preserved; prior 356 plus 92 P05-D plus 32 P05-D-R1 methods = 480 authored (423 unit/57 integration).')

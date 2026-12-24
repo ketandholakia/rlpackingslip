@@ -69,6 +69,7 @@ uses
   RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
   RL.DispatchEditor in '..\..\src\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\..\src\application\RL.DispatchIssue.pas',
+  RL.DispatchIssueReview in '..\..\src\application\RL.DispatchIssueReview.pas',
   RL.DispatchWorkflow in '..\..\src\application\RL.DispatchWorkflow.pas',
   RL.PrintCenterModels in '..\..\src\application\RL.PrintCenterModels.pas',
   RL.PrintCenterQueue in '..\..\src\application\RL.PrintCenterQueue.pas',
@@ -112,6 +113,7 @@ uses
   RL.StagedMigrationTests in 'RL.StagedMigrationTests.pas',
   RL.PrintQueueTests in 'RL.PrintQueueTests.pas',
   RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
+  RL.DispatchIssueReviewTests in 'RL.DispatchIssueReviewTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
 var
@@ -139,6 +141,7 @@ begin
     TDUnitX.RegisterTestFixture(TDispatchDraftTests);
     TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
+    TDUnitX.RegisterTestFixture(TDispatchIssueReviewTests);
     TDUnitX.RegisterTestFixture(TPrintQueueTests);
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
@@ -176,7 +179,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 764) then
+    if not Results.AllPassed or (Results.PassCount <> 774) then
       ExitCode := 1;
   except
     on E: Exception do

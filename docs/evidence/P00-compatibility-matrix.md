@@ -278,3 +278,12 @@ manifest (visual styles, per-monitor DPI). Unit tests pass 764/764 and
 integration tests 57/57 in Debug and Release. Not run: other display scaling,
 LAN and physical printer. No migration changed; production remains disabled.
 See `P05-RT5-exit-review.md`.
+
+## P05-RT6 issue step update (2026-12-24)
+
+A supervisor can review the final labels and issue a dispatch from the Dispatch
+window. Migration 016 passed fresh, 015-to-016 upgrade, rollback and role-denial
+checks with the real `RadheMigrate` on a private Firebird 5.0.4 server. Unit
+tests pass 774/774 and integration tests 58/58 in Debug and Release. Not run:
+an approved logo and measured stock, other display scaling, LAN and physical
+printer. Production printing remains disabled. See `P05-RT6-exit-review.md`.

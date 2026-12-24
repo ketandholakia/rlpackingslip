@@ -52,6 +52,9 @@ const
   OperationalStatusMigrationFile = 'database/015_protected_print_operational_status.sql';
   OperationalStatusMigrationSHA256 = '96f409935e8c21c948cee1e5eda66bd101c94cb09a982f7c67632ba5a68d8694';
 
+  ProtectedIssueMigrationFile = 'database/016_protected_dispatch_issue.sql';
+  ProtectedIssueMigrationSHA256 = '36333e87ecd04e34e17405bf688b3e7e0876787cd97d077b5b83e0780a27ea50';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -80,7 +83,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 15);
+  SetLength(Result, 16);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -103,6 +106,8 @@ begin
   Result[13].Checksum := PrintCenterReadersMigrationSHA256;
   Result[14].Version := 15;
   Result[14].Checksum := OperationalStatusMigrationSHA256;
+  Result[15].Version := 16;
+  Result[15].Checksum := ProtectedIssueMigrationSHA256;
 end;
 
 end.

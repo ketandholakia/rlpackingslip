@@ -32,7 +32,13 @@ uses
   RL.DispatchDrafts in '..\..\src\application\RL.DispatchDrafts.pas',
   RL.DispatchEditor in '..\..\src\application\RL.DispatchEditor.pas',
   RL.DispatchIssue in '..\..\src\application\RL.DispatchIssue.pas',
+  RL.DispatchIssueReview in '..\..\src\application\RL.DispatchIssueReview.pas',
   RL.DispatchWorkflow in '..\..\src\application\RL.DispatchWorkflow.pas',
+  RL.FixedSlipModel in '..\..\src\application\RL.FixedSlipModel.pas',
+  RL.FixedSlipLayout in '..\..\src\application\RL.FixedSlipLayout.pas',
+  RL.SlipGeometry in '..\..\src\application\RL.SlipGeometry.pas',
+  RL.SlipBitmap in '..\..\src\application\RL.SlipBitmap.pas',
+  RL.SlipRender in '..\..\src\application\RL.SlipRender.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\..\src\infrastructure\RL.FireDACConnector.pas',
   RL.FireDACMasters in '..\..\src\infrastructure\RL.FireDACMasters.pas',
@@ -63,7 +69,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(3)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 9) then
+    if not Results.AllPassed or (Results.PassCount <> 10) then
       ExitCode := 1;
   except
     Writeln('T03 integration runner failed. Check the disposable scenario setup.');

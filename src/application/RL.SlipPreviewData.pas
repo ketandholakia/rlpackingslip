@@ -3,7 +3,8 @@ unit RL.SlipPreviewData;
 interface
 
 uses
-  System.SysUtils, RL.FixedSlipModel, RL.SlipRender, RL.DispatchDrafts, RL.DispatchWorkflow;
+  System.SysUtils, RL.FixedSlipModel, RL.SlipRender, RL.DispatchDrafts, RL.DispatchWorkflow,
+  RL.DispatchIssueReview;
 
 type
   TSlipPreviewData = record
@@ -19,10 +20,14 @@ type
     FReader: IIssuedSlipReader;
     FDispatchID: TGUID;
     FItem: TIssuedSlipItem;
+    FLabels: TArray<TReviewedIssueLabel>;
   public
     constructor Create(const Data: TSlipPreviewData; const Factory: ISlipProofDeviceFactory);
     constructor CreateIssued(const Reader: IIssuedSlipReader; const DispatchID: TGUID;
       const Item: TIssuedSlipItem);
+    // The exact labels an issue would store, from every item in the dispatch.
+    constructor CreateForIssue(const Review: TDispatchIssueReview; const Factory: ISlipProofDeviceFactory;
+      const Description: string);
     destructor Destroy; override;
     function Count: Integer;
     function FieldsAt(Index: Integer): TSlipFields;
@@ -36,7 +41,7 @@ function SyntheticDraftPreview(const Draft: TDispatchDraft; const LineID: TGUID;
 implementation
 
 uses
-  System.NetEncoding, RL.PackingPlanner;
+  System.NetEncoding, RL.PackingPlanner, RL.DispatchIssue;
 
 const
   MaxPreviewEntries = 100000;
@@ -166,6 +171,17 @@ begin
   FData.Description := 'Read-only issued bitmap from the original snapshot.';
 end;
 
+constructor TSlipPreviewSession.CreateForIssue(const Review: TDispatchIssueReview;
+  const Factory: ISlipProofDeviceFactory; const Description: string);
+begin
+  inherited Create;
+  if (Length(Review.Labels) = 0) or (Length(Review.Labels) > MaxPreviewEntries) then
+    raise EFixedSlipError.Create('Invalid preview entry count.');
+  FLabels := Copy(Review.Labels);
+  FData.Description := Description;
+  FRenderer := TSlipRenderService.Create(Factory);
+end;
+
 destructor TSlipPreviewSession.Destroy;
 begin
   FRenderer.Free;
@@ -175,6 +191,7 @@ end;
 function TSlipPreviewSession.Count: Integer;
 begin
   if FReader <> nil then Exit(FItem.BoxCount);
+  if Length(FLabels) > 0 then Exit(Length(FLabels));
   Result := Length(FData.Fields);
 end;
 
@@ -182,12 +199,14 @@ function TSlipPreviewSession.FieldsAt(Index: Integer): TSlipFields;
 begin
   if (Index < 0) or (Index >= Count) then raise EFixedSlipError.Create('Preview selection is outside the available boxes.');
   if FReader <> nil then raise EFixedSlipError.Create('Issued fields are loaded with their proof.');
+  if Length(FLabels) > 0 then Exit(ReadSlipFields(FLabels[Index].Candidate.SnapshotFieldsJSON, False));
   Result := FData.Fields[Index];
 end;
 
 function TSlipPreviewSession.RenderAt(Index: Integer): TSlipProof;
 var
   Snapshot: TIssuedSlipSnapshot;
+  Candidate: TDispatchIssueCandidate;
   Fields: TSlipFields;
 begin
   if (Index < 0) or (Index >= Count) then
@@ -206,6 +225,15 @@ begin
       Snapshot.ProofBytes, Snapshot.ProofSHA256);
     if (Result.Stock.ProfileID <> Snapshot.ProfileID) or (Result.Stock.Revision <> Snapshot.ProfileRevision) then
       raise EFixedSlipError.Create('The stored profile does not match the issued context.');
+    Exit;
+  end;
+  if Length(FLabels) > 0 then
+  begin
+    Candidate := FLabels[Index].Candidate;
+    Result := FRenderer.Render(Candidate.TemplateConfigJSON, Candidate.ProfileConfigJSON, FieldsAt(Index),
+      Candidate.LogoBytes, True, Candidate.MaxProofBytes);
+    if Result.SHA256 <> FLabels[Index].ProofSHA256 then
+      raise EFixedSlipError.Create('This label was drawn differently when it was checked. Close and review again.');
     Exit;
   end;
   Result := FRenderer.Render(FData.TemplateJSON,FData.StockJSON,FieldsAt(Index),FData.LogoBytes,False,MaxPreviewProofBytes);

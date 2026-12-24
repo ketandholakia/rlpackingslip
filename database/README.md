@@ -204,3 +204,15 @@ mapped procedures in `docs/evidence/P05F-R3B-firedac-contract-matrix.md`), with
 no additional static parameter mismatch confirmed. Database/printer/FireDAC
 runtime operations were not executed; production remains disabled. See
 `docs/evidence/P05F-R3B-exit-review.md`.
+
+## P05-RT6 current extension through 016 (2026-12-24)
+
+`baseline-p05-rt6.json` extends the preserved fifteen-entry
+`baseline-p05f-r2.json` prefix. `016_protected_dispatch_issue.sql` lets
+`RL_SUPERVISOR` list approved label setups and issue a dispatch; no other role
+receives access, and no label setup is installed. SHA-256:
+`36333e87ecd04e34e17405bf688b3e7e0876787cd97d077b5b83e0780a27ea50`.
+Apply it with its ledger row only after a verified backup and a rehearsal on a
+copy. A failure leaves ledger 15 and all earlier privileges. To go back after a
+commit, restore the verified backup. The current application requires version 16.
+See `docs/evidence/P05-RT6-exit-review.md` and `adr/ADR-027-supervisor-issue-of-reviewed-labels.md`.

@@ -2,4 +2,7 @@
 /database/candidate-r2/*.sql text eol=lf
 /database/candidate-r3/*.sql text eol=lf
 /database/stages/*.sql text eol=lf
+# Pinned checksums of 014 and 015 were taken from CRLF files.
+/database/014_protected_print_center_readers.sql text eol=crlf
+/database/015_protected_print_operational_status.sql text eol=crlf
 /backlog.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

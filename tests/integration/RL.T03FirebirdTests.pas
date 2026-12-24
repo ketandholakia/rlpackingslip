@@ -10,6 +10,7 @@ uses
   RL.FireDACConnector,
   RL.DispatchDrafts,
   RL.DispatchIssue,
+  RL.DispatchIssueReview,
   RL.DispatchWorkflow,
   RL.Masters;
 
@@ -43,6 +44,7 @@ type
     [Test] procedure NativeDenialAndWholeAggregateRollback;
     [Test] procedure CorrectionPreservesOriginalAndReconcilesToken;
     [Test] procedure IssueIsAtomicIdempotentAndFrozen;
+    [Test] procedure IssueReviewIsSupervisorOnlyAndStoresNothing;
     [Test] procedure IssuedProofReadIsScopedAndReadOnly;
     [Test] procedure DispatchListAndDraftCancellation;
     [Test] procedure IssuedCancellationAndClosurePreserveHistory;
@@ -576,6 +578,49 @@ begin
     OtherService.Free;
     IssueService.Free;
   end;
+end;
+
+procedure TT03FirebirdTests.IssueReviewIsSupervisorOnlyAndStoresNothing;
+var
+  Draft: TDispatchDraft;
+  Source, Denied: IDispatchIssueReviewSource;
+  Contexts: TArray<TDispatchIssueContext>;
+  Request: TDispatchIssueRequest;
+  First, Second: TArray<TDispatchIssueCandidate>;
+begin
+  Draft := NewDraft(FOperator);
+  Draft.PONumber := '0000000100';
+  Draft.HasPODate := True;
+  Draft.PODate := EncodeDate(2026, 12, 17);
+  Draft := FOperator.SaveDraft(Draft);
+  // The fixture gives nobody the setup list; migration 016 gives it to supervisors.
+  Denied := CreateFireDACDispatchIssueReviewSource(FProfiles[taOperator], FCredentials);
+  Assert.WillRaise(procedure begin Denied.ListContexts; end, EDispatchDraftError);
+  Source := CreateFireDACDispatchIssueReviewSource(FProfiles[taSupervisor], FCredentials);
+  Contexts := Source.ListContexts;
+  Assert.AreEqual(1, Integer(Length(Contexts)));
+  Assert.AreEqual<Int64>(SyntheticContext, Contexts[0].ContextID);
+  Assert.AreEqual<Int64>(73003, Contexts[0].TemplateVersionID);
+  Assert.AreEqual('T03 synthetic template', Contexts[0].TemplateName);
+  Assert.AreEqual('T03 synthetic profile', Contexts[0].ProfileName);
+  Assert.AreEqual(1, Contexts[0].ProfileRevision);
+  Request := Default(TDispatchIssueRequest);
+  Request.DraftID := Draft.DraftID;
+  Request.DraftRevision := Draft.Revision;
+  Request.ApprovedContextID := SyntheticContext;
+  First := Source.ReadCandidates(Request);
+  Assert.AreEqual(2, Integer(Length(First)));
+  Assert.IsTrue(Length(First[1].LogoBytes) > 0);
+  Assert.AreEqual(First[0].ProfileConfigJSON, First[1].ProfileConfigJSON);
+  Second := Source.ReadCandidates(Request);
+  Assert.AreEqual(First[1].FieldsHash, Second[1].FieldsHash);
+  Assert.AreNotEqual(First[0].FieldsHash, First[1].FieldsHash);
+  Assert.AreEqual<Int64>(0, Int64(Scalar(FObserver, 'select count(*) from ISSUE_OPERATION O join DISPATCH D ' +
+    'on D.ID = O.DISPATCH_ID where D.REQUEST_UUID = :UUID', [UUIDText(Draft.DraftID)])));
+  // A review keeps no lock, and a later edit makes the reviewed revision stale.
+  Draft.Notes := 'Edited after review';
+  Draft := FOperator.SaveDraft(Draft);
+  Assert.WillRaise(procedure begin Source.ReadCandidates(Request); end, EDispatchDraftConflict);
 end;
 
 procedure TT03FirebirdTests.AssertLateIssueRollback(const Request: TDispatchIssueRequest);

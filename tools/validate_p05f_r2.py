@@ -42,7 +42,7 @@ assert "PrintCenterReadersMigrationFile = 'database/014_protected_print_center_r
 assert f"PrintCenterReadersMigrationSHA256 = '{hash14}';" in manifest
 assert "OperationalStatusMigrationFile = 'database/015_protected_print_operational_status.sql';" in manifest
 assert f"OperationalStatusMigrationSHA256 = '{hash15}';" in manifest
-assert 'SetLength(Result, 15);' in manifest
+assert 'SetLength(Result, 16);' in manifest
 assert 'Result[14].Version := 15;' in manifest
 assert 'Result[14].Checksum := OperationalStatusMigrationSHA256;' in manifest
 assert '15: Result := TFile.ReadAllBytes(TPath.Combine(FRoot, OperationalStatusMigrationFile));' in package
@@ -245,14 +245,14 @@ foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
-assert 'Results.PassCount <> 764' in foundation
+assert 'Results.PassCount <> 774' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (764, 57, 821), (unit, integration, total)
+assert (unit, integration, total) == (774, 58, 832), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestStatusReader', 'FailWithException', 'LastBindingHash',
              'LastExpectedEpoch', 'OnRead', 'ReadStatus', 'MakeQualifiedPolicy'):
