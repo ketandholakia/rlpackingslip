@@ -225,14 +225,14 @@ for file, (fixture, _) in expected_new.items():
 for unit_ref in ('RL.PrintCenterModels in', 'RL.PrintCenterQueue in',
                  'RL.PrintCenterController in', 'RL.PrintCenterTestDoubles in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 831' in foundation
+assert 'Results.PassCount <> 874' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (831, 60, 891), (unit, integration, total)
+assert (unit, integration, total) == (874, 60, 934), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestCatalog', 'TPrintCenterTestRepository',
              'TPrintCenterTestWorkflowStore', 'TPrintCenterTestQueueReader',
@@ -292,7 +292,7 @@ backlog = read('backlog.csv')
 assert 'P05-F' in backlog and '684' in backlog and '95 new' in backlog
 assert '480' in backlog and '589' in backlog and '76 new013' in backlog and '109 new' in backlog
 assert '732' in backlog and '675' in backlog and '48 new' in backlog and '97 new014' in backlog
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 39
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 40
 for p in list((root / 'tools').glob('*.py')) + list((root / 'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 

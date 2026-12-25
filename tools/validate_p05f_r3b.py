@@ -158,7 +158,7 @@ for file in ['src/application/RL.PrintCenterController.pas',
 
 # Authored inventory and guards.
 radhe = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 831' in radhe
+assert 'Results.PassCount <> 874' in radhe
 for token in ("RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'",
               'RegisterTestFixture(TPrintCenterRemediationTests);'):
     assert token in radhe, token
@@ -170,7 +170,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (831, 60, 891), (unit, integration, total)
+assert (unit, integration, total) == (874, 60, 934), (unit, integration, total)
 
 # Project references, registrations, inventory, no production mocks/bypass.
 dprs = sorted(list((root / 'src').rglob('*.dpr')) + list((root / 'tests').rglob('*.dpr'))
@@ -228,7 +228,7 @@ backlog = read('backlog.csv')
 for phrase in ('P05F-R3B', '790 total (733 unit/57 integration)', '2 additional regressions',
                '8/8 negative controls', 'production disabled', 'P05F-R3'):
     assert phrase in backlog, phrase
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 39
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 40
 
 exit_review = read('docs/evidence/P05F-R3B-exit-review.md')
 exit_norm = ' '.join(exit_review.split())
@@ -244,6 +244,6 @@ for token in ('P05-F-R3B SOURCE STABILIZATION COMPLETE', 'READY FOR DELPHI RUNTI
 print('PASS P05-F-R3B final stabilization: migrations 001-015 byte-identical; six R3B evidence '
       'deliverables complete; worker/agent/FireDAC-44-procedure/prepared-submission/negative-'
       'control/runtime-handover coverage present; Foundation close guard and deterministic '
-      'prepared invalidation covered; 891 authored tests (831 unit/60 integration), zero '
+      'prepared invalidation covered; 934 authored tests (874 unit/60 integration), zero '
       'executed; 10 DPR targets; production mocks/bypass absent; evidence links parse.')
 print('Source inspection only; no Delphi/VCL compilation, DUnitX, FireDAC/native runtime, printer/spooler or physical execution in this validator.')

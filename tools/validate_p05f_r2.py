@@ -245,14 +245,14 @@ foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
-assert 'Results.PassCount <> 831' in foundation
+assert 'Results.PassCount <> 874' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (831, 60, 891), (unit, integration, total)
+assert (unit, integration, total) == (874, 60, 934), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestStatusReader', 'FailWithException', 'LastBindingHash',
              'LastExpectedEpoch', 'OnRead', 'ReadStatus', 'MakeQualifiedPolicy'):
@@ -318,7 +318,7 @@ for path in ('docs/evidence/P00-compatibility-matrix.md',
 backlog = read('backlog.csv')
 for phrase in ('P05F-R2', '780', '723', '48 new', '45 new015', '9 regression', 'production disabled'):
     assert phrase in backlog, phrase
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 39
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 40
 
 print('PASS P05-F-R2 protected operational status: migrations 001-014 preserved; migration 015 read-only '
       'invoker status reader with operator/supervisor execute only and no base-table grants; DB-server UTC '

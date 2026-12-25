@@ -76,6 +76,7 @@ type
       const ErrorText: string);
     function TryStoredReceipt(const Claim: TQueueClaim; Generation: Int64): TQueueStoredReceipt;
     function AttemptState(AttemptID: Int64): TQueueAttemptState;
+    function InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
   end;
 
   TFakeAgentQueueFactory = class(TInterfacedObject, IPrintAgentQueueConnectionFactory)
@@ -291,6 +292,11 @@ end;
 function TFakeAgentQueueConnection.AttemptState(AttemptID: Int64): TQueueAttemptState;
 begin
   Result := FQueue.AttemptState(AttemptID);
+end;
+
+function TFakeAgentQueueConnection.InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
+begin
+  Result := FQueue.InspectAttempt(AttemptID);
 end;
 
 function TFakeAgentQueueFactory.Open: IPrintAgentQueueConnection;

@@ -17,6 +17,10 @@ uses
   RL.FireDACPrintCenterReaders in '..\infrastructure\RL.FireDACPrintCenterReaders.pas',
   RL.FireDACPrintOperationalStatus in '..\infrastructure\RL.FireDACPrintOperationalStatus.pas',
   RL.PrintRequestJournalFile in '..\infrastructure\RL.PrintRequestJournalFile.pas',
+  RL.PrintBackend in '..\application\RL.PrintBackend.pas',
+  RL.PhysicalTestMode in '..\application\RL.PhysicalTestMode.pas',
+  RL.PhysicalTestModeFile in '..\infrastructure\RL.PhysicalTestModeFile.pas',
+  RL.PrintAgentPorts in '..\application\RL.PrintAgentPorts.pas',
   System.Classes,
   System.SysUtils,
   System.UITypes,
@@ -208,6 +212,109 @@ begin
   Workflow.Free;
 end;
 
+procedure RunTestPrintCenter(const ProfileFile, SessionFile: string);
+var
+  Profile: TDatabaseProfile;
+  Catalog: IIssuedLabelCatalog;
+  Repository: IPrintRequestRepository;
+  Journal: IPrintRequestJournal;
+  Workflow: TDispatchWorkflowService;
+  Service: TPrintRequestService;
+  Auth: TPrintCenterAuthorization;
+  Policy: TPrintCenterProductionPolicy;
+  Binding: TPrintCenterApprovedBinding;
+  Controller: TPrintCenterController;
+  QueueReader: IPrintCenterQueueReader;
+  BindingReader: IPrintCenterBindingReader;
+  QueueController: TPrintCenterQueueController;
+  StatusReader: IPrintOperationalStatusReader;
+  StatusController: TPrintStatusController;
+  PrintCenterForm: TPrintCenterForm;
+  OwnedByForm: Boolean;
+  Expected: TPhysicalTestExpected;
+  Guard: IPhysicalTestGate;
+  Session: TPhysicalTestSession;
+  Clock: IPrinterClock;
+  SelectOutcome: TPrintCenterOutcome;
+begin
+  Profile := Default(TDatabaseProfile);
+  Catalog := nil;
+  Repository := nil;
+  Journal := nil;
+  Workflow := nil;
+  Service := nil;
+  Controller := nil;
+  QueueReader := nil;
+  BindingReader := nil;
+  QueueController := nil;
+  StatusReader := nil;
+  StatusController := nil;
+  Guard := nil;
+  OwnedByForm := False;
+  try
+    Profile := ReadDatabaseProfile(ProfileFile);
+    if (Profile.RoleName <> 'RL_OPERATOR') and (Profile.RoleName <> 'RL_SUPERVISOR') then
+      raise EDatabaseConnection.Create('A Print Center profile requires an operator or supervisor role.');
+    Clock := TSystemUtcClock.Create;
+    Expected := Default(TPhysicalTestExpected);
+    Expected.DatabaseGuid := Profile.ExpectedDatabaseIdentity;
+    Expected.DatabaseAlias := Profile.DatabaseAlias;
+    Guard := TPhysicalTestGuard.Create(SessionFile, Expected, Clock);
+    Guard.CheckSession;
+    Session := Guard.SessionSnapshot;
+    CreateFireDACPrintRequestRepositories(Profile, TWindowsCredentialProvider.Create,
+      Catalog, Repository);
+    Workflow := CreateFireDACDispatchWorkflowService(Profile, TWindowsCredentialProvider.Create);
+    Journal := TPrintRequestJournalFile.Create(ExtractFileDir(ExpandFileName(ProfileFile)),
+      Repository.Scope);
+    Service := TPrintRequestService.Create(Catalog, Repository, Journal,
+      TStoredPrintProofValidator.Create, Profile.RestoreEpoch, Guard);
+    Auth := PrintCenterAuthorizationForRole(Profile.RoleName);
+    Policy := PhysicalTestPrintCenterPolicy(Guard <> nil);
+    Binding := Default(TPrintCenterApprovedBinding);
+    BindingReader := CreateFireDACPrintCenterBindingReader(Profile, TWindowsCredentialProvider.Create);
+    Controller := TPrintCenterController.Create(Workflow, Catalog, Service, Auth, Policy,
+      BindingReader, Guard);
+    Controller.SetApprovedBinding(Binding);
+    QueueReader := TPrintCenterProtectedQueueReader.Create(
+      CreateFireDACPrintCenterQueueRepository(Profile, TWindowsCredentialProvider.Create));
+    QueueController := TPrintCenterQueueController.Create(Service, QueueReader, Auth);
+    StatusReader := CreateFireDACPrintOperationalStatusReader(Profile,
+      TWindowsCredentialProvider.Create);
+    StatusController := TPrintStatusController.Create(StatusReader, Auth, Policy,
+      Profile.RestoreEpoch);
+    SelectOutcome := Controller.SelectBinding(Session.BindingHash);
+    if SelectOutcome <> pcoSuccess then
+      raise EPhysicalTestRefused.Create('TEST_BINDING_UNAVAILABLE', Controller.LastDetail);
+    Guard.CheckBinding(Controller.Binding.QueueName, Controller.Binding.HostName,
+      Controller.Binding.ProfileID, Controller.Binding.ProfileRevision,
+      Controller.Binding.BindingHash);
+    PrintCenterForm := TPrintCenterForm.Create(Application);
+    PrintCenterForm.Configure(Controller, QueueController, StatusController);
+    OwnedByForm := True;
+    PrintCenterForm.ShowModal;
+    PrintCenterForm.Free;
+  except
+    on E: EPhysicalTestRefused do
+      MessageDlg('TEST PRINTING refused: ' + E.Message, mtError, [mbOK], 0);
+    on E: EDatabaseConnection do
+      MessageDlg(E.Message, mtError, [mbOK], 0);
+    on E: EPrintRequest do
+      MessageDlg('Print Center could not be opened: ' + E.Message, mtError, [mbOK], 0);
+    on E: Exception do
+      MessageDlg('Print Center could not be opened. Check the approved profile, test session and credentials.',
+        mtError, [mbOK], 0);
+  end;
+  if not OwnedByForm then
+  begin
+    StatusController.Free;
+    QueueController.Free;
+    Controller.Free;
+  end;
+  Service.Free;
+  Workflow.Free;
+end;
+
 procedure RunImport(const Profile: TDatabaseProfile);
 var
   ImportForm: TImportForm;
@@ -374,6 +481,8 @@ begin
     RunDispatch(ParamStr(2))
   else if (ParamCount = 2) and SameText(ParamStr(1), '--print-center') then
     RunPrintCenter(ParamStr(2), TGUID.Empty)
+  else if (ParamCount = 3) and SameText(ParamStr(1), '--test-print-center') then
+    RunTestPrintCenter(ParamStr(2), ParamStr(3))
   else
     RunFoundation;
 end.
