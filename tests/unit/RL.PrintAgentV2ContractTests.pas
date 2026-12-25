@@ -97,8 +97,8 @@ var
   I: Integer;
 begin
   Manifest := CurrentMigrationManifest;
-  // Current approved active baseline is migrations 001-016.
-  Assert.AreEqual(16, Integer(Length(Manifest)));
+  // Current approved active baseline is migrations 001-017.
+  Assert.AreEqual(17, Integer(Length(Manifest)));
   // Migration 013 retains its historical ordinal position and exact identity/checksum.
   for I := 0 to 12 do
     Assert.AreEqual(I + 1, Manifest[I].Version);
@@ -114,6 +114,9 @@ begin
   Assert.AreEqual(16, Manifest[15].Version);
   Assert.AreEqual(ProtectedIssueMigrationSHA256, Manifest[15].Checksum);
   Assert.IsTrue(Pos('016_', ProtectedIssueMigrationFile) > 0);
+  Assert.AreEqual(17, Manifest[16].Version);
+  Assert.AreEqual(LabelSetupMigrationSHA256, Manifest[16].Checksum);
+  Assert.IsTrue(Pos('017_', LabelSetupMigrationFile) > 0);
   Assert.IsTrue(Pos('014_', PrintCenterReadersMigrationFile) > 0);
   Assert.IsTrue(Pos('015_', OperationalStatusMigrationFile) > 0);
 end;

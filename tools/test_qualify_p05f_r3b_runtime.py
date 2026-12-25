@@ -35,18 +35,18 @@ class RuntimePackageTests(unittest.TestCase):
     def test_source_inventory_and_migrations(self):
         inv = pkg.source_inventory()
         self.assertEqual(len(inv['targets']), 10)
-        self.assertEqual(inv['authored'], 832)
+        self.assertEqual(inv['authored'], 847)
         self.assertEqual(inv['p05a_authored'], 67)
-        self.assertEqual(sum(pkg.REQUIRED_SCENARIOS.values()), 58)
+        self.assertEqual(sum(pkg.REQUIRED_SCENARIOS.values()), 59)
         rows = pkg.verify_migrations()
-        self.assertEqual(len(rows), 16)
+        self.assertEqual(len(rows), 17)
         self.assertEqual(rows[14]['active_sha256'], pkg.MIGRATION_015_SHA256)
 
     def test_altered_migration_checksum_rejected(self):
         mirror = self.tmp / 'repo'
         (mirror / 'database').mkdir(parents=True)
-        baseline = json.loads((ROOT / 'database/baseline-p05-rt6.json').read_text(encoding='utf-8-sig'))
-        shutil.copy2(ROOT / 'database/baseline-p05-rt6.json', mirror / 'database/baseline-p05-rt6.json')
+        baseline = json.loads((ROOT / 'database/baseline-p05-rt7.json').read_text(encoding='utf-8-sig'))
+        shutil.copy2(ROOT / 'database/baseline-p05-rt7.json', mirror / 'database/baseline-p05-rt7.json')
         for row in baseline['migrations']:
             src = ROOT / row['active_file']
             dst = mirror / row['active_file']

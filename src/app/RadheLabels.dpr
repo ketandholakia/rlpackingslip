@@ -57,6 +57,9 @@ uses
   RL.SlipRender in '..\application\RL.SlipRender.pas',
   RL.SlipPreviewData in '..\application\RL.SlipPreviewData.pas',
   RL.WindowsSlipProof in '..\infrastructure\RL.WindowsSlipProof.pas',
+  RL.LabelSetup in '..\application\RL.LabelSetup.pas',
+  RL.FireDACLabelSetup in '..\infrastructure\RL.FireDACLabelSetup.pas',
+  RL.LabelSetupForm in '..\presentation\RL.LabelSetupForm.pas',
   RL.SlipPreviewForm in '..\presentation\RL.SlipPreviewForm.pas',
   RL.DatabaseProfileFile in '..\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\infrastructure\RL.FireDACConnector.pas',
@@ -232,6 +235,19 @@ begin
   Application.Run;
 end;
 
+procedure RunLabelSetups(const Profile: TDatabaseProfile);
+var
+  SetupForm: TLabelSetupForm;
+begin
+  SetupForm := TLabelSetupForm.CreateForService(TLabelSetupService.Create(
+    CreateFireDACLabelSetupStore(Profile, TWindowsCredentialProvider.Create), CreateWindowsSlipProofFactory));
+  try
+    SetupForm.ShowModal;
+  finally
+    SetupForm.Free;
+  end;
+end;
+
 procedure RunMasters(const ProfileFile: string);
 var
   Profile: TDatabaseProfile;
@@ -256,6 +272,13 @@ begin
   end;
   Application.CreateForm(TMastersForm, MastersForm);
   MastersForm.Configure(MastersFactory(Profile), Profile.RoleName = 'RL_ADMIN');
+  // The database also refuses label setups for any other role.
+  if Profile.RoleName = 'RL_ADMIN' then
+    MastersForm.SetLabelSetupHandler(
+      procedure
+      begin
+        RunLabelSetups(Profile);
+      end);
   Application.Run;
 end;
 

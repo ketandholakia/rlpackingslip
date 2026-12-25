@@ -113,6 +113,8 @@ uses
   RL.StagedMigrationTests in 'RL.StagedMigrationTests.pas',
   RL.PrintQueueTests in 'RL.PrintQueueTests.pas',
   RL.FixedSlipTests in 'RL.FixedSlipTests.pas',
+  RL.LabelSetup in '..\..\src\application\RL.LabelSetup.pas',
+  RL.LabelSetupTests in 'RL.LabelSetupTests.pas',
   RL.DispatchIssueReviewTests in 'RL.DispatchIssueReviewTests.pas',
   RL.DispatchWorkflowTests in 'RL.DispatchWorkflowTests.pas';
 
@@ -142,6 +144,7 @@ begin
     TDUnitX.RegisterTestFixture(TDispatchWorkflowTests);
     TDUnitX.RegisterTestFixture(TFixedSlipTests);
     TDUnitX.RegisterTestFixture(TDispatchIssueReviewTests);
+    TDUnitX.RegisterTestFixture(TLabelSetupTests);
     TDUnitX.RegisterTestFixture(TPrintQueueTests);
     TDUnitX.RegisterTestFixture(TStagedMigrationTests);
     TDUnitX.RegisterTestFixture(TIssuedLabelCatalogTests);
@@ -179,7 +182,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 774) then
+    if not Results.AllPassed or (Results.PassCount <> 788) then
       ExitCode := 1;
   except
     on E: Exception do

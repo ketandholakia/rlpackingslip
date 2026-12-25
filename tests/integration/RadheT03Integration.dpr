@@ -39,9 +39,12 @@ uses
   RL.SlipGeometry in '..\..\src\application\RL.SlipGeometry.pas',
   RL.SlipBitmap in '..\..\src\application\RL.SlipBitmap.pas',
   RL.SlipRender in '..\..\src\application\RL.SlipRender.pas',
+  RL.SlipPreviewData in '..\..\src\application\RL.SlipPreviewData.pas',
+  RL.LabelSetup in '..\..\src\application\RL.LabelSetup.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.FireDACConnector in '..\..\src\infrastructure\RL.FireDACConnector.pas',
   RL.FireDACMasters in '..\..\src\infrastructure\RL.FireDACMasters.pas',
+  RL.FireDACLabelSetup in '..\..\src\infrastructure\RL.FireDACLabelSetup.pas',
   RL.FireDACDispatchDrafts in '..\..\src\infrastructure\RL.FireDACDispatchDrafts.pas',
   RL.DispatchTransitionJournalFile in '..\..\src\infrastructure\RL.DispatchTransitionJournalFile.pas',
   RL.WindowsCredentials in '..\..\src\infrastructure\RL.WindowsCredentials.pas',
@@ -69,7 +72,7 @@ begin
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(3)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 10) then
+    if not Results.AllPassed or (Results.PassCount <> 11) then
       ExitCode := 1;
   except
     Writeln('T03 integration runner failed. Check the disposable scenario setup.');

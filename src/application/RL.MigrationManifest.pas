@@ -55,6 +55,9 @@ const
   ProtectedIssueMigrationFile = 'database/016_protected_dispatch_issue.sql';
   ProtectedIssueMigrationSHA256 = '36333e87ecd04e34e17405bf688b3e7e0876787cd97d077b5b83e0780a27ea50';
 
+  LabelSetupMigrationFile = 'database/017_label_setup_publication.sql';
+  LabelSetupMigrationSHA256 = '0fa8f5af14958ad37867ecf45107a9aca57ced328ce2f098a0f908e847cb382a';
+
 function FoundationMigrationManifest: TArray<TMigrationStamp>;
 function MastersMigrationManifest: TArray<TMigrationStamp>;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
@@ -83,7 +86,7 @@ end;
 function CurrentMigrationManifest: TArray<TMigrationStamp>;
 begin
   Result := MastersMigrationManifest;
-  SetLength(Result, 16);
+  SetLength(Result, 17);
   Result[4].Version := 5;
   Result[4].Checksum := DispatchDraftsMigrationSHA256;
   Result[5].Version := 6;
@@ -108,6 +111,8 @@ begin
   Result[14].Checksum := OperationalStatusMigrationSHA256;
   Result[15].Version := 16;
   Result[15].Checksum := ProtectedIssueMigrationSHA256;
+  Result[16].Version := 17;
+  Result[16].Checksum := LabelSetupMigrationSHA256;
 end;
 
 end.

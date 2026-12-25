@@ -28,7 +28,8 @@ type
     FTabs: TTabControl;
     FSearchText: TEdit;
     FIncludeInactive: TCheckBox;
-    FFind, FNext, FOpen, FAddresses, FNew, FReload, FSave: TButton;
+    FFind, FNext, FOpen, FAddresses, FNew, FReload, FSave, FLabelSetups: TButton;
+    FOpenLabelSetups: TProc;
     FList: TListBox;
     FEditorPanel: TScrollBox;
     FEditorTitle, FWarning, FProfileLabel, FProfileSearchLabel: TLabel;
@@ -72,6 +73,7 @@ type
     procedure NewClick(Sender: TObject);
     procedure ReloadClick(Sender: TObject);
     procedure SaveClick(Sender: TObject);
+    procedure LabelSetupsClick(Sender: TObject);
     procedure EditChanged(Sender: TObject);
     procedure SearchChanged(Sender: TObject);
     procedure FindProfilesClick(Sender: TObject);
@@ -81,6 +83,8 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Configure(const Factory: TFunc<IMastersOperations>; AllowEdits: Boolean);
+    // Without a handler the button stays hidden.
+    procedure SetLabelSetupHandler(const Handler: TProc);
   end;
 
 implementation
@@ -146,7 +150,7 @@ begin
   KeyPreview := True;
   Scaled := True;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
-  Constraints.MinWidth := Px(570);
+  Constraints.MinWidth := Px(640);
   Constraints.MinHeight := Px(310);
   Width := Min(Px(950), WorkArea.Width);
   Height := Min(Px(670), WorkArea.Height);
@@ -199,6 +203,8 @@ begin
   FNew := AddButton(EditorActions, '&New', 10, 6, 65, NewClick);
   FSave := AddButton(EditorActions, 'Sa&ve', 83, 6, 65, SaveClick);
   FReload := AddButton(EditorActions, 'Reload latest', 156, 6, 112, ReloadClick);
+  FLabelSetups := AddButton(EditorActions, 'Label setups...', 276, 6, 112, LabelSetupsClick);
+  FLabelSetups.Visible := False;
 
   FEditorPanel := TScrollBox.Create(Self);
   FEditorPanel.Parent := EditorHost;
@@ -282,6 +288,17 @@ begin
   UpdateControls;
 end;
 
+procedure TMastersForm.SetLabelSetupHandler(const Handler: TProc);
+begin
+  FOpenLabelSetups := Handler;
+  FLabelSetups.Visible := Assigned(Handler);
+end;
+
+procedure TMastersForm.LabelSetupsClick(Sender: TObject);
+begin
+  if Assigned(FOpenLabelSetups) and FLabelSetups.Enabled then FOpenLabelSetups();
+end;
+
 function TMastersForm.ScopeReady: Boolean;
 begin
   Result := (FView <> mvAddresses) or (FCustomerID <> 0);
@@ -323,6 +340,7 @@ begin
   FSave.Visible := FCanEdit;
   FNew.Enabled := Ready and ScopeReady and not FSaveUnknown;
   FSave.Enabled := Editable and FDirty and not FReloadRequired and not FSaveUnknown;
+  FLabelSetups.Enabled := Ready;
   FReload.Enabled := Ready and FHasEditor and (FEditor.State.Key.ID > 0);
   FEditorPanel.Enabled := Ready and FHasEditor;
   FFields[0].ReadOnly := not Editable;

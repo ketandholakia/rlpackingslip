@@ -287,3 +287,14 @@ checks with the real `RadheMigrate` on a private Firebird 5.0.4 server. Unit
 tests pass 774/774 and integration tests 58/58 in Debug and Release. Not run:
 an approved logo and measured stock, other display scaling, LAN and physical
 printer. Production printing remains disabled. See `P05-RT6-exit-review.md`.
+
+## P05-RT7 label setup update (2026-12-24)
+
+An administrator can publish the logo, texts, measured label and printer from
+Masters, and a supervisor can issue with the result. Migration 017 passed fresh,
+016-to-017 upgrade, rollback and role-denial checks with the real `RadheMigrate`
+on a private Firebird 5.0.4 server. Unit tests pass 788/788 and integration
+tests 59/59 in Debug and Release. Only a made-up logo and made-up sizes were
+used. Not run: the approved logo, a measured label, a print compared with real
+stock, other display scaling, LAN and physical printer. Production printing
+remains disabled. See `P05-RT7-exit-review.md`.
