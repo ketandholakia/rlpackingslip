@@ -23,6 +23,9 @@ type
     [Test] procedure ManualPartialRequiresConfirmationAndOneRoll;
     [Test] procedure SequencesRestartPerItemAndNeverTruncate;
     [Test] procedure PackingTextRetainsOrderedComponents;
+    [Test] procedure TypedRowsBecomeOrderedBoxes;
+    [Test] procedure TypedRowsNameTheRowThatIsWrong;
+    [Test] procedure TypedRowsRespectLimits;
   end;
 
 implementation
@@ -343,6 +346,79 @@ begin
   ValidateItemPacking(100500, Boxes, LimitsForTest(), True);
   Assert.AreEqual('2 ROLL X 1500 (Standard) + 1 ROLL X 1000 + 1 ROLL X 500 (PARTIAL)',
     FormatPackingText(Boxes[16]));
+end;
+
+function TypedRow(const Box, Rolls, Units: string; Partial: Boolean = False;
+  const Description: string = ''): TPackingRow;
+begin
+  Result.Box := Box;
+  Result.Rolls := Rolls;
+  Result.Units := Units;
+  Result.Partial := Partial;
+  Result.Description := Description;
+end;
+
+procedure TPackingPlannerTests.TypedRowsBecomeOrderedBoxes;
+var
+  Boxes: TArray<TPackingBox>;
+  PackedQuantity: Int64;
+begin
+  Boxes := ReadPackingRows([TypedRow('1', ' 4 ', '500'), TypedRow('', '', ''), TypedRow('2', '3', '500', False, ' Blue '),
+    TypedRow('2', '1', '200', True), TypedRow('', '', '')], LimitsForTest(), PackedQuantity);
+  Assert.AreEqual<Int64>(3700, PackedQuantity);
+  Assert.AreEqual(2, Integer(Length(Boxes)));
+  Assert.AreEqual<Int64>(2000, Boxes[0].Quantity);
+  Assert.AreEqual<Int64>(1700, Boxes[1].Quantity);
+  Assert.AreEqual('Blue', Boxes[1].Components[0].Description);
+  Assert.IsTrue(Boxes[1].Components[1].IsPartialRoll);
+  ValidateItemPacking(3700, Boxes, LimitsForTest(), True);
+  Boxes := ReadPackingRows([TypedRow('', '', '')], LimitsForTest(), PackedQuantity);
+  Assert.AreEqual(0, Integer(Length(Boxes)));
+  Assert.AreEqual<Int64>(0, PackedQuantity);
+end;
+
+procedure ExpectRowProblem(const Rows: TArray<TPackingRow>; const Limits: TPackingLimits; const Problem: string);
+var
+  PackedQuantity: Int64;
+  Actual: string;
+begin
+  Actual := '';
+  try
+    ReadPackingRows(Rows, Limits, PackedQuantity);
+  except
+    on E: EPackingValidation do Actual := E.Message;
+  end;
+  Assert.AreEqual(Problem, Actual);
+end;
+
+procedure TPackingPlannerTests.TypedRowsNameTheRowThatIsWrong;
+var
+  First: TPackingRow;
+begin
+  First := TypedRow('1', '1', '10');
+  ExpectRowProblem([TypedRow('', '1', '10')], LimitsForTest(), 'Row 1: enter the box number.');
+  ExpectRowProblem([First, TypedRow('2', 'x', '10')], LimitsForTest(), 'Row 2: enter how many rolls.');
+  ExpectRowProblem([First, TypedRow('2', '1', '-5')], LimitsForTest(), 'Row 2: enter the units on a roll.');
+  ExpectRowProblem([TypedRow('2', '1', '10')], LimitsForTest(), 'Row 1: start with box 1.');
+  ExpectRowProblem([First, TypedRow('3', '1', '10')], LimitsForTest(), 'Row 2: the box number must be 1 or 2.');
+  ExpectRowProblem([First, TypedRow('2', '1', '10'), TypedRow('1', '1', '10')], LimitsForTest(),
+    'Row 3: the box number must be 2 or 3.');
+  ExpectRowProblem([TypedRow('1', '2', '10', True)], LimitsForTest(),
+    'Row 1: a partial roll needs a row of its own, with 1 roll.');
+end;
+
+procedure TPackingPlannerTests.TypedRowsRespectLimits;
+var
+  First, Second: TPackingRow;
+begin
+  First := TypedRow('1', '1', '10');
+  Second := TypedRow('2', '1', '10');
+  ExpectRowProblem([First, Second], LimitsForTest(1), 'Row 2: an item can have at most 1 boxes.');
+  ExpectRowProblem([First, First], LimitsForTest(5, 1), 'Row 2: a box can have at most 1 rows.');
+  ExpectRowProblem([TypedRow('1', '9223372036854775807', '2')], LimitsForTest(),
+    'Packing quantity exceeds the Int64 range.');
+  ExpectRowProblem([First, TypedRow('2', '1', '9223372036854775807')], LimitsForTest(),
+    'Packing total exceeds the Int64 range.');
 end;
 
 end.

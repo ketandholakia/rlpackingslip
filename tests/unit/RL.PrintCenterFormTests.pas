@@ -341,7 +341,7 @@ begin
   Assert.StartsWith('Loaded 1 dispatch', StatusText);
   ClickButton('StatusRefreshButton');
   Finish;
-  Assert.StartsWith('Operational status: ', StatusText);
+  Assert.StartsWith('Printing status ', StatusText);
 end;
 
 procedure TPrintCenterFormTests.LostDatabaseIsNotShownAsConnected;

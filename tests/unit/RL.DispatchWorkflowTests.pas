@@ -119,6 +119,7 @@ var
   Criteria: TDispatchSearchCriteria;
   Present: Boolean;
   Date: TDateTime;
+  Typed: string;
 begin
   Store := TTestWorkflowStore.Create;
   Service := TDispatchWorkflowService.Create(Store);
@@ -144,6 +145,18 @@ begin
     Assert.IsTrue(Present);
     Assert.IsFalse(TryParseDispatchDate('2026-02-29', False, Present, Date));
     Assert.IsTrue(TryParseDispatchDate('', False, Present, Date));
+    Assert.IsFalse(Present);
+    // Stored values stay strict; typed values may use the order printed on the slip.
+    Assert.IsFalse(TryParseDispatchDate('05/11/2026', False, Present, Date));
+    for Typed in ['05/11/2026', '5/11/2026', '05-11-2026', ' 5.11.2026 ', '2026-11-05'] do
+    begin
+      Assert.IsTrue(TryReadDispatchDate(Typed, Present, Date), Typed);
+      Assert.IsTrue(Present, Typed);
+      Assert.AreEqual('2026-11-05', FormatDateTime('yyyy-mm-dd', Date), Typed);
+    end;
+    for Typed in ['29/02/2026', '12/24/2026', '05/11/26', '5/11', '1/2/3/2026', 'today', '-5/11/2026'] do
+      Assert.IsFalse(TryReadDispatchDate(Typed, Present, Date), Typed);
+    Assert.IsTrue(TryReadDispatchDate('  ', Present, Date));
     Assert.IsFalse(Present);
   finally
     Service.Free;

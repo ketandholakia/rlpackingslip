@@ -228,3 +228,15 @@ Apply it with its ledger row only after a verified backup and a rehearsal on a
 copy. A failure leaves ledger 16 and all earlier privileges. To go back after a
 commit, restore the verified backup. The current application requires version 17.
 See `docs/evidence/P05-RT7-exit-review.md` and `adr/ADR-028-administrator-label-setup-publication.md`.
+
+## P06 current extension through 018 (2026-12-24)
+
+`baseline-p06.json` extends the preserved seventeen-entry
+`baseline-p05-rt7.json` prefix. `018_dispatch_import.sql` lets `RL_OPERATOR` and
+`RL_SUPERVISOR` record an import together with its drafts, and makes import
+records immutable. SHA-256:
+`6559d52976f1eb31fcd3f3977d2fbb6664b3d3eddb939acaf308559f796f1bac`.
+Apply it with its ledger row only after a verified backup and a rehearsal on a
+copy. A failure leaves ledger 17 and all earlier privileges. To go back after a
+commit, restore the verified backup. The current application requires version 18.
+See `docs/evidence/P06-exit-review.md` and `adr/ADR-029-bounded-spreadsheet-import.md`.

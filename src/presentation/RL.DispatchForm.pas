@@ -5,7 +5,7 @@ interface
 uses
   System.Classes, System.SysUtils, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls,
   Vcl.ExtCtrls, RL.DispatchDrafts, RL.DispatchEditor, RL.DispatchWorkflow, RL.SlipRender, RL.SlipPreviewData,
-  RL.DispatchIssue, RL.DispatchIssueReview;
+  RL.DispatchIssue, RL.DispatchIssueReview, RL.Masters;
 
 type
   TDispatchForm = class(TForm)
@@ -21,16 +21,20 @@ type
     FComplete: TProc;
     FTimer: TTimer;
     FBody: TScrollBox;
-    FStatus, FNumber, FCustomer, FAddress: TLabel;
-    FUUID, FPO, FPODate, FDispatchDate, FReference: TEdit;
+    FStatus, FNumber, FNext, FCustomer, FAddress: TLabel;
+    FPO, FPODate, FDispatchDate, FReference: TEdit;
     FNotes: TMemo;
     FLines, FBoxes: TListBox;
     FEditButtons: TArray<TButton>;
-    FLoading, FHeaderDirty: Boolean;
+    FAdd, FQuantity, FRemove, FUp, FDown, FGenerate, FManual: TButton;
+    FBoxesLabel: TLabel;
+    FReturnFocus: TWinControl;
+    FArranging: Boolean;
+    FLoading, FHeaderDirty, FDateSuggested: Boolean;
     FSelection: TGUID;
     FDisplayCustomerID, FDisplayAddressID: Int64;
     FDisplayCustomerName, FDisplayAddressText: string;
-    FSave, FReload, FReconcile, FPreview, FPrintCenter, FIssue: TButton;
+    FSave, FReload, FReconcile, FPreview, FPrintCenter, FIssue, FImport, FMasters: TButton;
     FIssueFactory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>;
     FIssues: TDispatchIssueReviewService;
     FHasPendingIssue: Boolean;
@@ -38,10 +42,12 @@ type
     FPendingIssueNumber: string;
     FLastIssued: TGUID;
     FOpenPrintCenter: TProc<TGUID>;
+    FOpenImport, FOpenMasters: TProc;
     FCanTransition, FHasPendingTransition: Boolean;
     FPendingTransition: TDispatchTransitionRequest;
     function Px(Value: Integer): Integer;
     function AddLabel(const Caption: string; X, Y: Integer): TLabel;
+    function AddHeading(const Caption: string; X, Y: Integer): TLabel;
     function AddEdit(const Caption: string; X, Y, EditWidth: Integer): TEdit;
     function AddButton(const Caption: string; X, Y, ButtonWidth: Integer;
       Handler: TNotifyEvent; Editing: Boolean = False): TButton;
@@ -50,7 +56,11 @@ type
     procedure CheckWorker(Sender: TObject);
     procedure RefreshView;
     procedure ReadDeliveryNames;
+    procedure ShowProgress;
+    procedure ChooseOnlyAddress;
+    procedure SetAddress(const Address: TDeliveryAddressMaster);
     procedure UpdateControls;
+    procedure Arrange(Sender: TObject);
     function CaptureHeader: Boolean;
     function ReadHeader(var Draft: TDispatchDraft): Boolean;
     function ConfirmDiscard: Boolean;
@@ -60,10 +70,8 @@ type
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure HeaderChanged(Sender: TObject);
     procedure NewClick(Sender: TObject);
-    procedure OpenClick(Sender: TObject);
     procedure ReloadClick(Sender: TObject);
     procedure SaveClick(Sender: TObject);
-    procedure CorrectClick(Sender: TObject);
     procedure BrowseClick(Sender: TObject);
     procedure ReconcileClick(Sender: TObject);
     procedure OpenDraftByID(const ID: TGUID);
@@ -79,9 +87,12 @@ type
     procedure MoveUpClick(Sender: TObject);
     procedure MoveDownClick(Sender: TObject);
     procedure GenerateClick(Sender: TObject);
+    procedure GenerateFor(const Line: TDispatchDraftLine; const Profile: TPackingProfileMaster);
     procedure ManualClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
     procedure PrintCenterClick(Sender: TObject);
+    procedure ImportClick(Sender: TObject);
+    procedure MastersClick(Sender: TObject);
     procedure IssueClick(Sender: TObject);
     procedure PrepareIssue(const Draft: TDispatchDraft; const Context: TDispatchIssueContext);
     procedure ReviewIssue(const Review: TDispatchIssueReview; const Context: TDispatchIssueContext);
@@ -98,6 +109,8 @@ type
       const WorkflowFactory: TFunc<TDispatchWorkflowService>; CanTransition: Boolean;
       const ProofFactory: ISlipProofDeviceFactory; const IssuedReader: IIssuedSlipReader);
     procedure SetPrintCenterHandler(const Handler: TProc<TGUID>);
+    procedure SetImportHandler(const Handler: TProc);
+    procedure SetMastersHandler(const Handler: TProc);
     // Without a factory the form cannot issue.
     procedure SetIssueFactory(const Factory: TFunc<TDispatchDraftService, TDispatchIssueReviewService>);
   end;
@@ -105,76 +118,20 @@ type
 implementation
 
 uses
-  Winapi.Windows, System.UITypes, System.Math, System.Types, Vcl.Dialogs,
-  RL.Masters, RL.PackingPlanner, RL.DispatchListForm, RL.FixedSlipModel, RL.SlipPreviewForm;
+  Winapi.Windows, System.UITypes, System.Math, System.Types, Vcl.Dialogs, Vcl.Graphics,
+  RL.ChooseRow, RL.PackingDialogs, RL.PackingPlanner, RL.DispatchListForm, RL.FixedSlipModel, RL.SlipPreviewForm;
 
-function AskPositive(const Title, Prompt: string; out Value: Int64): Boolean;
+function AskPositive(const Title, Prompt: string; out Value: Int64; Suggested: Int64 = 0): Boolean;
 var
   Input: string;
 begin
-  // Ask again after a typing error; giving up would discard a half-entered packing plan.
   Input := '';
+  if Suggested > 0 then Input := IntToStr(Suggested);
   repeat
     Result := InputQuery(Title, Prompt, Input);
     if not Result or (TryStrToInt64(Trim(Input), Value) and (Value > 0)) then Exit;
     MessageDlg('Enter a positive whole number.', mtError, [mbOK], 0);
   until False;
-end;
-
-function ChooseRow(const Title: string; const Rows: TArray<string>): Integer;
-var
-  Dialog: TForm;
-  List: TListBox;
-  Buttons: TPanel;
-  Accept, Cancel: TButton;
-  Row: string;
-
-  function Px(Value: Integer): Integer;
-  begin
-    Result := MulDiv(Value, Dialog.CurrentPPI, 96);
-  end;
-
-begin
-  Result := -1;
-  if Length(Rows) = 0 then
-  begin
-    MessageDlg('No matching active records. Refine the search.', mtInformation, [mbOK], 0);
-    Exit;
-  end;
-  Dialog := TForm.CreateNew(nil);
-  try
-    Dialog.Caption := Title;
-    Dialog.Position := poMainFormCenter;
-    Dialog.Width := Px(640);
-    Dialog.Height := Px(420);
-    Dialog.BorderStyle := bsSizeable;
-    List := TListBox.Create(Dialog);
-    List.Parent := Dialog;
-    List.Align := alClient;
-    for Row in Rows do
-      List.Items.Add(StringReplace(AdjustLineBreaks(Row), sLineBreak, ', ', [rfReplaceAll]));
-    List.ItemIndex := 0;
-    Buttons := TPanel.Create(Dialog);
-    Buttons.Parent := Dialog;
-    Buttons.Align := alBottom;
-    Buttons.Height := Px(44);
-    Accept := TButton.Create(Dialog);
-    Accept.Parent := Buttons;
-    Accept.SetBounds(Px(12), Px(8), Px(100), Px(28));
-    Accept.Caption := 'Choose';
-    Accept.ModalResult := mrOk;
-    Accept.Default := True;
-    Cancel := TButton.Create(Dialog);
-    Cancel.Parent := Buttons;
-    Cancel.SetBounds(Px(122), Px(8), Px(100), Px(28));
-    Cancel.Caption := 'Cancel';
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    if Dialog.ShowModal = mrOk then
-      Result := List.ItemIndex;
-  finally
-    Dialog.Free;
-  end;
 end;
 
 function TDispatchForm.Px(Value: Integer): Integer;
@@ -188,6 +145,13 @@ begin
   Result.Parent := FBody;
   Result.SetBounds(Px(X), Px(Y), Px(100), Px(20));
   Result.Caption := Caption;
+end;
+
+function TDispatchForm.AddHeading(const Caption: string; X, Y: Integer): TLabel;
+begin
+  Result := AddLabel(Caption, X, Y);
+  Result.Font.Style := [fsBold];
+  Result.ShowAccelChar := False;
 end;
 
 function TDispatchForm.AddEdit(const Caption: string; X, Y, EditWidth: Integer): TEdit;
@@ -222,7 +186,9 @@ var
   WorkArea: TRect;
 begin
   inherited CreateNew(AOwner);
-  Caption := 'Radhe Labels - Dispatch drafts';
+  // CreateNew, unlike Create, does not give the main window its taskbar button.
+  ShowInTaskBar := True;
+  Caption := 'Radhe Labels - Dispatch';
   Position := poScreenCenter;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
   Width := Min(Px(1120), WorkArea.Width);
@@ -240,41 +206,45 @@ begin
   FBody := TScrollBox.Create(Self);
   FBody.Parent := Self;
   FBody.Align := alClient;
-  FUUID := AddEdit('Draft UUID', 12, 8, 258);
-  FUUID.OnChange := nil;
-  AddButton('&Open', 280, 27, 72, OpenClick);
-  AddButton('&New', 360, 27, 70, NewClick);
-  FReload := AddButton('&Reload', 438, 27, 78, ReloadClick);
-  FSave := AddButton('Sa&ve draft', 524, 27, 100, SaveClick, True);
-  AddButton('Correct issued', 632, 27, 116, CorrectClick);
-  AddButton('Dispatch &list', 756, 27, 110, BrowseClick);
-  FReconcile := AddButton('Resolve action', 874, 27, 114, ReconcileClick);
-  FPrintCenter := AddButton('Print Center', 994, 27, 84, PrintCenterClick);
-  FNumber := AddLabel('Dispatch number assigned on save', 12, 68);
-  FNumber.ShowAccelChar := False;
-  AddButton('Find customer', 12, 100, 126, CustomerClick, True);
-  FCustomer := AddLabel('No customer selected', 150, 106);
+  AddButton('&New', 12, 8, 74, NewClick);
+  AddButton('&Open...', 92, 8, 84, BrowseClick);
+  FSave := AddButton('Sa&ve', 182, 8, 84, SaveClick, True);
+  FReload := AddButton('&Reload', 272, 8, 78, ReloadClick);
+  FImport := AddButton('I&mport from Excel...', 374, 8, 154, ImportClick);
+  FPrintCenter := AddButton('&Print Center...', 534, 8, 118, PrintCenterClick);
+  FMasters := AddButton('M&asters...', 658, 8, 94, MastersClick);
+  FReconcile := AddButton('Check pending action', 776, 8, 170, ReconcileClick);
+  FReconcile.Visible := False;
+  FNumber := AddHeading('', 12, 44);
+  FNumber.Font.Size := 13;
+  FNext := AddLabel('', 12, 72);
+  FNext.ShowAccelChar := False;
+  AddHeading('1  Customer and delivery', 12, 98);
+  AddButton('&Customer...', 12, 120, 126, CustomerClick, True);
+  FCustomer := AddLabel('', 150, 126);
   FCustomer.ShowAccelChar := False;
-  AddButton('Find address', 12, 136, 126, AddressClick, True);
-  FAddress := AddLabel('No address selected', 150, 142);
+  AddButton('A&ddress...', 12, 154, 126, AddressClick, True);
+  FAddress := AddLabel('', 150, 156);
   FAddress.ShowAccelChar := False;
   FAddress.AutoSize := False;
   FAddress.WordWrap := True;
-  FAddress.SetBounds(Px(150), Px(140), Px(838), Px(34));
-  FPO := AddEdit('PO number', 12, 178, 220);
+  FAddress.SetBounds(Px(150), Px(157), Px(838), Px(34));
+  FDispatchDate := AddEdit('Dispatch date', 12, 190, 130);
+  FDispatchDate.TextHint := 'yyyy-mm-dd';
+  FPO := AddEdit('PO number', 154, 190, 220);
   FPO.MaxLength := 100;
-  FPODate := AddEdit('PO date (yyyy-mm-dd)', 244, 178, 170);
-  FDispatchDate := AddEdit('Dispatch date (yyyy-mm-dd)', 426, 178, 180);
-  FReference := AddEdit('Reference', 618, 178, 370);
+  FPODate := AddEdit('PO date', 386, 190, 130);
+  FPODate.TextHint := 'yyyy-mm-dd';
+  FReference := AddEdit('Reference (optional)', 528, 190, 550);
   FReference.MaxLength := 500;
-  AddLabel('Notes', 12, 232);
+  AddLabel('Notes (optional)', 12, 242);
   FNotes := TMemo.Create(Self);
   FNotes.Parent := FBody;
-  FNotes.SetBounds(Px(12), Px(251), Px(976), Px(58));
+  FNotes.SetBounds(Px(12), Px(261), Px(976), Px(46));
   FNotes.MaxLength := 2000;
   FNotes.OnChange := HeaderChanged;
-  AddLabel('Item lines', 12, 323);
-  AddLabel('Boxes and packing', 510, 323);
+  AddHeading('2  Products', 12, 320);
+  FBoxesLabel := AddHeading('3  Boxes', 510, 320);
   FLines := TListBox.Create(Self);
   FLines.Parent := FBody;
   FLines.SetBounds(Px(12), Px(344), Px(484), Px(245));
@@ -282,17 +252,18 @@ begin
   FBoxes := TListBox.Create(Self);
   FBoxes.Parent := FBody;
   FBoxes.SetBounds(Px(510), Px(344), Px(478), Px(245));
-  AddButton('Add product', 12, 600, 108, AddProductClick, True);
-  AddButton('Quantity', 128, 600, 92, ChangeQuantityClick, True);
-  AddButton('Remove', 228, 600, 78, RemoveClick, True);
-  AddButton('Up', 314, 600, 66, MoveUpClick, True);
-  AddButton('Down', 388, 600, 78, MoveDownClick, True);
-  AddButton('Generate packing', 510, 600, 145, GenerateClick, True);
-  AddButton('Manual packing', 663, 600, 136, ManualClick, True);
-  FPreview := AddButton('Preview slip', 807, 600, 122, PreviewClick);
-  FIssue := AddButton('Issue dispatch...', 937, 600, 141, IssueClick);
+  FAdd := AddButton('Add produc&t...', 12, 600, 112, AddProductClick, True);
+  FQuantity := AddButton('Change &quantity...', 130, 600, 130, ChangeQuantityClick, True);
+  FRemove := AddButton('Remove', 266, 600, 72, RemoveClick, True);
+  FUp := AddButton('Up', 344, 600, 56, MoveUpClick, True);
+  FDown := AddButton('Down', 406, 600, 64, MoveDownClick, True);
+  FGenerate := AddButton('Pack a&utomatically...', 510, 600, 154, GenerateClick, True);
+  FManual := AddButton('Pack by &hand...', 670, 600, 122, ManualClick, True);
+  FPreview := AddButton('Previe&w slip...', 798, 600, 116, PreviewClick);
+  FIssue := AddButton('&Issue dispatch...', 930, 600, 148, IssueClick);
   FIssue.Enabled := False;
   FIssue.Visible := False;
+  FBody.OnResize := Arrange;
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := 80;
@@ -321,6 +292,28 @@ end;
 procedure TDispatchForm.SetPrintCenterHandler(const Handler: TProc<TGUID>);
 begin
   FOpenPrintCenter := Handler;
+end;
+
+procedure TDispatchForm.SetImportHandler(const Handler: TProc);
+begin
+  FOpenImport := Handler;
+  UpdateControls;
+end;
+
+procedure TDispatchForm.ImportClick(Sender: TObject);
+begin
+  FOpenImport();
+end;
+
+procedure TDispatchForm.SetMastersHandler(const Handler: TProc);
+begin
+  FOpenMasters := Handler;
+  UpdateControls;
+end;
+
+procedure TDispatchForm.MastersClick(Sender: TObject);
+begin
+  FOpenMasters();
 end;
 
 procedure TDispatchForm.SetIssueFactory(
@@ -385,6 +378,7 @@ begin
     end);
   FWorker.FreeOnTerminate := False;
   FStatus.Caption := Caption;
+  FReturnFocus := ActiveControl;
   UpdateControls;
   FTimer.Enabled := True;
   FWorker.Start;
@@ -401,26 +395,124 @@ begin
   FComplete := nil;
   if Assigned(Complete) then Complete();
   UpdateControls;
+  // Disabling the form during the request took the focus away.
+  if (FWorker = nil) and (ActiveControl = nil) and (FReturnFocus <> nil) and FReturnFocus.CanFocus then
+    ActiveControl := FReturnFocus;
+end;
+
+procedure TDispatchForm.Arrange(Sender: TObject);
+var
+  Extra, ListHeight, Shift, X, Y: Integer;
+
+  procedure Place(Control: TControl; BaseX, BaseY: Integer);
+  begin
+    Control.SetBounds(BaseX - X, BaseY - Y, Control.Width, Control.Height);
+  end;
+
+begin
+  if FArranging then Exit;
+  FArranging := True;
+  try
+    // Below the design size the scroll bars take over.
+    Extra := Max(0, FBody.ClientWidth - Px(1090));
+    ListHeight := Max(Px(245), FBody.ClientHeight - Px(395));
+    Shift := Extra div 2;
+    X := FBody.HorzScrollBar.Position;
+    Y := FBody.VertScrollBar.Position;
+    FAddress.Width := Px(838) + Extra;
+    FReference.Width := Px(550) + Extra;
+    FNotes.Width := Px(1066) + Extra;
+    FLines.SetBounds(Px(12) - X, Px(344) - Y, Px(484) + Shift, ListHeight);
+    FBoxes.SetBounds(Px(510) + Shift - X, Px(344) - Y, Px(568) + Extra - Shift, ListHeight);
+    Place(FBoxesLabel, Px(510) + Shift, Px(320));
+    Y := Y - ListHeight - Px(355);
+    Place(FAdd, Px(12), 0);
+    Place(FQuantity, Px(130), 0);
+    Place(FRemove, Px(266), 0);
+    Place(FUp, Px(344), 0);
+    Place(FDown, Px(406), 0);
+    Place(FGenerate, Px(510) + Shift, 0);
+    Place(FManual, Px(670) + Shift, 0);
+    Place(FPreview, Px(798) + Shift, 0);
+    Place(FIssue, Px(930) + Shift, 0);
+  finally
+    FArranging := False;
+  end;
 end;
 
 procedure TDispatchForm.UpdateControls;
 var
   Button: TButton;
-  Editing: Boolean;
+  Editing, HasLine: Boolean;
 begin
   FBody.Enabled := (FWorker = nil) and (FEditor <> nil);
   Editing := FBody.Enabled and (FEditor.State = deEditing) and not PendingAffectsEditor;
   for Button in FEditButtons do Button.Enabled := Editing;
+  HasLine := Editing and (FLines.ItemIndex >= 0);
+  FQuantity.Enabled := HasLine;
+  FRemove.Enabled := HasLine;
+  FGenerate.Enabled := HasLine;
+  FManual.Enabled := HasLine;
+  FUp.Enabled := HasLine and (FLines.ItemIndex > 0);
+  FDown.Enabled := HasLine and (FLines.ItemIndex < FLines.Count - 1);
   FPO.ReadOnly := not Editing;
   FPODate.ReadOnly := not Editing;
   FDispatchDate.ReadOnly := not Editing;
   FReference.ReadOnly := not Editing;
   FNotes.ReadOnly := not Editing;
   FReload.Enabled := FBody.Enabled and (FEditor.State <> deNoDraft) and not PendingAffectsEditor;
-  FReconcile.Enabled := FBody.Enabled and (FHasPendingTransition or FHasPendingIssue);
+  FReconcile.Visible := FHasPendingTransition or FHasPendingIssue;
+  FReconcile.Enabled := FBody.Enabled;
   FIssue.Enabled := Editing and (FIssues <> nil) and not FHasPendingIssue;
   FPreview.Enabled := Editing and (FProofFactory <> nil) and (FLines.ItemIndex >= 0);
   FPrintCenter.Enabled := FWorker = nil;
+  FImport.Enabled := (FWorker = nil) and Assigned(FOpenImport);
+  FMasters.Enabled := (FWorker = nil) and Assigned(FOpenMasters);
+  ShowProgress;
+end;
+
+procedure TDispatchForm.ShowProgress;
+var
+  Draft: TDispatchDraft;
+  Title, Next: string;
+  Value: TDateTime;
+  HasValue, Unsaved: Boolean;
+begin
+  if FEditor = nil then Exit;
+  Draft := FEditor.Draft;
+  if FEditor.State = deNoDraft then
+  begin
+    FNumber.Caption := 'No dispatch is open';
+    FNext.Caption := 'Press New to start one, or Open to find one.';
+    Exit;
+  end;
+  Unsaved := FHeaderDirty or FEditor.HasWorkToLose;
+  if Draft.Revision = 0 then Title := 'New dispatch'
+  else Title := Draft.DispatchNumber;
+  if FEditor.State in [deConflict, deCommitUnknown] then Title := Title + ' - reload needed'
+  else if Unsaved then Title := Title + ' - not saved'
+  else if Draft.Revision > 0 then Title := Title + ' - draft, saved';
+  if not IsEqualGUID(Draft.SupersedesDraftID, TGUID.Empty) then
+    Title := Title + '  (correction: ' + Draft.CorrectionReason + ')';
+  if PendingAffectsEditor then Next := 'Press Check pending action to see what happened to this dispatch.'
+  else if FEditor.State = deConflict then
+    Next := 'Someone else changed this dispatch. Press Reload to get the latest version.'
+  else if FEditor.State = deCommitUnknown then
+    Next := 'It is not certain that the last save worked. Press Reload to check.'
+  else
+  begin
+    // What is typed counts, even before it is stored in the draft.
+    Draft.PONumber := FPO.Text;
+    if TryReadDispatchDate(FPODate.Text, HasValue, Value) then Draft.HasPODate := HasValue;
+    if TryReadDispatchDate(FDispatchDate.Text, HasValue, Value) then Draft.HasDispatchDate := HasValue;
+    Next := DispatchNextStep(Draft);
+    if Next <> '' then Next := 'Next: ' + Next
+    else if Unsaved or (Draft.Revision = 0) then Next := 'Next: Save.'
+    else if FIssue.Visible then Next := 'Everything is filled in. Issue it when you are ready.'
+    else Next := 'Everything is filled in and saved. A supervisor can issue it.';
+  end;
+  if FNumber.Caption <> Title then FNumber.Caption := Title;
+  if FNext.Caption <> Next then FNext.Caption := Next;
 end;
 
 procedure TDispatchForm.RefreshView;
@@ -428,31 +520,28 @@ var
   Draft: TDispatchDraft;
   Line: TDispatchDraftLine;
   Selected: Integer;
+  Packing: string;
 begin
   if FEditor = nil then Exit;
   Draft := FEditor.Draft;
   FLoading := True;
   try
-    FUUID.Text := GUIDToString(Draft.DraftID);
-    if FEditor.State = deNoDraft then FNumber.Caption := 'Choose a draft from the dispatch list or create a new one'
-    else if Draft.DispatchNumber = '' then FNumber.Caption := 'Dispatch number assigned on save'
-    else FNumber.Caption := Draft.DispatchNumber + '  |  Revision ' + IntToStr(Draft.Revision);
-    if not IsEqualGUID(Draft.SupersedesDraftID, TGUID.Empty) then
-      FNumber.Caption := FNumber.Caption + '  |  Correction of ' + GUIDToString(Draft.SupersedesDraftID) +
-        '  |  ' + Draft.CorrectionReason;
-    if Draft.CustomerID = 0 then FCustomer.Caption := 'No customer selected'
+    if Draft.CustomerID = 0 then FCustomer.Caption := 'Not chosen yet'
     else if (Draft.CustomerID = FDisplayCustomerID) and (FDisplayCustomerName <> '') then
       FCustomer.Caption := FDisplayCustomerName
-    else FCustomer.Caption := 'Customer ID ' + IntToStr(Draft.CustomerID);
-    if Draft.AddressID = 0 then FAddress.Caption := 'No address selected'
+    else FCustomer.Caption := 'Customer no longer found (number ' + IntToStr(Draft.CustomerID) + ')';
+    if Draft.AddressID = 0 then FAddress.Caption := 'Not chosen yet'
     else if (Draft.AddressID = FDisplayAddressID) and (FDisplayAddressText <> '') then
       FAddress.Caption := StringReplace(AdjustLineBreaks(FDisplayAddressText), sLineBreak, ', ', [rfReplaceAll])
-    else FAddress.Caption := 'Delivery ID ' + IntToStr(Draft.AddressID);
+    else FAddress.Caption := 'Address no longer found (number ' + IntToStr(Draft.AddressID) + ')';
     FPO.Text := Draft.PONumber;
     FPODate.Text := '';
     if Draft.HasPODate then FPODate.Text := FormatDateTime('yyyy-mm-dd', Draft.PODate);
     FDispatchDate.Text := '';
     if Draft.HasDispatchDate then FDispatchDate.Text := FormatDateTime('yyyy-mm-dd', Draft.DispatchDate);
+    // Shown at once so the operator can change it; it is stored with the next edit or save.
+    FDateSuggested := (FEditor.State = deEditing) and (Draft.Revision = 0) and not Draft.HasDispatchDate;
+    if FDateSuggested then FDispatchDate.Text := FormatDateTime('yyyy-mm-dd', Date);
     FReference.Text := Draft.ReferenceText;
     FNotes.Text := Draft.Notes;
     FLines.Items.BeginUpdate;
@@ -462,8 +551,14 @@ begin
       for Line in Draft.Lines do
       begin
         if IsEqualGUID(Line.LineID, FSelection) then Selected := FLines.Count;
+        case Length(Line.Boxes) of
+          0: Packing := 'not packed';
+          1: Packing := '1 box';
+        else
+          Packing := IntToStr(Length(Line.Boxes)) + ' boxes';
+        end;
         FLines.Items.Add(Line.ProductCode + '  ' + Line.LabelName + '  |  ' + IntToStr(Line.Quantity) +
-          ' ' + Line.UnitName + '  |  ' + IntToStr(Length(Line.Boxes)) + ' boxes');
+          ' ' + Line.UnitName + '  |  ' + Packing);
       end;
       if (Selected < 0) and (FLines.Count > 0) then Selected := 0;
       FLines.ItemIndex := Selected;
@@ -472,8 +567,6 @@ begin
     end;
     FHeaderDirty := False;
     SelectLineClick(nil);
-    if FEditor.State in [deConflict, deCommitUnknown] then
-      FNumber.Caption := FNumber.Caption + '  |  Reload required';
   finally
     FLoading := False;
     UpdateControls;
@@ -525,11 +618,12 @@ var
 begin
   Result := False;
   if (FEditor = nil) or (FEditor.State <> deEditing) or (FWorker <> nil) or PendingAffectsEditor then Exit;
-  if not FHeaderDirty then Exit(True);
+  if not FHeaderDirty and not FDateSuggested then Exit(True);
   Draft := FEditor.Draft;
   if not ReadHeader(Draft) then Exit;
   FEditor.UpdateHeader(Draft);
   FHeaderDirty := False;
+  FDateSuggested := False;
   Result := True;
 end;
 
@@ -539,21 +633,28 @@ begin
   Draft.PONumber := FPO.Text;
   Draft.ReferenceText := FReference.Text;
   Draft.Notes := FNotes.Text;
-  if not TryParseDispatchDate(FPODate.Text, False, Draft.HasPODate, Draft.PODate) or
-     not TryParseDispatchDate(FDispatchDate.Text, False, Draft.HasDispatchDate, Draft.DispatchDate) then
+  if not TryReadDispatchDate(FPODate.Text, Draft.HasPODate, Draft.PODate) or
+     not TryReadDispatchDate(FDispatchDate.Text, Draft.HasDispatchDate, Draft.DispatchDate) then
   begin
-    FStatus.Caption := 'Use yyyy-mm-dd for dates. PO date can be blank in a draft.';
+    FStatus.Caption := 'Enter dates like 2026-12-31 or 31/12/2026. The PO date can wait until you issue.';
     Exit;
   end;
   Result := True;
 end;
 
 function TDispatchForm.ConfirmDiscard: Boolean;
+var
+  Prompt: string;
 begin
   Result := True;
   if (FEditor <> nil) and (FHeaderDirty or FEditor.HasWorkToLose) then
-    Result := MessageDlg('Discard the visible changes and reconcile or leave the current draft?',
+  begin
+    Prompt := 'This dispatch has unsaved changes. Discard them?';
+    if FEditor.State = deCommitUnknown then
+      Prompt := 'It is not confirmed whether the last save reached the database. Leave this draft anyway?';
+    Result := MessageDlg(Prompt,
       mtConfirmation, [mbYes, mbNo], 0, mbNo) = mrYes;
+  end;
 end;
 
 function TDispatchForm.SelectedLine(out Line: TDispatchDraftLine): Boolean;
@@ -577,7 +678,7 @@ var
 begin
   OnShow := nil;
   RecoveryError := False;
-  RunRequest('Opening verified dispatch profile...',
+  RunRequest('Connecting...',
     procedure
     begin
       FService := FFactory();
@@ -599,8 +700,8 @@ begin
     procedure
     begin
       RefreshView;
-      if RecoveryError then FStatus.Caption := 'Lifecycle recovery is unavailable. Draft editing remains available.'
-      else if FHasPendingTransition then FStatus.Caption := 'Resolve the saved lifecycle action before another terminal action.';
+      if RecoveryError then FStatus.Caption := 'Cancelling and closing dispatches is not available: the record of unfinished actions could not be read. You can still edit drafts.'
+      else if FHasPendingTransition then FStatus.Caption := 'An earlier cancel or close was not confirmed. Press Check pending action.';
     end,
     procedure(Unknown: Boolean)
     begin
@@ -614,8 +715,8 @@ procedure TDispatchForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := (FWorker = nil) and ConfirmDiscard;
   if CanClose and FHasPendingTransition then
-    CanClose := MessageDlg('Lifecycle action ' + GUIDToString(FPendingTransition.OperationID) +
-      ' is still unconfirmed. Close the editor and reconcile the saved recovery record when you return?', mtWarning,
+    CanClose := MessageDlg('It is not confirmed whether the last cancel or close of a dispatch worked. ' +
+      'It is remembered, and you can check it with Check pending action when you return. Close?', mtWarning,
       [mbYes, mbNo], 0, mbNo) = mrYes;
   if CanClose and FHasPendingIssue then
     CanClose := MessageDlg('It is not confirmed whether ' + FPendingIssueNumber + ' was issued. ' +
@@ -634,7 +735,9 @@ end;
 
 procedure TDispatchForm.HeaderChanged(Sender: TObject);
 begin
-  if not FLoading then FHeaderDirty := True;
+  if FLoading then Exit;
+  FHeaderDirty := True;
+  ShowProgress;
 end;
 
 procedure TDispatchForm.NewClick(Sender: TObject);
@@ -643,26 +746,6 @@ begin
   FEditor.StartNew(True);
   FSelection := TGUID.Empty;
   RefreshView;
-end;
-
-procedure TDispatchForm.OpenClick(Sender: TObject);
-var
-  ID: TGUID;
-  Text: string;
-begin
-  if (FWorker <> nil) or (FEditor = nil) then Exit;
-  Text := Trim(FUUID.Text);
-  if Length(Text) = 36 then Text := '{' + Text + '}';
-  try
-    ID := StringToGUID(Text);
-  except
-    on E: EConvertError do
-    begin
-      FStatus.Caption := 'Enter an exact draft UUID.';
-      Exit;
-    end;
-  end;
-  OpenDraftByID(ID);
 end;
 
 procedure TDispatchForm.OpenDraftByID(const ID: TGUID);
@@ -674,20 +757,20 @@ begin
   RequestedID := ID;
   if FHasPendingIssue and IsEqualGUID(RequestedID, FPendingIssue.DraftID) then
   begin
-    FStatus.Caption := 'Use Resolve action to check whether this dispatch was issued.';
+    FStatus.Caption := 'Press Check pending action to see whether this dispatch was issued.';
     Exit;
   end;
   if FHasPendingTransition and IsEqualGUID(RequestedID, FPendingTransition.DraftID) then
   begin
-    FStatus.Caption := 'Resolve the pending action before reopening this dispatch.';
+    FStatus.Caption := 'Press Check pending action before opening this dispatch.';
     Exit;
   end;
-  RunRequest('Loading draft...',
+  RunRequest('Opening...',
     procedure begin Found := FEditor.TryOpen(RequestedID, True); if Found then ReadDeliveryNames; end,
     procedure
     begin
       if Found then RefreshView
-      else FStatus.Caption := 'Draft not found or no longer editable.';
+      else FStatus.Caption := 'This dispatch no longer exists or is no longer a draft.';
     end);
 end;
 
@@ -696,43 +779,21 @@ var
   Found: Boolean;
 begin
   if (FWorker <> nil) or (FEditor = nil) or PendingAffectsEditor or not ConfirmDiscard then Exit;
-  RunRequest('Reloading exact draft...',
+  RunRequest('Reloading...',
     procedure begin Found := FEditor.TryReload(True); if Found then ReadDeliveryNames; end,
     procedure
     begin
       if Found then RefreshView
-      else FStatus.Caption := 'Draft not found or no longer editable. Reconciliation remains open.';
+      else FStatus.Caption := 'This draft no longer exists or can no longer be edited.';
     end);
 end;
 
 procedure TDispatchForm.SaveClick(Sender: TObject);
 begin
   if not CaptureHeader then Exit;
-  RunRequest('Saving complete draft...',
+  RunRequest('Saving...',
     procedure begin FEditor.Save; end,
-    procedure begin RefreshView; FStatus.Caption := 'Draft saved.'; end);
-end;
-
-procedure TDispatchForm.CorrectClick(Sender: TObject);
-var
-  SourceID: TGUID;
-  Input: string;
-begin
-  if (FWorker <> nil) or (FEditor = nil) then Exit;
-  Input := '';
-  if not InputQuery('Correct issued dispatch', 'Original dispatch UUID', Input) then Exit;
-  Input := Trim(Input);
-  if Length(Input) = 36 then Input := '{' + Input + '}';
-  try
-    SourceID := StringToGUID(Input);
-  except
-    on E: EConvertError do
-    begin
-      FStatus.Caption := 'Enter an exact original dispatch UUID.';
-      Exit;
-    end;
-  end;
-  CorrectDraftByID(SourceID);
+    procedure begin RefreshView; FStatus.Caption := FEditor.Draft.DispatchNumber + ' saved.'; end);
 end;
 
 procedure TDispatchForm.CorrectDraftByID(const ID: TGUID);
@@ -743,11 +804,11 @@ begin
   SourceID := ID;
   if FHasPendingTransition and IsEqualGUID(SourceID, FPendingTransition.DraftID) then
   begin
-    FStatus.Caption := 'Resolve the pending action before correcting this dispatch.';
+    FStatus.Caption := 'Press Check pending action before correcting this dispatch.';
     Exit;
   end;
   Reason := '';
-  if not InputQuery('Correct issued dispatch', 'Correction reason', Reason) or not ConfirmDiscard then Exit;
+  if not InputQuery('Correct issued dispatch', 'Why is it corrected?', Reason) or not ConfirmDiscard then Exit;
   // The operation will retain its new UUID if the commit cannot be confirmed.
   RunRequest('Creating correction draft...',
     procedure begin FEditor.CreateCorrection(SourceID, Reason, True); ReadDeliveryNames; end,
@@ -790,7 +851,7 @@ begin
     dlaPreview: PreviewIssued(Row.DraftID);
     dlaPrintCenter:
       if Assigned(FOpenPrintCenter) then FOpenPrintCenter(Row.DraftID)
-      else FStatus.Caption := 'Print Center is not configured.';
+      else FStatus.Caption := 'Print Center is not available.';
   end;
 end;
 
@@ -814,11 +875,13 @@ procedure TDispatchForm.PrintCenterClick(Sender: TObject);
 begin
   if (FEditor = nil) or not Assigned(FOpenPrintCenter) then
   begin
-    FStatus.Caption := 'Print Center is not configured.';
+    FStatus.Caption := 'Print Center is not available.';
     Exit;
   end;
   if (FEditor.State = deNoDraft) and not IsEqualGUID(FLastIssued, TGUID.Empty) then
     FOpenPrintCenter(FLastIssued)
+  else if FEditor.Draft.Revision = 0 then // Never saved: there is nothing to open.
+    FOpenPrintCenter(TGUID.Empty)
   else
     FOpenPrintCenter(FEditor.Draft.DraftID);
 end;
@@ -925,7 +988,7 @@ begin
       FPendingIssue := Approved.Request;
       FPendingIssueNumber := Approved.DispatchNumber;
       FStatus.Caption := 'The connection was lost while issuing ' + Approved.DispatchNumber +
-        '. Use Resolve action to check whether it was issued.';
+        '. Press Check pending action to see whether it was issued.';
     end);
 end;
 
@@ -971,10 +1034,10 @@ var
 begin
   if not FPreview.Enabled or not SelectedLine(Line) then Exit;
   Draft := FEditor.Draft;
-  if FHeaderDirty and not ReadHeader(Draft) then Exit;
+  if (FHeaderDirty or FDateSuggested) and not ReadHeader(Draft) then Exit;
   if (FDisplayCustomerID <> Draft.CustomerID) or (FDisplayAddressID <> Draft.AddressID) then
   begin
-    FStatus.Caption := 'Select the customer and delivery address before preview.';
+    FStatus.Caption := 'Choose the customer and delivery address first.';
     Exit;
   end;
   CustomerName := FDisplayCustomerName;
@@ -1051,8 +1114,8 @@ begin
   Reason := '';
   if Action = dtCancel then
   begin
-    if not InputQuery('Cancel dispatch ' + Row.DispatchNumber, 'Required cancellation reason', Reason) then Exit;
-    Prompt := 'Cancel ' + Row.DispatchNumber + ' and retain its dispatch history?';
+    if not InputQuery('Cancel dispatch ' + Row.DispatchNumber, 'Why is it cancelled?', Reason) then Exit;
+    Prompt := 'Cancel ' + Row.DispatchNumber + '? It stays in the list as cancelled.';
   end
   else Prompt := 'Close issued dispatch ' + Row.DispatchNumber + '?';
   try
@@ -1067,7 +1130,7 @@ begin
   if MessageDlg(Prompt, mtConfirmation, [mbYes, mbNo], 0, mbNo) <> mrYes then Exit;
   FPendingTransition := Request;
   RecoveryFound := False;
-  RunRequest('Applying dispatch action...',
+  RunRequest('Working...',
     procedure
     begin
       try
@@ -1086,7 +1149,8 @@ begin
     begin
       FHasPendingTransition := Unknown or RecoveryFound;
       if RecoveryFound then FPendingTransition := Recovered;
-      if FHasPendingTransition then FStatus.Caption := 'Resolve pending action token ' + GUIDToString(FPendingTransition.OperationID);
+      if FHasPendingTransition then
+        FStatus.Caption := 'It is not certain that the last action worked. Press Check pending action.';
     end);
 end;
 
@@ -1103,12 +1167,12 @@ begin
   end;
   if not FHasPendingTransition then Exit;
   Request := FPendingTransition;
-  RunRequest('Reconciling original dispatch action...',
+  RunRequest('Checking the last action...',
     procedure begin Receipt := FWorkflow.Resolve(Request); end,
     procedure begin FinishTransition(Request, Receipt); end,
     procedure(Unknown: Boolean)
     begin
-      FStatus.Caption := 'Action remains unresolved. Original token ' + GUIDToString(Request.OperationID);
+      FStatus.Caption := 'It is still not certain that the last action worked. Try Check pending action again.';
     end);
 end;
 
@@ -1124,115 +1188,125 @@ begin
   FEditor.ReconcileLifecycle(Request.DraftID, Receipt.Revision, Receipt.State = dsDraft);
   if SameDraft and (Receipt.State <> dsDraft) then RefreshView;
   if Receipt.Committed then
-    FStatus.Caption := 'Dispatch ' + DispatchStateCode(Receipt.State) + ' at revision ' + IntToStr(Receipt.Revision) + '.'
+    FStatus.Caption := 'Done. The dispatch is now ' + LowerCase(DispatchStateCode(Receipt.State)) + '.'
   else
-    FStatus.Caption := 'Original action was not committed. Current state ' + DispatchStateCode(Receipt.State) +
-      ', revision ' + IntToStr(Receipt.Revision) + '. Refresh the list before another action.';
+    FStatus.Caption := 'The action did not take effect. The dispatch is still ' +
+      LowerCase(DispatchStateCode(Receipt.State)) + '. Open the list again before another action.';
+end;
+
+function SearchFor(const Term: string): TMasterSearch;
+begin
+  Result := Default(TMasterSearch);
+  Result.Term := Term;
 end;
 
 procedure TDispatchForm.CustomerClick(Sender: TObject);
 var
-  Criteria: TMasterSearch;
   Rows: TArray<TCustomerMaster>;
-  Term: string;
+  Index: Integer;
+  Draft: TDispatchDraft;
 begin
   if not CaptureHeader then Exit;
-  Term := '';
-  if not InputQuery('Find customer', 'Search name or code (up to 100 matches)', Term) then Exit;
-  Criteria := Default(TMasterSearch);
-  Criteria.Term := Term;
-  RunRequest('Searching customers...',
-    procedure begin Rows := FService.FindCustomers(Criteria); end,
-    procedure
+  Index := SearchRow('Choose the customer', 'Name or code',
+    function(const Term: string): TArray<string>
     var
-      Choices: TArray<string>;
-      Index: Integer;
-      Draft: TDispatchDraft;
+      Row: Integer;
     begin
-      SetLength(Choices, Length(Rows));
-      for Index := 0 to High(Rows) do Choices[Index] := Rows[Index].Code + ' - ' + Rows[Index].Name;
-      Index := ChooseRow('Choose customer', Choices);
-      if Index < 0 then Exit;
-      Draft := FEditor.Draft;
-      if Draft.CustomerID <> Rows[Index].State.Key.ID then Draft.AddressID := 0;
-      Draft.CustomerID := Rows[Index].State.Key.ID;
-      FEditor.UpdateHeader(Draft);
-      FDisplayCustomerID := Draft.CustomerID;
-      FDisplayCustomerName := Rows[Index].Name;
-      RefreshView;
+      Rows := FService.FindCustomers(SearchFor(Term));
+      SetLength(Result, Length(Rows));
+      for Row := 0 to High(Rows) do Result[Row] := Rows[Row].Code + ' - ' + Rows[Row].Name;
     end);
+  if Index < 0 then Exit;
+  Draft := FEditor.Draft;
+  if Draft.CustomerID <> Rows[Index].State.Key.ID then Draft.AddressID := 0;
+  Draft.CustomerID := Rows[Index].State.Key.ID;
+  FEditor.UpdateHeader(Draft);
+  FDisplayCustomerID := Draft.CustomerID;
+  FDisplayCustomerName := Rows[Index].Name;
+  RefreshView;
+  if Draft.AddressID = 0 then ChooseOnlyAddress;
+end;
+
+procedure TDispatchForm.ChooseOnlyAddress;
+var
+  Rows: TArray<TDeliveryAddressMaster>;
+  CustomerID: Int64;
+begin
+  CustomerID := FEditor.Draft.CustomerID;
+  RunRequest('Reading the delivery addresses...',
+    procedure begin Rows := FService.FindAddresses(CustomerID, SearchFor('')); end,
+    procedure
+    begin
+      if Length(Rows) = 0 then
+        FStatus.Caption := 'This customer has no active delivery address. Add one in Masters.'
+      else if Length(Rows) = 1 then
+      begin
+        SetAddress(Rows[0]);
+        FStatus.Caption := 'The customer''s only address was filled in.';
+      end
+      else AddressClick(nil);
+    end);
+end;
+
+procedure TDispatchForm.SetAddress(const Address: TDeliveryAddressMaster);
+var
+  Draft: TDispatchDraft;
+begin
+  Draft := FEditor.Draft;
+  Draft.AddressID := Address.State.Key.ID;
+  FEditor.UpdateHeader(Draft);
+  FDisplayAddressID := Draft.AddressID;
+  FDisplayAddressText := Address.AddressText;
+  RefreshView;
 end;
 
 procedure TDispatchForm.AddressClick(Sender: TObject);
 var
-  Criteria: TMasterSearch;
   Rows: TArray<TDeliveryAddressMaster>;
-  Term: string;
-  Draft: TDispatchDraft;
   CustomerID: Int64;
+  Index: Integer;
 begin
   if not CaptureHeader then Exit;
-  Draft := FEditor.Draft;
-  CustomerID := Draft.CustomerID;
+  CustomerID := FEditor.Draft.CustomerID;
   if CustomerID <= 0 then
   begin
     FStatus.Caption := 'Choose the customer first.';
     Exit;
   end;
-  Term := '';
-  if not InputQuery('Find delivery address', 'Search address (up to 100 matches)', Term) then Exit;
-  Criteria := Default(TMasterSearch);
-  Criteria.Term := Term;
-  RunRequest('Searching customer addresses...',
-    procedure begin Rows := FService.FindAddresses(CustomerID, Criteria); end,
-    procedure
+  Index := SearchRow('Choose the delivery address', 'Any part of the address',
+    function(const Term: string): TArray<string>
     var
-      Choices: TArray<string>;
-      Index: Integer;
-      Edited: TDispatchDraft;
+      Row: Integer;
     begin
-      SetLength(Choices, Length(Rows));
-      for Index := 0 to High(Rows) do Choices[Index] := Rows[Index].AddressText;
-      Index := ChooseRow('Choose delivery address', Choices);
-      if Index < 0 then Exit;
-      Edited := FEditor.Draft;
-      Edited.AddressID := Rows[Index].State.Key.ID;
-      FEditor.UpdateHeader(Edited);
-      FDisplayAddressID := Edited.AddressID;
-      FDisplayAddressText := Rows[Index].AddressText;
-      RefreshView;
+      Rows := FService.FindAddresses(CustomerID, SearchFor(Term));
+      SetLength(Result, Length(Rows));
+      for Row := 0 to High(Rows) do Result[Row] := Rows[Row].AddressText;
     end);
+  if Index >= 0 then SetAddress(Rows[Index]);
 end;
 
 procedure TDispatchForm.AddProductClick(Sender: TObject);
 var
-  Criteria: TMasterSearch;
   Rows: TArray<TProductMaster>;
-  Term: string;
+  Index: Integer;
+  ProductID, Quantity: Int64;
+  NewID: TGUID;
 begin
   if not CaptureHeader then Exit;
-  Term := '';
-  if not InputQuery('Find product', 'Search product code or label (up to 100 matches)', Term) then Exit;
-  Criteria := Default(TMasterSearch);
-  Criteria.Term := Term;
-  RunRequest('Searching products...',
-    procedure begin Rows := FService.FindProducts(Criteria); end,
-    procedure
+  Index := SearchRowWithQuantity('Add a product', 'Product code or label name', 'Total quantity',
+    function(const Term: string): TArray<string>
     var
-      Choices: TArray<string>;
-      Index: Integer;
-      ProductID, Quantity: Int64;
-      NewID: TGUID;
+      Row: Integer;
     begin
-      SetLength(Choices, Length(Rows));
-      for Index := 0 to High(Rows) do Choices[Index] := Rows[Index].Code + ' - ' + Rows[Index].LabelName;
-      Index := ChooseRow('Choose product', Choices);
-      if (Index < 0) or not AskPositive('Add product', 'Total quantity', Quantity) then Exit;
-      ProductID := Rows[Index].State.Key.ID;
-      RunRequest('Adding product...',
-        procedure begin NewID := FEditor.AddLine(ProductID, Quantity); end,
-        procedure begin FSelection := NewID; RefreshView; end);
-    end);
+      Rows := FService.FindProducts(SearchFor(Term));
+      SetLength(Result, Length(Rows));
+      for Row := 0 to High(Rows) do Result[Row] := Rows[Row].Code + ' - ' + Rows[Row].LabelName;
+    end, Quantity);
+  if Index < 0 then Exit;
+  ProductID := Rows[Index].State.Key.ID;
+  RunRequest('Adding product...',
+    procedure begin NewID := FEditor.AddLine(ProductID, Quantity); end,
+    procedure begin FSelection := NewID; RefreshView; end);
 end;
 
 procedure TDispatchForm.ChangeQuantityClick(Sender: TObject);
@@ -1241,9 +1315,9 @@ var
   Quantity: Int64;
 begin
   if not CaptureHeader or not SelectedLine(Line) or
-     not AskPositive('Change quantity', 'New total quantity', Quantity) then Exit;
+     not AskPositive('Change quantity', 'New total quantity', Quantity, Line.Quantity) then Exit;
   if (Quantity <> Line.Quantity) and (Length(Line.Boxes) > 0) and
-     (MessageDlg('Replace existing packing with an unpacked line?', mtConfirmation,
+     (MessageDlg('The boxes of this product will be cleared and must be packed again. Continue?', mtConfirmation,
        [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
   RunRequest('Changing line quantity...',
     procedure begin FEditor.ChangeLine(Line.LineID, Line.ProductID, Quantity, True); end,
@@ -1255,7 +1329,7 @@ var
   Line: TDispatchDraftLine;
 begin
   if not CaptureHeader or not SelectedLine(Line) then Exit;
-  if MessageDlg('Remove the selected item line and its packing?', mtConfirmation,
+  if MessageDlg('Remove ' + Line.ProductCode + ' and its boxes from this dispatch?', mtConfirmation,
       [mbYes, mbNo], 0, mbNo) <> mrYes then Exit;
   FEditor.RemoveLine(Line.LineID, True);
   FSelection := TGUID.Empty;
@@ -1280,26 +1354,44 @@ begin
   RefreshView;
 end;
 
+function PackingTitle(const Line: TDispatchDraftLine): string;
+begin
+  Result := Format('%s, %d %s', [Line.ProductCode, Line.Quantity, Line.UnitName]);
+end;
+
 procedure TDispatchForm.GenerateClick(Sender: TObject);
 var
   Line: TDispatchDraftLine;
+  Profile: TPackingProfileMaster;
+begin
+  if not CaptureHeader or not SelectedLine(Line) then Exit;
+  RunRequest('Reading the product''s packing profile...',
+    procedure
+    begin
+      // Only a suggestion: without it the operator types the numbers.
+      try
+        FService.TryFindPackingDefault(Line.ProductID, Profile);
+      except
+        on E: EMastersError do Profile := Default(TPackingProfileMaster);
+      end;
+    end,
+    procedure begin GenerateFor(Line, Profile); end);
+end;
+
+procedure TDispatchForm.GenerateFor(const Line: TDispatchDraftLine; const Profile: TPackingProfileMaster);
+var
   Units, Rolls: Int64;
   Partial: Boolean;
 begin
-  if not CaptureHeader or not SelectedLine(Line) or
-     not AskPositive('Generate packing', 'Units per roll', Units) or
-     not AskPositive('Generate packing', 'Rolls per full box', Rolls) then Exit;
-  if (Length(Line.Boxes) > 0) and (MessageDlg('Replace the existing packing plan?', mtConfirmation,
-      [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
-  Partial := Line.Quantity mod Units <> 0;
-  if Partial and (MessageDlg('Confirm a partial roll for this plan?', mtConfirmation,
-      [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
+  if not AskUniformPacking(PackingTitle(Line), Line.Quantity, Profile.UnitsPerRoll, Profile.RollsPerBox,
+      Length(Line.Boxes) > 0, FService.Limits.Packing, Units, Rolls, Partial) then Exit;
   try
     FEditor.GeneratePacking(Line.LineID, Units, Rolls, True, Partial);
     RefreshView;
-    FStatus.Caption := 'Packing generated.';
+    FStatus.Caption := 'Packed.';
   except
     on E: EPackingValidation do FStatus.Caption := E.Message;
+    on E: EDispatchDraftInvalid do FStatus.Caption := E.Message;
   end;
 end;
 
@@ -1307,68 +1399,15 @@ procedure TDispatchForm.ManualClick(Sender: TObject);
 var
   Line: TDispatchDraftLine;
   Boxes: TArray<TPackingBox>;
-  Limits: TDispatchDraftLimits;
-  BoxCount, Count, Rolls, Units, Quantity: Int64;
-  B, C: Integer;
-  Desc: string;
-  Response: Integer;
-  HasPartial: Boolean;
+  Partial: Boolean;
 begin
   if not CaptureHeader or not SelectedLine(Line) then Exit;
-  Limits := FService.Limits;
-  if not AskPositive('Manual packing', 'Number of boxes', BoxCount) then Exit;
-  if BoxCount > Limits.Packing.MaxBoxesPerItem then
-  begin
-    FStatus.Caption := 'Too many boxes for this item.';
-    Exit;
-  end;
-  if (Length(Line.Boxes) > 0) and (MessageDlg('Replace the existing packing plan?', mtConfirmation,
-      [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
-  SetLength(Boxes, Integer(BoxCount));
-  HasPartial := False;
-  for B := 0 to High(Boxes) do
-  begin
-    Boxes[B].Number := B + 1;
-    if not AskPositive('Box ' + IntToStr(B + 1), 'Number of ordered packing components', Count) then Exit;
-    if Count > Limits.Packing.MaxComponentsPerBox then
-    begin
-      FStatus.Caption := 'Too many components in this box.';
-      Exit;
-    end;
-    SetLength(Boxes[B].Components, Integer(Count));
-    for C := 0 to High(Boxes[B].Components) do
-    begin
-      if not AskPositive('Component ' + IntToStr(C + 1), 'Roll count', Rolls) or
-         not AskPositive('Component ' + IntToStr(C + 1), 'Units per roll', Units) then Exit;
-      if Rolls > High(Int64) div Units then
-      begin
-        FStatus.Caption := 'Component quantity is too large.';
-        Exit;
-      end;
-      Quantity := Rolls * Units;
-      if Boxes[B].Quantity > High(Int64) - Quantity then
-      begin
-        FStatus.Caption := 'Box quantity is too large.';
-        Exit;
-      end;
-      Desc := '';
-      if not InputQuery('Component ' + IntToStr(C + 1), 'Optional description', Desc) then Exit;
-      Response := MessageDlg('Is this a partial roll?', mtConfirmation, [mbYes, mbNo, mbCancel], 0, mbNo);
-      if Response = mrCancel then Exit;
-      Boxes[B].Components[C].RollCount := Rolls;
-      Boxes[B].Components[C].UnitsPerRoll := Units;
-      Boxes[B].Components[C].Description := Desc;
-      Boxes[B].Components[C].IsPartialRoll := Response = mrYes;
-      HasPartial := HasPartial or (Response = mrYes);
-      Boxes[B].Quantity := Boxes[B].Quantity + Quantity;
-    end;
-  end;
-  if HasPartial and (MessageDlg('Confirm the marked partial rolls for this packing plan?', mtConfirmation,
-      [mbYes, mbNo], 0, mbNo) <> mrYes) then Exit;
+  Boxes := Line.Boxes;
+  if not EditPackingByHand(PackingTitle(Line), Line.Quantity, FService.Limits.Packing, Boxes, Partial) then Exit;
   try
-    FEditor.SetManualPacking(Line.LineID, Boxes, True, HasPartial);
+    FEditor.SetManualPacking(Line.LineID, Boxes, True, Partial);
     RefreshView;
-    FStatus.Caption := 'Manual packing accepted.';
+    FStatus.Caption := 'Packed.';
   except
     on E: EPackingValidation do FStatus.Caption := E.Message;
     on E: EDispatchDraftInvalid do FStatus.Caption := E.Message;
@@ -1385,9 +1424,9 @@ begin
   FSelection := Line.LineID;
   for Box in Line.Boxes do
     if Length(Box.Components) > 0 then
-      FBoxes.Items.Add(FormatBoxNumber(Box.Number) + '  |  ' + IntToStr(Box.Quantity) + '  |  ' + FormatPackingText(Box))
+      FBoxes.Items.Add('Box ' + FormatBoxNumber(Box.Number) + '  |  ' + IntToStr(Box.Quantity) + '  |  ' + FormatPackingText(Box))
     else
-      FBoxes.Items.Add(FormatBoxNumber(Box.Number) + '  |  Packing needs review');
+      FBoxes.Items.Add('Box ' + FormatBoxNumber(Box.Number) + '  |  needs packing again');
   UpdateControls;
 end;
 

@@ -298,3 +298,14 @@ tests 59/59 in Debug and Release. Only a made-up logo and made-up sizes were
 used. Not run: the approved logo, a measured label, a print compared with real
 stock, other display scaling, LAN and physical printer. Production printing
 remains disabled. See `P05-RT7-exit-review.md`.
+
+## P06 Excel and CSV import update (2026-12-24)
+
+An operator or supervisor can load an XLSX or CSV file, resolve its problems and
+create dispatch drafts. Migration 018 passed fresh, 017-to-018 upgrade, rollback
+and role-denial checks with the real `RadheMigrate` on a private Firebird 5.0.4
+server. Unit tests pass 825/825 and integration tests 60/60 in Debug and Release.
+Only made-up files with the structure of the audited workbook were used; none was
+written by Excel itself. Not run: the real source workbook, other display
+scaling, LAN and physical printer. Production printing remains disabled. See
+`P06-exit-review.md`.

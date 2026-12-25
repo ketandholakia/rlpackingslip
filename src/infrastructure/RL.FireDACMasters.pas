@@ -212,8 +212,8 @@ begin
     on Error: EFDDBEngineException do
       RaiseMastersDatabaseError(Error);
     else
-      raise EMastersError.Create('Could not open or use the verified Masters session. ' +
-        'Check the database connection and try again.');
+      raise EMastersError.Create('The database could not be reached or did not accept the request. ' +
+        'Check the connection and try again.');
   end;
 end;
 

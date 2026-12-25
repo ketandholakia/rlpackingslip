@@ -28,11 +28,20 @@ type
     Components: TArray<TPackingComponent>;
   end;
 
+  // One typed row of a packing plan. Rows with the same box number share a box.
+  TPackingRow = record
+    Box, Rolls, Units, Description: string;
+    Partial: Boolean;
+  end;
+
 // Call once for each dispatch item, including repeated products.
 function PlanUniformPacking(ItemQuantity, UnitsPerRoll, RollsPerFullBox: Int64;
   const Limits: TPackingLimits; PartialRollConfirmed: Boolean): TArray<TPackingBox>;
 procedure ValidateItemPacking(ItemQuantity: Int64; const Boxes: TArray<TPackingBox>;
   const Limits: TPackingLimits; PartialRollConfirmed: Boolean);
+// Empty rows are skipped. The result still needs ValidateItemPacking.
+function ReadPackingRows(const Rows: TArray<TPackingRow>; const Limits: TPackingLimits;
+  out PackedQuantity: Int64): TArray<TPackingBox>;
 function ClonePackingBoxes(const Boxes: TArray<TPackingBox>): TArray<TPackingBox>;
 function FormatBoxNumber(Number: Integer): string;
 // Format a box after ValidateItemPacking has accepted the complete plan.
@@ -172,6 +181,57 @@ begin
   end;
   if ItemTotal <> ItemQuantity then
     raise EPackingValidation.Create('Box quantities do not equal the item quantity.');
+end;
+
+function ReadPackingRows(const Rows: TArray<TPackingRow>; const Limits: TPackingLimits;
+  out PackedQuantity: Int64): TArray<TPackingBox>;
+var
+  Row: TPackingRow;
+  Component: TPackingComponent;
+  Index, BoxNumber, Last, Next: Integer;
+  Quantity: Int64;
+
+  procedure Fail(const Problem: string);
+  begin
+    raise EPackingValidation.CreateFmt('Row %d: %s', [Index + 1, Problem]);
+  end;
+
+begin
+  Result := nil;
+  PackedQuantity := 0;
+  for Index := 0 to High(Rows) do
+  begin
+    Row := Rows[Index];
+    if Trim(Row.Box + Row.Rolls + Row.Units + Row.Description) = '' then Continue;
+    Component := Default(TPackingComponent);
+    if not TryStrToInt(Trim(Row.Box), BoxNumber) or (BoxNumber <= 0) then Fail('enter the box number.');
+    if not TryStrToInt64(Trim(Row.Rolls), Component.RollCount) or (Component.RollCount <= 0) then
+      Fail('enter how many rolls.');
+    if not TryStrToInt64(Trim(Row.Units), Component.UnitsPerRoll) or (Component.UnitsPerRoll <= 0) then
+      Fail('enter the units on a roll.');
+    if Row.Partial and (Component.RollCount <> 1) then Fail('a partial roll needs a row of its own, with 1 roll.');
+    Last := Length(Result);
+    if (BoxNumber <> Last + 1) and ((Last = 0) or (BoxNumber <> Last)) then
+      if Last = 0 then Fail('start with box 1.')
+      else Fail(Format('the box number must be %d or %d.', [Last, Last + 1]));
+    if BoxNumber > Limits.MaxBoxesPerItem then
+      Fail(Format('an item can have at most %d boxes.', [Limits.MaxBoxesPerItem]));
+    Component.Description := Trim(Row.Description);
+    Component.IsPartialRoll := Row.Partial;
+    Quantity := CheckedProduct(Component.RollCount, Component.UnitsPerRoll);
+    PackedQuantity := CheckedAdd(PackedQuantity, Quantity);
+    if BoxNumber > Last then
+    begin
+      SetLength(Result, BoxNumber);
+      Result[BoxNumber - 1].Number := BoxNumber;
+    end;
+    Next := Length(Result[BoxNumber - 1].Components);
+    if Next >= Limits.MaxComponentsPerBox then
+      Fail(Format('a box can have at most %d rows.', [Limits.MaxComponentsPerBox]));
+    SetLength(Result[BoxNumber - 1].Components, Next + 1);
+    Result[BoxNumber - 1].Components[Next] := Component;
+    Result[BoxNumber - 1].Quantity := Result[BoxNumber - 1].Quantity + Quantity;
+  end;
 end;
 
 function FormatBoxNumber(Number: Integer): string;

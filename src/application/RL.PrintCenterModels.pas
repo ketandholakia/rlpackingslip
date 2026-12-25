@@ -596,7 +596,7 @@ begin
   if not Policy.SubmissionQualified then
   begin
     Result.Code := 'PRODUCTION_PRINTING_DISABLED';
-    Result.Detail := 'Production print submission is disabled until deployment qualification is approved.';
+    Result.Detail := 'Printing is switched off until the printer and labels have been tested and approved.';
     Result.ServiceOutcome := poProductionPrintingDisabled;
     Result.Outcome := pcoProductionDisabled;
     Exit;
@@ -604,7 +604,7 @@ begin
   if not IsValidPrintCenterBinding(Binding) then
   begin
     Result.Code := 'BINDING_UNAVAILABLE';
-    Result.Detail := 'No qualified approved printer binding is available; printing is disabled.';
+    Result.Detail := 'No approved printer is chosen.';
     Result.ServiceOutcome := poBindingUnavailable;
     Result.Outcome := pcoBindingUnavailable;
     Exit;
@@ -612,7 +612,7 @@ begin
   if not Policy.PhysicalBackendAvailable then
   begin
     Result.Code := 'BACKEND_UNAVAILABLE';
-    Result.Detail := 'The qualified physical printer backend is unavailable; submission is disabled.';
+    Result.Detail := 'The connection to the printer is not approved.';
     Result.ServiceOutcome := poBackendUnavailable;
     Result.Outcome := pcoBackendUnavailable;
     Exit;
@@ -620,7 +620,7 @@ begin
   if not Policy.RendererQualified then
   begin
     Result.Code := 'RENDERER_QUALIFICATION_REQUIRED';
-    Result.Detail := 'An independently qualified renderer and font binding is required.';
+    Result.Detail := 'The label drawing has not been approved for real labels.';
     Result.ServiceOutcome := poQualificationRequired;
     Result.Outcome := pcoQualificationRequired;
     Exit;
@@ -628,7 +628,7 @@ begin
   if (not Policy.ProfileApproved) or (not Binding.ProfileApproved) then
   begin
     Result.Code := 'PROFILE_NOT_APPROVED';
-    Result.Detail := 'The printer profile or binding is not approved.';
+    Result.Detail := 'The label setup of this printer is not approved.';
     Result.ServiceOutcome := poQualificationRequired;
     Result.Outcome := pcoQualificationRequired;
     Exit;
@@ -637,7 +637,7 @@ begin
      (not Binding.StockQualified) then
   begin
     Result.Code := 'STOCK_UNQUALIFIED';
-    Result.Detail := 'Measured and approved stock is required before printing.';
+    Result.Detail := 'The label size of this printer is not approved.';
     Result.ServiceOutcome := poQualificationRequired;
     Result.Outcome := pcoQualificationRequired;
     Exit;

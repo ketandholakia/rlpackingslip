@@ -28,6 +28,8 @@ implementation
 constructor TFoundationForm.Create(AOwner: TComponent);
 begin
   inherited CreateNew(AOwner);
+  // CreateNew, unlike Create, does not give the main window its taskbar button.
+  ShowInTaskBar := True;
   Caption := 'Radhe Labels';
   ClientWidth := 540;
   ClientHeight := 180;
