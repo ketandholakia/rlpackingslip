@@ -368,7 +368,7 @@ begin
   FCatalog.SeedSingle;
   FController.SetApprovedBinding(Default(TPrintCenterApprovedBinding));
   Assert.IsFalse(Warnings.Contains('queue is held'), 'No binding was selected');
-  Assert.Contains(Warnings, 'No approved printer binding is active');
+  Assert.Contains(Warnings, 'No approved printer is chosen');
   FCatalog.Binding.OnHold := True;
   FCatalog.Binding.Approved := True;
   FController.SetApprovedBinding(MakeCenterBinding);

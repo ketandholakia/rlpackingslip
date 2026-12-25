@@ -109,6 +109,8 @@ function DispatchActionCode(Action: TDispatchTransitionAction): string;
 function CanTransition(const Row: TDispatchListRow; Action: TDispatchTransitionAction): Boolean;
 function TryParseDispatchDate(const Text: string; Required: Boolean; out Present: Boolean;
   out Value: TDateTime): Boolean;
+// For typed input: also takes day/month/year, the order printed on the slip.
+function TryReadDispatchDate(const Text: string; out Present: Boolean; out Value: TDateTime): Boolean;
 
 implementation
 
@@ -174,6 +176,19 @@ begin
     TryStrToInt(Copy(Text, 9, 2), Day) and (Year >= 1) and (Year <= 9999) and
     (Month >= 1) and (Month <= 12) and (Day >= 1) and (Day <= 31) and
     TryEncodeDate(Word(Year), Word(Month), Word(Day), Value);
+end;
+
+function TryReadDispatchDate(const Text: string; out Present: Boolean; out Value: TDateTime): Boolean;
+var
+  Input: string;
+  Parts: TArray<string>;
+begin
+  Input := Trim(Text);
+  Parts := Input.Split(['/', '-', '.']);
+  if (Length(Parts) = 3) and (Length(Parts[0]) in [1, 2]) and (Length(Parts[1]) in [1, 2]) and
+     (Length(Parts[2]) = 4) then
+    Input := Parts[2] + '-' + Parts[1].PadLeft(2, '0') + '-' + Parts[0].PadLeft(2, '0');
+  Result := TryParseDispatchDate(Input, False, Present, Value);
 end;
 
 procedure ValidateWorkflowText(const Value, FieldName: string; Limit: Integer; Required: Boolean);

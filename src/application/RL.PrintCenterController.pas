@@ -544,7 +544,7 @@ begin
   if (Row.State = 'ISSUED') and not Row.PrintEligible then
   begin
     Result.ErrorCode := 'PREVIEW_SUPERSEDED_DISPATCH';
-    Result.Detail := 'This issued dispatch has been superseded and is historical only.';
+    Result.Detail := 'This dispatch was corrected later. This old slip is for viewing only.';
   end
   else if (Row.State <> 'ISSUED') and (Row.State <> 'CLOSED') and
           (Row.State <> 'CANCELLED') then
@@ -555,14 +555,14 @@ begin
   else if not Stock.Qualified then
   begin
     Result.ErrorCode := 'PREVIEW_UNQUALIFIED_PRINTER';
-    Result.Detail := 'The stored printer profile or stock is unqualified.';
+    Result.Detail := 'The label setup or label size of this slip is not approved.';
   end
   else if (not Binding.Approved) or Binding.OnHold then
   begin
     Result.ErrorCode := 'PREVIEW_UNQUALIFIED_PRINTER';
     if Binding.OnHold and Binding.Approved then Result.Detail := 'The print queue is held.'
-    else if Binding.OnHold then Result.Detail := 'No approved printer binding is active.'
-    else Result.Detail := 'The printer profile/binding is not approved for printing.';
+    else if Binding.OnHold then Result.Detail := 'No approved printer is chosen.'
+    else Result.Detail := 'The label setup or printer is not approved for printing.';
   end;
   Result.Printable := (Result.Kind = pcpkPrintableIssued) and
     (Result.ErrorCode = '') and Stock.Qualified and Binding.Approved and
@@ -750,10 +750,9 @@ begin
     end;
   end;
   if Length(Result.Rows) = 0 then
-    Result.Detail := 'No issued packing-slip catalog rows are available (draft or not issued).'
+    Result.Detail := 'This dispatch has no packing slips yet. They are made when a supervisor issues the dispatch.'
   else
-    Result.Detail := Format('Loaded %d issued packing-slip row(s); immutable proof previews are read-only.',
-      [Length(Result.Rows)]);
+    Result.Detail := Format('Loaded %d packing slip(s). Tick the boxes to print.', [Length(Result.Rows)]);
 end;
 
 function TPrintCenterController.ApplyDispatchSnapshot(Token: Int64;
@@ -1403,7 +1402,7 @@ begin
     FLastDetail := 'Copies per label set to 1.';
   end;
   RebuildProducts;
-  if FCopies > 1 then AddWarning('Additional copies require explicit confirmation.');
+  if FCopies > 1 then AddWarning('The extra copies still have to be confirmed.');
 end;
 
 function TPrintCenterController.ConfirmAdditionalCopies(Confirmed: Boolean):
@@ -1899,8 +1898,10 @@ var
   I: Integer;
   StockQualified: Boolean;
   Gate: TPrintCenterGateDecision;
-  J: Integer;
+  J, BadProofs: Integer;
+  FirstBadProof: string;
 begin
+  BadProofs := 0;
   Summary := Default(TPrintCenterPrintSummary);
   SetLength(FWarnings, 0);
   if not FAuth.CanPrepare then
@@ -1966,28 +1967,39 @@ begin
         Summary.HeightUm := Meta.Stock.HeightUm;
       end;
       if not Meta.Valid then
-        AddWarning('Preview proof issue for box ' + IntToStr(Row.BoxNumber) + ': ' +
-          Meta.ErrorCode + ' ' + Meta.Detail);
+      begin
+        Inc(BadProofs);
+        if BadProofs = 1 then
+          FirstBadProof := 'box ' + IntToStr(Row.BoxNumber) + ': ' + Meta.Detail;
+      end;
     end;
   end;
   Summary.SelectedProducts := Length(Summary.SelectedItemIDs);
-  if not IsValidPrintCenterBinding(FBinding) then
-    AddWarning('Approved printer binding unavailable (protected binding catalog contract gap).');
+  if BadProofs = 1 then
+    AddWarning('A stored slip has a problem, ' + FirstBadProof)
+  else if BadProofs > 1 then
+    AddWarning(IntToStr(BadProofs) + ' stored slips have a problem. The first is ' + FirstBadProof);
   // Without an approved binding the hold flag is only the safe default.
   if FBindingInfo.OnHold and FBindingInfo.Approved then
-    AddWarning('Print queue is held; no submission is permitted.')
-  else if FBindingInfo.OnHold then
-    AddWarning('No approved printer binding is active, so no submission is permitted.');
-  if (FHeader.ProfileID <> FBinding.ProfileID) or
-     (FHeader.ProfileRevision <> FBinding.ProfileRevision) then
-    AddWarning('Approved binding profile/revision does not match the issued dispatch profile.');
-  if not StockQualified then AddWarning('Measured approved stock qualification is unavailable or not approved.');
+    AddWarning('Print queue is held. Nothing can be printed until it is released.');
+  // With no printer chosen, the checks of its approval would only repeat this.
+  if FBinding.BindingHash = '' then
+    AddWarning('No approved printer is chosen.')
+  else
+  begin
+    if not IsValidPrintCenterBinding(FBinding) then
+      AddWarning('The chosen printer is not approved for printing.');
+    if (FHeader.ProfileID <> FBinding.ProfileID) or
+       (FHeader.ProfileRevision <> FBinding.ProfileRevision) then
+      AddWarning('The chosen printer does not match the label setup of this dispatch.');
+    if not StockQualified then AddWarning('The label size of the chosen printer is not approved.');
+  end;
   if FCopies > 1 then
   begin
     if not FCopiesConfirmed then
-      AddWarning('Additional copies require explicit operator confirmation.')
+      AddWarning('The extra copies still have to be confirmed.')
     else
-      AddWarning('Additional copies confirmed by operator: ' + IntToStr(FCopies) + ' per label.');
+      AddWarning('Extra copies confirmed: ' + IntToStr(FCopies) + ' of each label.');
   end;
   Gate := EvaluatePrintCenterProductionGate(FPolicy, FBinding, StockQualified);
   Summary.ProductionGateCode := Gate.Code;
@@ -2041,9 +2053,15 @@ begin
   if FBinding.BindingHash = '' then
     Confirmation.PrinterText := 'none selected'
   else
-    Confirmation.PrinterText := FBinding.QueueName + ' @ ' + FBinding.HostName +
-    ' | profile ' + IntToStr(FBinding.ProfileID) + ' rev ' + IntToStr(FBinding.ProfileRevision) +
-    ' | ' + FBinding.Model;
+  begin
+    Confirmation.PrinterText := FBinding.QueueName;
+    if FBinding.HostName <> '' then
+      Confirmation.PrinterText := Confirmation.PrinterText + ' on ' + FBinding.HostName;
+    if FBinding.Model <> '' then
+      Confirmation.PrinterText := Confirmation.PrinterText + ', ' + FBinding.Model;
+    Confirmation.PrinterText := Confirmation.PrinterText + ', label setup ' +
+      IntToStr(FBinding.ProfileID) + ' revision ' + IntToStr(FBinding.ProfileRevision);
+  end;
   Confirmation.ApprovedStockText := Format('%d x %d um | qualified=%s',
     [Summary.WidthUm, Summary.HeightUm, BoolToStr(Summary.StockQualified, True)]);
   HistoryCount := 0;
@@ -2068,10 +2086,10 @@ begin
       end;
     end;
   end;
-  Confirmation.OriginalHistoryText := Format('%d selected label(s) already have original print history.',
+  Confirmation.OriginalHistoryText := Format('%d of the selected labels already have print history.',
     [HistoryCount]);
   if HasReprint then
-    Confirmation.ReprintWarning := 'Original history exists: replacement requires supervisor authorization, linked prior attempts and evidence.'
+    Confirmation.ReprintWarning := 'Some of these labels already have print history. Printing one again needs a supervisor (Queue & Recovery, Prepare replacement).'
   else
     Confirmation.ReprintWarning := '';
   StockQualified := FBinding.StockQualified and IsValidPrintCenterBinding(FBinding);
@@ -2087,9 +2105,9 @@ begin
   else if not Gate.Ready then
     Confirmation.DisabledReason := Gate.Code + ': ' + Gate.Detail
   else if not BindingMatchesDispatch then
-    Confirmation.DisabledReason := 'BINDING_UNAVAILABLE: approved binding profile/revision does not match the issued dispatch.'
+    Confirmation.DisabledReason := 'BINDING_UNAVAILABLE: The chosen printer does not match the label setup of this dispatch.'
   else if FRecoveryRequired then
-    Confirmation.DisabledReason := 'A previous request is unresolved; recover or have a supervisor resolve the journal first.'
+    Confirmation.DisabledReason := 'An earlier print request is not settled. A supervisor must settle it first (Queue & Recovery).'
   else if FSubmitting then
     Confirmation.DisabledReason := 'A submission is already in progress.'
   else if (Summary.CopiesPerLabel > 1) and not Summary.CopiesConfirmed then

@@ -66,6 +66,7 @@ uses
   RL.DispatchImport in '..\application\RL.DispatchImport.pas',
   RL.FireDACDispatchImport in '..\infrastructure\RL.FireDACDispatchImport.pas',
   RL.ChooseRow in '..\presentation\RL.ChooseRow.pas',
+  RL.PackingDialogs in '..\presentation\RL.PackingDialogs.pas',
   RL.ImportForm in '..\presentation\RL.ImportForm.pas',
   RL.SlipPreviewForm in '..\presentation\RL.SlipPreviewForm.pas',
   RL.DatabaseProfileFile in '..\infrastructure\RL.DatabaseProfileFile.pas',
@@ -232,6 +233,20 @@ begin
   end;
 end;
 
+// Lookup only: a dispatch profile never has the administrator role.
+procedure RunMastersLookup(const Profile: TDatabaseProfile);
+var
+  MastersForm: TMastersForm;
+begin
+  MastersForm := TMastersForm.Create(nil);
+  try
+    MastersForm.Configure(MastersFactory(Profile), False);
+    MastersForm.ShowModal;
+  finally
+    MastersForm.Free;
+  end;
+end;
+
 procedure RunDispatch(const ProfileFile: string);
 var
   Profile: TDatabaseProfile;
@@ -263,6 +278,11 @@ begin
     procedure
     begin
       RunImport(Profile);
+    end);
+  DispatchForm.SetMastersHandler(
+    procedure
+    begin
+      RunMastersLookup(Profile);
     end);
   DispatchForm.SetPrintCenterHandler(
     procedure(DispatchID: TGUID)

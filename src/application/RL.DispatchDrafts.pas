@@ -82,6 +82,8 @@ type
     function FindCustomers(Criteria: TMasterSearch): TArray<TCustomerMaster>;
     function FindAddresses(CustomerID: Int64; Criteria: TMasterSearch): TArray<TDeliveryAddressMaster>;
     function FindProducts(Criteria: TMasterSearch): TArray<TProductMaster>;
+    // The product's preferred packing profile, when it has an active one.
+    function TryFindPackingDefault(ProductID: Int64; out Profile: TPackingProfileMaster): Boolean;
     function TryLoadDraft(const DraftID: TGUID; out Draft: TDispatchDraft): Boolean;
     function SaveDraft(const Draft: TDispatchDraft): TDispatchDraft;
     function CreateCorrection(const SourceID, CorrectionID: TGUID; const Reason: string): TDispatchDraft;
@@ -92,6 +94,9 @@ type
   end;
 
 function CloneDispatchDraft(const Draft: TDispatchDraft): TDispatchDraft;
+// The first thing still missing before the dispatch can be issued, or ''.
+// Guidance only: saving and issuing do their own checks.
+function DispatchNextStep(const Draft: TDispatchDraft): string;
 
 implementation
 
@@ -113,6 +118,28 @@ begin
   Result.Lines := Copy(Draft.Lines);
   for LineIndex := 0 to High(Draft.Lines) do
     Result.Lines[LineIndex].Boxes := ClonePackingBoxes(Draft.Lines[LineIndex].Boxes);
+end;
+
+function DispatchNextStep(const Draft: TDispatchDraft): string;
+var
+  Index: Integer;
+  Box: TPackingBox;
+  NeedsPacking: Boolean;
+begin
+  if Draft.CustomerID <= 0 then Exit('Choose the customer.');
+  if Draft.AddressID <= 0 then Exit('Choose the delivery address.');
+  if not Draft.HasDispatchDate then Exit('Enter the dispatch date.');
+  if Length(Draft.Lines) = 0 then Exit('Add a product.');
+  for Index := 0 to High(Draft.Lines) do
+  begin
+    NeedsPacking := Length(Draft.Lines[Index].Boxes) = 0;
+    for Box in Draft.Lines[Index].Boxes do NeedsPacking := NeedsPacking or (Length(Box.Components) = 0);
+    if NeedsPacking then
+      Exit(Format('Pack product %d (%s) into boxes.', [Index + 1, Draft.Lines[Index].ProductCode]));
+  end;
+  if Trim(Draft.PONumber) = '' then Exit('Enter the PO number.');
+  if not Draft.HasPODate then Exit('Enter the PO date.');
+  Result := '';
 end;
 
 function ExactSearch(ID: Int64): TMasterSearch;
@@ -199,6 +226,22 @@ function TDispatchDraftService.FindProducts(Criteria: TMasterSearch): TArray<TPr
 begin
   Criteria.IncludeInactive := False;
   Result := FMasters.SearchProducts(Criteria);
+end;
+
+function TDispatchDraftService.TryFindPackingDefault(ProductID: Int64;
+  out Profile: TPackingProfileMaster): Boolean;
+var
+  Products: TArray<TProductMaster>;
+  Profiles: TArray<TPackingProfileMaster>;
+begin
+  Profile := Default(TPackingProfileMaster);
+  Products := FindProducts(ExactSearch(ProductID));
+  if (Length(Products) = 0) or (Products[0].State.Key.ID <> ProductID) or
+     (Products[0].PackingProfileID <= 0) then Exit(False);
+  Profiles := FMasters.SearchPackingProfiles(ExactSearch(Products[0].PackingProfileID));
+  Result := (Length(Profiles) > 0) and Profiles[0].State.Active and
+    (Profiles[0].State.Key.ID = Products[0].PackingProfileID);
+  if Result then Profile := Profiles[0];
 end;
 
 function TDispatchDraftService.RequireProduct(ProductID: Int64): TProductMaster;

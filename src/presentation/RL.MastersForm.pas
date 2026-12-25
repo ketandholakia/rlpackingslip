@@ -14,6 +14,7 @@ type
     FWorker: TThread;
     FOnFinished: TProc;
     FTimer: TTimer;
+    FReturnFocus: TWinControl;
     FCanEdit, FLoading, FHasEditor, FDirty, FReloadRequired, FSaveUnknown: Boolean;
     FView: TMasterView;
     FCustomerID: Int64;
@@ -145,6 +146,8 @@ var
   WorkArea: TRect;
 begin
   inherited CreateNew(AOwner);
+  // CreateNew, unlike Create, does not give the first window its taskbar button.
+  if Application.MainForm = nil then ShowInTaskBar := True;
   Caption := 'Radhe Labels - Masters';
   Position := poScreenCenter;
   KeyPreview := True;
@@ -188,7 +191,7 @@ begin
   FStatus.SimplePanel := True;
 
   Content := AddPanel(Self, alClient, 0);
-  ListPanel := AddPanel(Content, alLeft, 216);
+  ListPanel := AddPanel(Content, alLeft, 330);
   ListActions := AddPanel(ListPanel, alBottom, 42);
   FOpen := AddButton(ListActions, '&Open', 8, 6, 60, OpenClick);
   FAddresses := AddButton(ListActions, 'Delivery addresses', 76, 6, 130, AddressesClick);
@@ -586,6 +589,8 @@ begin
     end);
   FWorker.FreeOnTerminate := False;
   FStatus.SimpleText := WaitText;
+  FReturnFocus := ActiveControl;
+  if FReturnFocus = nil then FReturnFocus := FSearchText;
   UpdateControls;
   FTimer.Enabled := True;
   FWorker.Start;
@@ -606,6 +611,9 @@ begin
       Complete();
   finally
     UpdateControls;
+    // Disabling the controls during the request took the focus away.
+    if (FWorker = nil) and (ActiveControl = nil) and (FReturnFocus <> nil) and FReturnFocus.CanFocus then
+      ActiveControl := FReturnFocus;
   end;
 end;
 
@@ -653,6 +661,14 @@ begin
   end;
 end;
 
+function CountText(Count: Integer; const One, Many: string): string;
+begin
+  if Count = 0 then Result := 'No matching ' + Many + '.'
+  else if Count = 1 then Result := '1 ' + One + ' found.'
+  else if Count = PageSize then Result := Format('%d %s shown. There may be more on the next page.', [Count, Many])
+  else Result := Format('%d %s found.', [Count, Many]);
+end;
+
 procedure TMastersForm.StartSearch(NextPage: Boolean);
 var
   View: TMasterView;
@@ -686,9 +702,9 @@ begin
       FLastSearch := Criteria;
       DisplayPage(Rows);
       if View = mvAddresses then
-        FStatus.SimpleText := Format('%s   |   %d matching addresses', [FCustomerName, Length(Rows)])
+        FStatus.SimpleText := Format('%s   |   %s', [FCustomerName, CountText(Length(Rows), 'address', 'addresses')])
       else
-        FStatus.SimpleText := Format('%d matching records on this page', [Length(Rows)]);
+        FStatus.SimpleText := CountText(Length(Rows), 'record', 'records');
     end);
 end;
 
@@ -821,6 +837,9 @@ var
   View: TMasterView;
   CustomerID: Int64;
   ProfileName: string;
+  Criteria: TMasterSearch;
+  Rows: TArray<TMasterViewRow>;
+  Listed: Boolean;
 begin
   if not FSave.Enabled then
     Exit;
@@ -841,12 +860,24 @@ begin
       end;
   end;
 
+  Criteria := FLastSearch;
+  Criteria.AfterID := 0;
+  Listed := False;
   RunRequest('Saving master record...',
     procedure(Service: IMastersOperations)
     begin
       Saved := SaveMasterView(Service, View, CustomerID, Row);
+      // The save is final here, so a failed refresh must not look like a failed save.
+      try
+        Rows := SearchMasterView(Service, View, CustomerID, Criteria);
+        Listed := True;
+      except
+        on Exception do Listed := False;
+      end;
     end,
     procedure
+    var
+      Index: Integer;
     begin
       Row.State.Key := Saved;
       if (View = mvProducts) and (Trim(Row.UnitName) = '') then
@@ -854,8 +885,21 @@ begin
       DisplayEditor(Row, True);
       FSelectedProfileName := ProfileName;
       ShowProfile;
-      DisplayPage(nil);
-      FStatus.SimpleText := Format('Saved revision %d. Find records to refresh the list.', [Saved.Revision]);
+      if not Listed then
+      begin
+        DisplayPage(nil);
+        FStatus.SimpleText := 'Saved. The list could not be refreshed; use Find to load it again.';
+        Exit;
+      end;
+      FLastSearch := Criteria;
+      DisplayPage(Rows);
+      FStatus.SimpleText := 'Saved. This record is not in the list shown; search for it by name.';
+      for Index := 0 to High(Rows) do
+        if Rows[Index].State.Key.ID = Saved.ID then
+        begin
+          FList.ItemIndex := Index;
+          FStatus.SimpleText := 'Saved.';
+        end;
     end, True);
 end;
 

@@ -16,8 +16,9 @@ type
     FWorker: TThread;
     FComplete: TProc;
     FTimer: TTimer;
+    FReturnFocus: TWinControl;
     FFilters: TPanel;
-    FFrom, FTo, FCustomer, FPO, FProduct: TEdit;
+    FNumber, FFrom, FTo, FCustomer, FPO, FProduct: TEdit;
     FState: TComboBox;
     FSearch, FNext, FOpen, FCorrect, FCancelDispatch, FCloseDispatch, FPreview, FPrintCenter: TButton;
     FList: TListView;
@@ -44,6 +45,8 @@ type
     procedure SearchClick(Sender: TObject);
     procedure NextClick(Sender: TObject);
     procedure OpenClick(Sender: TObject);
+    procedure RowDoubleClick(Sender: TObject);
+    procedure ListResized(Sender: TObject);
     procedure CorrectClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
     procedure PreviewClick(Sender: TObject);
@@ -115,7 +118,7 @@ begin
   if Service = nil then raise EDispatchDraftError.Create('Dispatch list service is required.');
   FService := Service;
   FCanTransition := CanTransition;
-  Caption := 'Radhe Labels - Dispatch list';
+  Caption := 'Radhe Labels - Find a dispatch';
   Position := poMainFormCenter;
   Scaled := True;
   WorkArea := Screen.MonitorFromPoint(Mouse.CursorPos).WorkareaRect;
@@ -128,19 +131,22 @@ begin
   FFilters.Align := alTop;
   FFilters.Height := Px(112);
   FFilters.BevelOuter := bvNone;
-  FFrom := AddField('From (yyyy-mm-dd)', 12, 8, 144);
-  FTo := AddField('To (yyyy-mm-dd)', 166, 8, 144);
-  FCustomer := AddField('Customer code/name', 320, 8, 190);
-  FPO := AddField('PO number', 520, 8, 150);
-  FProduct := AddField('Product code/name', 12, 62, 240);
+  FNumber := AddField('Dispatch number', 12, 8, 144);
+  FCustomer := AddField('Customer name or code', 166, 8, 220);
+  FPO := AddField('PO number', 396, 8, 150);
+  FProduct := AddField('Product name or code', 556, 8, 190);
+  FFrom := AddField('Dispatched from', 12, 62, 144);
+  FFrom.TextHint := 'yyyy-mm-dd';
+  FTo := AddField('to', 166, 62, 144);
+  FTo.TextHint := 'yyyy-mm-dd';
   StateLabel := TLabel.Create(Self);
   StateLabel.Parent := FFilters;
   StateLabel.Caption := 'State';
-  StateLabel.SetBounds(Px(262), Px(62), Px(120), Px(20));
+  StateLabel.SetBounds(Px(320), Px(62), Px(120), Px(20));
   FState := TComboBox.Create(Self);
   FState.Parent := FFilters;
   FState.Style := csDropDownList;
-  FState.SetBounds(Px(262), Px(82), Px(140), Px(26));
+  FState.SetBounds(Px(320), Px(82), Px(140), Px(26));
   FState.Items.Add('All states');
   FState.Items.Add('Draft');
   FState.Items.Add('Issued');
@@ -149,9 +155,9 @@ begin
   FState.ItemIndex := 0;
   FState.OnChange := FilterChanged;
   StateLabel.FocusControl := FState;
-  FSearch := AddButton(FFilters, '&Search newest', 414, 81, 128, SearchClick);
+  FSearch := AddButton(FFilters, '&Search', 472, 81, 100, SearchClick);
   FSearch.Default := True;
-  FNext := AddButton(FFilters, 'Next older page', 550, 81, 128, NextClick);
+  FNext := AddButton(FFilters, 'Show o&lder', 580, 81, 100, NextClick);
   FStatus := TLabel.Create(Self);
   FStatus.Parent := Self;
   FStatus.Align := alBottom;
@@ -163,13 +169,17 @@ begin
   Actions.Align := alBottom;
   Actions.Height := Px(42);
   Actions.BevelOuter := bvNone;
-  FOpen := AddButton(Actions, '&Open draft', 12, 7, 110, OpenClick);
-  FCorrect := AddButton(Actions, 'Correct issued', 130, 7, 124, CorrectClick);
-  FCancelDispatch := AddButton(Actions, 'Cancel dispatch', 262, 7, 128, CancelClick);
-  FCloseDispatch := AddButton(Actions, 'Close issued', 398, 7, 116, CloseClick);
-  FPreview := AddButton(Actions, 'Issued preview', 522, 7, 110, PreviewClick);
-  FPrintCenter := AddButton(Actions, 'Print Center', 640, 7, 104, PrintCenterClick);
+  FOpen := AddButton(Actions, '&Open draft', 12, 7, 104, OpenClick);
+  FPreview := AddButton(Actions, 'Pre&view labels', 122, 7, 116, PreviewClick);
+  FPrintCenter := AddButton(Actions, '&Print Center', 244, 7, 108, PrintCenterClick);
+  FCorrect := AddButton(Actions, '&Correct...', 358, 7, 94, CorrectClick);
+  FCancelDispatch := AddButton(Actions, 'C&ancel dispatch...', 458, 7, 136, CancelClick);
+  FCancelDispatch.Visible := CanTransition;
+  FCloseDispatch := AddButton(Actions, 'Mar&k closed...', 600, 7, 118, CloseClick);
+  FCloseDispatch.Visible := CanTransition;
   ExitButton := AddButton(Actions, 'Back', 752, 7, 80, nil);
+  ExitButton.Left := Actions.ClientWidth - Px(92);
+  ExitButton.Anchors := [akTop, akRight];
   ExitButton.ModalResult := mrCancel;
   ExitButton.Cancel := True;
   FDetails := TMemo.Create(Self);
@@ -187,13 +197,13 @@ begin
   FList.MultiSelect := False;
   FList.HideSelection := False;
   FList.OnSelectItem := SelectionChanged;
-  FList.OnDblClick := OpenClick;
+  FList.OnDblClick := RowDoubleClick;
+  FList.OnResize := ListResized;
   AddColumn('Dispatch', 132);
   AddColumn('Date', 105);
-  AddColumn('Customer (current)', 250);
+  AddColumn('Customer', 250);
   AddColumn('PO number', 145);
   AddColumn('State', 100);
-  AddColumn('Revision', 74);
   FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := 80;
@@ -231,13 +241,14 @@ end;
 function TDispatchListForm.ReadCriteria(out Criteria: TDispatchSearchCriteria): Boolean;
 begin
   Criteria := Default(TDispatchSearchCriteria);
-  Result := TryParseDispatchDate(FFrom.Text, False, Criteria.HasFromDate, Criteria.FromDate) and
-    TryParseDispatchDate(FTo.Text, False, Criteria.HasToDate, Criteria.ToDate);
+  Result := TryReadDispatchDate(FFrom.Text, Criteria.HasFromDate, Criteria.FromDate) and
+    TryReadDispatchDate(FTo.Text, Criteria.HasToDate, Criteria.ToDate);
   if not Result then
   begin
-    FStatus.Caption := 'Enter dates in yyyy-mm-dd format or leave them blank.';
+    FStatus.Caption := 'Enter dates like 2026-12-31 or 31/12/2026, or leave them blank.';
     Exit;
   end;
+  Criteria.DispatchNumber := FNumber.Text;
   Criteria.Customer := FCustomer.Text;
   Criteria.PONumber := FPO.Text;
   Criteria.Product := FProduct.Text;
@@ -268,7 +279,9 @@ begin
         FFiltersChanged := False;
         FEndOfList := Length(Rows) < DispatchPageSize;
         DisplayRows;
-        FStatus.Caption := IntToStr(Length(Rows)) + ' dispatches in this page.';
+        if Length(Rows) = 0 then FStatus.Caption := 'No matching dispatches.'
+        else if Length(Rows) = 1 then FStatus.Caption := '1 dispatch on this page.'
+        else FStatus.Caption := IntToStr(Length(Rows)) + ' dispatches on this page.';
       end;
     end;
   FWorker := TThread.CreateAnonymousThread(
@@ -283,6 +296,8 @@ begin
     end);
   FWorker.FreeOnTerminate := False;
   FStatus.Caption := 'Loading dispatches...';
+  FReturnFocus := ActiveControl;
+  if FReturnFocus = nil then FReturnFocus := FList;
   UpdateControls;
   FTimer.Enabled := True;
   FWorker.Start;
@@ -299,6 +314,7 @@ begin
   FComplete := nil;
   if Assigned(Complete) then Complete();
   UpdateControls;
+  if (FReturnFocus <> nil) and FReturnFocus.CanFocus then ActiveControl := FReturnFocus;
 end;
 
 procedure TDispatchListForm.DisplayRows;
@@ -316,8 +332,7 @@ begin
       Item.SubItems.Add(FormatDateTime('yyyy-mm-dd', Row.DispatchDate));
       Item.SubItems.Add(Row.CustomerName);
       Item.SubItems.Add(Row.PONumber);
-      Item.SubItems.Add(DispatchStateCode(Row.State));
-      Item.SubItems.Add(IntToStr(Row.Revision));
+      Item.SubItems.Add(FState.Items[Ord(Row.State)]);
     end;
   finally
     FList.Items.EndUpdate;
@@ -359,9 +374,9 @@ begin
   FDetails.Clear;
   if SelectedRow(Row) then
   begin
-    FDetails.Lines.Add('UUID ' + GUIDToString(Row.DraftID));
     if Row.HasPODate then FDetails.Lines.Add('PO date ' + FormatDateTime('yyyy-mm-dd', Row.PODate));
-    if Row.CancellationReason <> '' then FDetails.Lines.Add('Cancellation reason: ' + Row.CancellationReason);
+    if Row.CancellationReason <> '' then FDetails.Lines.Add('Cancelled because: ' + Row.CancellationReason);
+    FDetails.Lines.Add('Reference code for support: ' + GUIDToString(Row.DraftID));
   end;
   UpdateControls;
 end;
@@ -401,6 +416,26 @@ end;
 
 procedure TDispatchListForm.OpenClick(Sender: TObject);
 begin Choose(dlaOpen); end;
+
+procedure TDispatchListForm.RowDoubleClick(Sender: TObject);
+var
+  Row: TDispatchListRow;
+begin
+  if not SelectedRow(Row) then Exit;
+  if Row.State = dsDraft then Choose(dlaOpen) else Choose(dlaPreview);
+end;
+
+procedure TDispatchListForm.ListResized(Sender: TObject);
+var
+  Index, Others: Integer;
+begin
+  // The customer column takes the room the others leave.
+  if FList.Columns.Count < 5 then Exit;
+  Others := 0;
+  for Index := 0 to FList.Columns.Count - 1 do
+    if Index <> 2 then Inc(Others, FList.Columns[Index].Width);
+  FList.Columns[2].Width := Max(Px(250), FList.ClientWidth - Others);
+end;
 
 procedure TDispatchListForm.CorrectClick(Sender: TObject);
 begin Choose(dlaCorrect); end;

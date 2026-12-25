@@ -24,6 +24,7 @@ type
     [TearDown] procedure TearDown;
     [Test] procedure RepeatedProductsKeepDistinctIdentitiesAcrossReorder;
     [Test] procedure LookupsUseActiveScopeAndExactProductIdentity;
+    [Test] procedure PackingDefaultIsTheExactActiveProfile;
     [Test] procedure RejectsUnavailableProductAndWrongAddressBeforeWriting;
     [Test] procedure DraftSavesCheckRevisionAndEditableState;
     [Test] procedure RejectsDuplicateLineIDsAndInvalidDates;
@@ -43,6 +44,8 @@ type
     [Test] procedure IssueTokenReplayAndUnknownCommit;
     [Test] procedure UntouchedNewDraftHasNoWorkToLose;
     [Test] procedure EnteredDraftHasWorkToLoseUntilSaved;
+    [Test] procedure NextStepFollowsTheScreenOrder;
+    [Test] procedure NextStepNamesTheUnpackedProduct;
   end;
 
 implementation
@@ -63,6 +66,8 @@ type
     LastCustomerID: Int64;
     AddressOwner: Int64;
     ProductActive: Boolean;
+    PreferredProfileID: Int64;
+    Profiles: TArray<TPackingProfileMaster>;
     function SaveCompany(Value: TCompanyMaster): TMasterKey;
     function SaveCustomer(Value: TCustomerMaster): TMasterKey;
     function SaveDeliveryAddress(Value: TDeliveryAddressMaster): TMasterKey;
@@ -180,6 +185,7 @@ begin
   Row.State.Key.Revision := 7;
   Row.Code := '00041';
   Row.LabelName := 'Product 41';
+  Row.PackingProfileID := PreferredProfileID;
   Row.UnitName := 'NOS';
   Result := [Row];
 end;
@@ -327,8 +333,42 @@ begin
 end;
 
 function TTestMasters.SearchPackingProfiles(Criteria: TMasterSearch): TArray<TPackingProfileMaster>;
+var
+  Row: TPackingProfileMaster;
 begin
-  raise Exception.Create('Unexpected Masters operation.');
+  if PreferredProfileID = 0 then raise Exception.Create('Unexpected Masters operation.');
+  Result := nil;
+  for Row in Profiles do
+    if (Row.State.Key.ID > Criteria.AfterID) and (Row.State.Active or Criteria.IncludeInactive) then
+      Result := Result + [Row];
+end;
+
+procedure TDispatchDraftTests.PackingDefaultIsTheExactActiveProfile;
+var
+  Masters: TTestMasters;
+  Profile, Wanted, Other: TPackingProfileMaster;
+begin
+  Masters := FMasters as TTestMasters;
+  Assert.IsFalse(FService.TryFindPackingDefault(ProductID, Profile));
+  Assert.IsTrue(Profile.UnitsPerRoll = 0);
+  Wanted := Default(TPackingProfileMaster);
+  Wanted.State.Key.ID := 5;
+  Wanted.State.Active := True;
+  Wanted.UnitsPerRoll := 1500;
+  Wanted.RollsPerBox := 4;
+  Other := Wanted;
+  Other.State.Key.ID := 6;
+  Other.UnitsPerRoll := 99;
+  Masters.PreferredProfileID := 5;
+  Masters.Profiles := [Wanted, Other];
+  Assert.IsTrue(FService.TryFindPackingDefault(ProductID, Profile));
+  Assert.IsTrue((Profile.UnitsPerRoll = 1500) and (Profile.RollsPerBox = 4));
+  // An inactive profile must not be replaced by the next one.
+  Masters.Profiles[0].State.Active := False;
+  Assert.IsFalse(FService.TryFindPackingDefault(ProductID, Profile));
+  Assert.IsTrue(Profile.UnitsPerRoll = 0);
+  Masters.Profiles[0].State.Active := True;
+  Assert.IsFalse(FService.TryFindPackingDefault(ProductID + 1, Profile));
 end;
 
 
@@ -884,6 +924,46 @@ begin
   finally
     Service.Free;
   end;
+end;
+
+procedure TDispatchDraftTests.NextStepFollowsTheScreenOrder;
+var
+  Draft: TDispatchDraft;
+begin
+  Draft := Default(TDispatchDraft);
+  Assert.AreEqual('Choose the customer.', DispatchNextStep(Draft));
+  Draft.CustomerID := 1;
+  Assert.AreEqual('Choose the delivery address.', DispatchNextStep(Draft));
+  Draft.AddressID := 1;
+  Assert.AreEqual('Enter the dispatch date.', DispatchNextStep(Draft));
+  Draft.HasDispatchDate := True;
+  Assert.AreEqual('Add a product.', DispatchNextStep(Draft));
+  SetLength(Draft.Lines, 1);
+  SetLength(Draft.Lines[0].Boxes, 1);
+  SetLength(Draft.Lines[0].Boxes[0].Components, 1);
+  Assert.AreEqual('Enter the PO number.', DispatchNextStep(Draft));
+  Draft.PONumber := 'PO-1';
+  Assert.AreEqual('Enter the PO date.', DispatchNextStep(Draft));
+  Draft.HasPODate := True;
+  Assert.AreEqual('', DispatchNextStep(Draft));
+end;
+
+procedure TDispatchDraftTests.NextStepNamesTheUnpackedProduct;
+var
+  Draft: TDispatchDraft;
+begin
+  Draft := Default(TDispatchDraft);
+  Draft.CustomerID := 1;
+  Draft.AddressID := 1;
+  Draft.HasDispatchDate := True;
+  SetLength(Draft.Lines, 2);
+  Draft.Lines[1].ProductCode := 'ROLL50';
+  SetLength(Draft.Lines[0].Boxes, 1);
+  SetLength(Draft.Lines[0].Boxes[0].Components, 1);
+  Assert.AreEqual('Pack product 2 (ROLL50) into boxes.', DispatchNextStep(Draft));
+  // A box without contents still needs packing.
+  SetLength(Draft.Lines[1].Boxes, 1);
+  Assert.AreEqual('Pack product 2 (ROLL50) into boxes.', DispatchNextStep(Draft));
 end;
 
 end.
