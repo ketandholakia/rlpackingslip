@@ -225,6 +225,13 @@ label.
   printer: reserve, submit, bind, inspect, claim, send, plus the
   leftover-label refusal.
 
+Stage 2A update (2026-12-25): the full-path test above was performed by the T06
+integration suite (`tests/integration/RL.T06PhysicalTestTests.pas`, eight scenarios on
+private disposable Firebird with the fake printer backend); see
+`docs/evidence/P07-first-physical-test-print-stage2a-review.md`. A supervised clearing
+procedure is proposed - not approved, not implemented - in
+`docs/evidence/P07-supervised-test-session-clearing-proposal.md` (backlog `RL-130`).
+
 ## Tests added for the review fixes
 
 The 43 unit tests in `RL.PhysicalTestModeTests.pas` (30 initial Stage 1 tests

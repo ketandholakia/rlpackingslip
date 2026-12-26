@@ -122,7 +122,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(874, 60, 934),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(874, 68, 942),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',

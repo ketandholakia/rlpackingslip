@@ -238,7 +238,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (874, 60, 934), (unit, integration, total)
+assert (unit, integration, total) == (874, 68, 942), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestQueueRepository', 'TPrintCenterTestBindingReader',
              'MakeCenterBindingRecord', 'MakeQueueAttempt', 'OnList', 'OnDetail'):

@@ -232,7 +232,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (874, 60, 934), (unit, integration, total)
+assert (unit, integration, total) == (874, 68, 942), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestCatalog', 'TPrintCenterTestRepository',
              'TPrintCenterTestWorkflowStore', 'TPrintCenterTestQueueReader',
@@ -292,7 +292,7 @@ backlog = read('backlog.csv')
 assert 'P05-F' in backlog and '684' in backlog and '95 new' in backlog
 assert '480' in backlog and '589' in backlog and '76 new013' in backlog and '109 new' in backlog
 assert '732' in backlog and '675' in backlog and '48 new' in backlog and '97 new014' in backlog
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 40
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 41
 for p in list((root / 'tools').glob('*.py')) + list((root / 'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 

@@ -31,6 +31,7 @@ REQUIRED_SCENARIOS = {
     'RadheT02Integration': 6,
     'RadheT03Integration': 12,
     'RadheT05AIntegration': 36,
+    'RadheT06Integration': 8,
 }
 PLAIN_PASSWORD_RE = re.compile(r'(?im)^\s*(?:password|passwd|pwd|secret)\s*=')
 EVIDENCE_PREFIX = 'RL_R3B_'
@@ -64,9 +65,9 @@ def verify_migrations(root=ROOT):
 
 def source_inventory(root=ROOT):
     inv = r4.source_inventory()
-    if len(inv['targets']) != 10:
-        raise RuntimeError(f'Expected all 10 DPR targets, found {len(inv["targets"])}')
-    if inv['authored'] != 934 or inv['p05a_authored'] != 67:
+    if len(inv['targets']) != 11:
+        raise RuntimeError(f'Expected all 11 DPR targets, found {len(inv["targets"])}')
+    if inv['authored'] != 942 or inv['p05a_authored'] != 67:
         raise RuntimeError('Authored test inventory is inconsistent with R3B baseline.')
     verify_migrations(root)
     return inv
@@ -353,6 +354,7 @@ def run_integration_tests(artifacts, out, scenarios, inv=None):
         'RadheT02Integration': 'RL.T02FirebirdTests.pas',
         'RadheT03Integration': 'RL.T03FirebirdTests.pas',
         'RadheT05AIntegration': 'RL.T05AFirebirdTests.pas',
+        'RadheT06Integration': 'RL.T06PhysicalTestTests.pas',
     }
     mapping = read_json(scenarios)
     for name, expected_count in REQUIRED_SCENARIOS.items():
@@ -408,7 +410,7 @@ def main():
         print('SOURCE', len(inv['targets']), 'DPR targets;', inv['authored'],
               'authored tests;', inv['p05a_authored'], 'P05-A', flush=True)
         if args.mode == 'source':
-            print('MIGRATIONS 001-018 verified; 874 unit + 60 integration = 934 authored; zero executed.')
+            print('MIGRATIONS 001-018 verified; 874 unit + 68 integration = 942 authored; zero executed.')
             return
         if args.mode == 'plan':
             print('PLAN build: python -X utf8 -B tools/qualify_p05f_r3b_runtime.py build '

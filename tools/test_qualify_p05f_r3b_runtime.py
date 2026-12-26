@@ -34,10 +34,10 @@ class RuntimePackageTests(unittest.TestCase):
 
     def test_source_inventory_and_migrations(self):
         inv = pkg.source_inventory()
-        self.assertEqual(len(inv['targets']), 10)
-        self.assertEqual(inv['authored'], 934)
+        self.assertEqual(len(inv['targets']), 11)
+        self.assertEqual(inv['authored'], 942)
         self.assertEqual(inv['p05a_authored'], 67)
-        self.assertEqual(sum(pkg.REQUIRED_SCENARIOS.values()), 60)
+        self.assertEqual(sum(pkg.REQUIRED_SCENARIOS.values()), 68)
         rows = pkg.verify_migrations()
         self.assertEqual(len(rows), 18)
         self.assertEqual(rows[14]['active_sha256'], pkg.MIGRATION_015_SHA256)
@@ -122,7 +122,7 @@ class RuntimePackageTests(unittest.TestCase):
         fake_digest = hashlib.sha256((root / 'fbclient.dll').read_bytes()).hexdigest()
         with mock.patch.object(pkg, 'EXPECTED_FBCLIENT_SHA256', fake_digest):
             result = pkg.validate_scenarios(map_path)
-            self.assertEqual(len(result['scenarios']), 4)
+            self.assertEqual(len(result['scenarios']), 5)
             self.assertEqual(len(result['profiles']), 1)
             bad = root / 'bad.ini'
             bad.write_text('[Database]\nPassword=plain\n', encoding='utf-8')
