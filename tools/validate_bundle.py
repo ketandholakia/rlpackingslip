@@ -56,7 +56,7 @@ for c in cases:
     else: assert c['qty']<=0
     print('PASS packing fixture',c['id'])
 rows=list(csv.DictReader((p/'backlog.csv').open()))
-assert len(rows)==39 and len({x['ID'] for x in rows})==39
+assert len(rows)==41 and len({x['ID'] for x in rows})==41
 for row in rows:
     assert len(list((p/'prompts').glob(row['Phase']+'-*.md')))==1
 assert len(list((p/'specs').glob('*.md')))==16

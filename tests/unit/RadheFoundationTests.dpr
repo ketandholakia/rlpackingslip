@@ -19,6 +19,8 @@ uses
   RL.PrintFailureInjection in '..\..\src\application\RL.PrintFailureInjection.pas',
   RL.PrintBackend in '..\..\src\application\RL.PrintBackend.pas',
   RL.PrintRecovery in '..\..\src\application\RL.PrintRecovery.pas',
+  RL.PhysicalTestMode in '..\..\src\application\RL.PhysicalTestMode.pas',
+  RL.PhysicalTestModeFile in '..\..\src\infrastructure\RL.PhysicalTestModeFile.pas',
   RL.MockPrinterBackend in '..\qualification\RL.MockPrinterBackend.pas',
   RL.MockPrintQueue in '..\qualification\RL.MockPrintQueue.pas',
   RL.PrintTestFixtures in '..\qualification\RL.PrintTestFixtures.pas',
@@ -89,6 +91,7 @@ uses
   RL.PrintStatusControllerTests in 'RL.PrintStatusControllerTests.pas',
   RL.PrintCenterForm in '..\..\src\presentation\RL.PrintCenterForm.pas',
   RL.PrintCenterFormTests in 'RL.PrintCenterFormTests.pas',
+  RL.PhysicalTestModeTests in 'RL.PhysicalTestModeTests.pas',
   RL.MastersViewData in '..\..\src\presentation\RL.MastersViewData.pas',
   RL.DatabaseProfileFile in '..\..\src\infrastructure\RL.DatabaseProfileFile.pas',
   RL.RecoveryEvidenceFile in '..\..\src\infrastructure\RL.RecoveryEvidenceFile.pas',
@@ -184,13 +187,14 @@ begin
     TDUnitX.RegisterTestFixture(TPrintOperationalStatusTests);
     TDUnitX.RegisterTestFixture(TPrintStatusControllerTests);
     TDUnitX.RegisterTestFixture(TPrintCenterFormTests);
+    TDUnitX.RegisterTestFixture(TPhysicalTestModeTests);
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
     Runner.FailsOnNoAsserts := True;
     Runner.AddLogger(TDUnitXConsoleLogger.Create(True));
     Runner.AddLogger(TDUnitXXMLNUnitFileLogger.Create(ParamStr(1)));
     Results := Runner.Execute;
-    if not Results.AllPassed or (Results.PassCount <> 831) then
+    if not Results.AllPassed or (Results.PassCount <> 874) then
       ExitCode := 1;
   except
     on E: Exception do

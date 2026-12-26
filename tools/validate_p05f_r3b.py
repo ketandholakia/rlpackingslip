@@ -158,7 +158,7 @@ for file in ['src/application/RL.PrintCenterController.pas',
 
 # Authored inventory and guards.
 radhe = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 831' in radhe
+assert 'Results.PassCount <> 874' in radhe
 for token in ("RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'",
               'RegisterTestFixture(TPrintCenterRemediationTests);'):
     assert token in radhe, token
@@ -170,12 +170,12 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (831, 60, 891), (unit, integration, total)
+assert (unit, integration, total) == (874, 68, 942), (unit, integration, total)
 
 # Project references, registrations, inventory, no production mocks/bypass.
 dprs = sorted(list((root / 'src').rglob('*.dpr')) + list((root / 'tests').rglob('*.dpr'))
               + list((root / 'spikes').rglob('*.dpr')))
-assert len(dprs) == 10, [str(x.relative_to(root)) for x in dprs]
+assert len(dprs) == 11, [str(x.relative_to(root)) for x in dprs]
 for dpr in dprs:
     text = dpr.read_text(encoding='utf-8-sig')
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):
@@ -208,7 +208,7 @@ for path in ('tools/validate_p05f_r3b.py',
     assert (root / path).is_file() and (root / path).stat().st_size > 200, path
 runtime_text = read('tools/qualify_p05f_r3b_runtime.py')
 for token in ('Explicit --bds', 'PATH fallback is forbidden',
-              'len(inv[\'targets\']) != 10', 'REQUIRED_SCENARIOS',
+              'len(inv[\'targets\']) != 11', 'REQUIRED_SCENARIOS',
               'validate_nunit_report', 'inventory_compiler_log', 'safe_cleanup'):
     assert token in runtime_text, token
 for p in sorted((root / 'docs/evidence').glob('P05F-R3*.md')):
@@ -228,7 +228,7 @@ backlog = read('backlog.csv')
 for phrase in ('P05F-R3B', '790 total (733 unit/57 integration)', '2 additional regressions',
                '8/8 negative controls', 'production disabled', 'P05F-R3'):
     assert phrase in backlog, phrase
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 39
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 41
 
 exit_review = read('docs/evidence/P05F-R3B-exit-review.md')
 exit_norm = ' '.join(exit_review.split())
@@ -244,6 +244,6 @@ for token in ('P05-F-R3B SOURCE STABILIZATION COMPLETE', 'READY FOR DELPHI RUNTI
 print('PASS P05-F-R3B final stabilization: migrations 001-015 byte-identical; six R3B evidence '
       'deliverables complete; worker/agent/FireDAC-44-procedure/prepared-submission/negative-'
       'control/runtime-handover coverage present; Foundation close guard and deterministic '
-      'prepared invalidation covered; 891 authored tests (831 unit/60 integration), zero '
-      'executed; 10 DPR targets; production mocks/bypass absent; evidence links parse.')
+      'prepared invalidation covered; 942 authored tests (874 unit/68 integration), zero '
+      'executed; 11 DPR targets; production mocks/bypass absent; evidence links parse.')
 print('Source inspection only; no Delphi/VCL compilation, DUnitX, FireDAC/native runtime, printer/spooler or physical execution in this validator.')

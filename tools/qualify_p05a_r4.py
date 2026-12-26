@@ -47,8 +47,8 @@ def source_inventory():
     scoped=sum(len(v) for k,v in fixtures.items() if k.endswith(('RL.PrintQueueTests.pas','RL.StagedMigrationTests.pas','RL.T05AFirebirdTests.pas')))+2
     assert scoped==67
     unit_count=sum(len(v) for k,v in fixtures.items() if k.startswith('tests/unit/'))
-    assert unit_count==831
-    assert 'Results.PassCount <> 831' in read(ROOT/'tests/unit/RadheFoundationTests.dpr')
+    assert unit_count==874
+    assert 'Results.PassCount <> 874' in read(ROOT/'tests/unit/RadheFoundationTests.dpr')
     assert 'Results.PassCount <> 12' in read(ROOT/'tests/integration/RadheT03Integration.dpr')
     for p in (ROOT/'tests').rglob('*.pas'):
         text=read(p)
@@ -153,7 +153,7 @@ def test(args,info,out):
         report=out/(exe.stem+'.xml')
         run_logged([exe,report],out,dict(os.environ),out/(exe.stem+'.log'))
         expected=[n for k,v in source_inventory()['fixtures'].items() if k.startswith('tests/unit/') for n in v]
-        validate_report(report,831,expected)
+        validate_report(report,874,expected)
     if args.mode in ('integration','combined'):
         if not args.scenarios:raise RuntimeError('Disposable scenario map required; credentials must be Credential Manager references')
         scenarios=json.loads(read(args.scenarios))

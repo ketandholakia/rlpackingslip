@@ -68,6 +68,8 @@ type
     Pages: TPageControl;
     PrintTab, QueueTab: TTabSheet;
     TitleLabel, AgentLabel, PrinterLabel, QueueLabel: TLabel;
+    TestModePanel: TPanel;
+    TestModeLabel: TLabel;
     StatusPanel, DetailsPanel, StepPanel: TPanel;
     StatusHeaderLabel, StatusDatabaseLabel, StatusAgentLabel, StatusHeartbeatLabel: TLabel;
     StatusQueueLabel, StatusBindingLabel, StatusProfileStockLabel, StatusBackendPrinterLabel: TLabel;
@@ -127,6 +129,7 @@ type
     procedure CancelWorkerForClose;
     procedure UpdateControls;
     procedure UpdateStatus;
+    procedure UpdateTestModeNotice;
     procedure UpdateOperationalStatus;
     procedure RequestStatusRefresh(Manual: Boolean);
     procedure ScheduleStatusPoll;
@@ -436,6 +439,16 @@ begin
   RefreshButton := AddButton(Toolbar, '&Refresh', 178, 7, 90, RefreshClick);
   StatusLabel := AddLabel(Toolbar, 'Ready', 284, 6, 900, 32);
   StatusLabel.Layout := tlCenter;
+
+  TestModePanel := TPanel.Create(Self);
+  TestModePanel.Parent := Self;
+  TestModePanel.Align := alTop;
+  TestModePanel.Height := DpiValue(30);
+  TestModePanel.BevelOuter := bvNone;
+  TestModePanel.Visible := False;
+  TestModeLabel := AddLabel(TestModePanel, '', 12, 6, 1180, 20);
+  TestModeLabel.Font.Style := [fsBold];
+  TestModeLabel.ShowAccelChar := False;
 
   // One plain line says whether printing is possible; the rest is for support.
   StatusPanel := TPanel.Create(Self);
@@ -861,6 +874,8 @@ begin
   // Captions must not disappear while a panel is repainted.
   Toolbar.DoubleBuffered := True;
   Toolbar.ParentBackground := False;
+  TestModePanel.DoubleBuffered := True;
+  TestModePanel.ParentBackground := False;
   StatusPanel.DoubleBuffered := True;
   StatusPanel.ParentBackground := False;
   DispatchFilterPanel.DoubleBuffered := True;
@@ -918,6 +933,22 @@ begin
   UpdateControls;
   UpdateStatus;
   UpdateOperationalStatus;
+end;
+
+procedure TPrintCenterForm.UpdateTestModeNotice;
+begin
+  if (TestModePanel = nil) or (TestModeLabel = nil) then Exit;
+  if (FController <> nil) and FController.TestModeActive then
+  begin
+    TestModePanel.Visible := True;
+    TestModeLabel.Caption := FController.TestModeNotice +
+      ' - this window uses a guarded test session; normal printing remains off.';
+  end
+  else
+  begin
+    TestModePanel.Visible := False;
+    TestModeLabel.Caption := '';
+  end;
 end;
 
 procedure TPrintCenterForm.ShowStatus(const Text: string);
@@ -1126,6 +1157,7 @@ procedure TPrintCenterForm.UpdateStatus;
 var
   Status: TPrintCenterAgentStatus;
 begin
+  UpdateTestModeNotice;
   if FController = nil then Exit;
   FBinding := FController.Binding;
   Status := FController.BuildAgentStatus;
