@@ -299,10 +299,22 @@ begin
       if not (Value is TJSONObject) then
         raise Refused('TEST_SESSION_INVALID', 'The session file must contain one JSON object.');
       O := TJSONObject(Value);
-      if O.Count <> 10 then
-        raise Refused('TEST_SESSION_INVALID', 'The session file contains missing or unexpected fields.');
       Session := Default(TPhysicalTestSession);
       Session.Version := RequiredInteger(O, 'version');
+      if Session.Version = PhysicalTestModeVersion then
+      begin
+        if O.Count <> 10 then
+          raise Refused('TEST_SESSION_INVALID', 'The session file contains missing or unexpected fields.');
+      end
+      else if Session.Version = PhysicalTestModeVersionNetwork then
+      begin
+        if O.Count <> 12 then
+          raise Refused('TEST_SESSION_INVALID', 'The session file contains missing or unexpected fields.');
+        Session.ConnectionType := RequiredString(O, 'connectionType');
+        Session.PrinterAddress := RequiredString(O, 'printerAddress');
+      end
+      else
+        raise Refused('TEST_SESSION_INVALID', 'The session version is unsupported.');
       Session.DatabaseGuid := CanonicalDatabaseIdentity(RequiredString(O, 'databaseGuid'));
       Session.Host := RequiredString(O, 'host');
       Session.QueueName := RequiredString(O, 'queue');

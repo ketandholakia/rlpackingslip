@@ -162,13 +162,16 @@ for forbidden in ('Vcl.', 'Winapi.', 'FireDAC', 'Firebird', 'IBDatabase',
                   'OpenPrinterW', 'CreateDCW', 'StartDocW', 'StretchDIBits', 'Sleep('):
     assert forbidden not in fake, forbidden
 
-# Test inventory: prior 480 preserved +109 new unit methods = 589 (532 unit/57 integration).
+# Test inventory: prior 480 preserved + new unit methods. P05-E-era pins
+# (17 platform/18 geometry/35 backend, 109 total) grew when P07 Stage 2B-1
+# added 5 platform + 14 backend + 2 geometry unit tests (fakes only), plus 6
+# backend post-OpenJob/pre-StartDocument recheck unit tests.
 expected_new = {
     'RL.PrinterProfileTests.pas': ('TPrinterProfileTests', 20),
-    'RL.PrinterPlatformTests.pas': ('TPrinterPlatformTests', 17),
-    'RL.PrinterGeometryTests.pas': ('TPrinterGeometryTests', 18),
+    'RL.PrinterPlatformTests.pas': ('TPrinterPlatformTests', 22),
+    'RL.PrinterGeometryTests.pas': ('TPrinterGeometryTests', 20),
     'RL.PrinterSpoolTests.pas': ('TPrinterSpoolTests', 19),
-    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 35),
+    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 55),
 }
 new_total = 0
 for file, (fixture, count) in expected_new.items():
@@ -179,7 +182,7 @@ for file, (fixture, count) in expected_new.items():
         assert text.count(f'procedure {fixture}.{name};') == 1, (file, name)
     assert 'Sleep(' not in text, file
     new_total += count
-assert new_total == 109, new_total
+assert new_total == 136, new_total
 foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
@@ -189,14 +192,14 @@ for unit_ref in ('RL.PrinterProfile in', 'RL.PrinterPlatform in', 'RL.PrinterFai
                  'RL.WindowsPrintBackend in', 'RL.WindowsPrintApi in',
                  'RL.FakeWindowsPrintApi in', 'RL.WindowsPrinterTestFixtures in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 874' in foundation
+assert 'Results.PassCount <> 913' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (874, 68, 942), (unit, integration, total)
+assert (unit, integration, total) == (913, 68, 981), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):
@@ -268,7 +271,7 @@ for path in ('docs/evidence/P05D-risk-register.md',
     assert 'P05-E' in text or 'P05E' in text, path
 backlog = read('backlog.csv')
 assert '589' in backlog and '109 new' in backlog and '480' in backlog and '76 new013' in backlog
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 41
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 42
 for p in list((root / 'tools').glob('*.py')) + list((root / 'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 

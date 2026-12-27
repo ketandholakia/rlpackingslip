@@ -31,7 +31,8 @@ function GeometryProfileMismatch(const Profile: TPrinterProfile;
   const Geometry: TSlipGeometry): string;
 function PlanPhysicalGeometry(const Profile: TPrinterProfile;
   const Geometry: TSlipGeometry; const Caps: TPrinterDeviceCaps;
-  const DevMode: TPrinterDevMode; const ProofBytes: TBytes): TPrinterGeometryPlan;
+  const DevMode: TPrinterDevMode; const ProofBytes: TBytes;
+  ConnectionType: TPrinterConnectionType = pctUsb): TPrinterGeometryPlan;
 
 implementation
 
@@ -109,7 +110,8 @@ end;
 
 function PlanPhysicalGeometry(const Profile: TPrinterProfile;
   const Geometry: TSlipGeometry; const Caps: TPrinterDeviceCaps;
-  const DevMode: TPrinterDevMode; const ProofBytes: TBytes): TPrinterGeometryPlan;
+  const DevMode: TPrinterDevMode; const ProofBytes: TBytes;
+  ConnectionType: TPrinterConnectionType): TPrinterGeometryPlan;
 var
   Reason: string;
   Plan: TPrinterGeometryPlan;
@@ -146,7 +148,14 @@ begin
     end;
   end;
 
-  Reason := CapabilitiesMismatchReason(Caps, Profile);
+  // The connection rule applied here must match the approved session type:
+  // USB sessions keep the USB-only validator, direct-network sessions are
+  // checked against the network rules (the live port check itself ran during
+  // discovery, immediately before this plan).
+  if ConnectionType = pctDirectNetwork then
+    Reason := NetworkCapabilitiesMismatchReason(Caps, Profile)
+  else
+    Reason := CapabilitiesMismatchReason(Caps, Profile);
   if Reason <> '' then
   begin
     Result.ReasonCode := Reason;

@@ -210,7 +210,7 @@ for file in list((root / 'src').rglob('*.pas')) + list((root / 'src').rglob('*.d
 
 # 7. Test inventory, registration, guards and prior 780 preservation.
 foundation = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 874' in foundation
+assert 'Results.PassCount <> 913' in foundation
 assert "RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'" in foundation, 'missing remediation project reference'
 assert 'RegisterTestFixture(TPrintCenterRemediationTests);' in foundation, 'missing remediation fixture registration'
 new_file = read('tests/unit/RL.PrintCenterRemediationTests.pas')
@@ -227,7 +227,7 @@ for token in ('QueueRefreshDeniedForUnsupportedRole', 'QueueAuthorizationChangeI
     assert token in new_file, token
 runtime_tests = read('tests/unit/RL.PrintAgentRuntimeTests.pas')
 runtime_names = re.findall(r'\[Test\]\s*procedure\s+(\w+)\s*;', runtime_tests)
-assert len(runtime_names) == len(set(runtime_names)) == 35
+assert len(runtime_names) == len(set(runtime_names)) == 36
 assert 'StopReturnsOnTimeoutAndJoinsAfterRelease' in runtime_names
 assert 'DestructorJoinsTimedOutWorkerAfterRelease' in runtime_names
 for token in ('TBlockingAgentDelay', 'FRuntime.ShutdownTimeout', 'LeaseHeld',
@@ -243,7 +243,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (874, 68, 942), (unit, integration, total)
+assert (unit, integration, total) == (913, 68, 981), (unit, integration, total)
 
 # 8. Validators, inventory and documentation/registers.
 for p in list((root / 'tools').glob('*.py')) + list((root / 'tests/integration').glob('*.py')):
@@ -269,7 +269,7 @@ backlog = read('backlog.csv')
 for phrase in ('P05F-R3', '788', '731', '57', '8 new regressions', 'production disabled',
                'P05F-R2', '780', '723', '48 new'):
     assert phrase in backlog, phrase
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 41
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 42
 assert hash15 in read('docs/evidence/P05F-R3-exit-review.md')
 assert hash15 in read('docs/evidence/P05F-R3-audit-findings.md')
 assert 'PreparedReplacementInvalidatedAfterSupersededDispatch' in new_file

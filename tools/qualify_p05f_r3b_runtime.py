@@ -67,7 +67,7 @@ def source_inventory(root=ROOT):
     inv = r4.source_inventory()
     if len(inv['targets']) != 11:
         raise RuntimeError(f'Expected all 11 DPR targets, found {len(inv["targets"])}')
-    if inv['authored'] != 942 or inv['p05a_authored'] != 67:
+    if inv['authored'] != 981 or inv['p05a_authored'] != 67:
         raise RuntimeError('Authored test inventory is inconsistent with R3B baseline.')
     verify_migrations(root)
     return inv
@@ -410,7 +410,7 @@ def main():
         print('SOURCE', len(inv['targets']), 'DPR targets;', inv['authored'],
               'authored tests;', inv['p05a_authored'], 'P05-A', flush=True)
         if args.mode == 'source':
-            print('MIGRATIONS 001-018 verified; 874 unit + 68 integration = 942 authored; zero executed.')
+            print('MIGRATIONS 001-018 verified; 913 unit + 68 integration = 981 authored; zero executed.')
             return
         if args.mode == 'plan':
             print('PLAN build: python -X utf8 -B tools/qualify_p05f_r3b_runtime.py build '

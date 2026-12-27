@@ -23,6 +23,7 @@ type
     [Test] procedure DeviceReleasedOnFailure;
     [Test] procedure DeterministicSceneAndProof;
     [Test] procedure WindowsOffscreenProofIsRepeatable;
+    [Test] procedure SampleSlip148x100At300DpiFitsWithoutClipping;
   end;
 
 implementation
@@ -529,6 +530,94 @@ begin
     Assert.IsTrue(Length(Later.BitmapBytes) > 62);
   end;
   Assert.AreEqual<DWORD>(GDIObjectsBefore, GetGuiResources(GetCurrentProcess, GR_GDIOBJECTS));
+end;
+
+procedure TFixedSlipTests.SampleSlip148x100At300DpiFitsWithoutClipping;
+const
+  Slots: array[0..11] of string = ('company.name','company.location',
+    'dispatch.customer_name','dispatch.delivery_address','item.label_name',
+    'box.quantity','box.packing_text','dispatch.dispatch_date',
+    'box.number_total','dispatch.po_number','dispatch.po_date','box.caption');
+var
+  Data: TSlipPreviewData;
+  Template: TSlipTemplate;
+  Stock: TSlipStock;
+  Geometry: TSlipGeometry;
+  Proof: TSlipProof;
+  Primitive: TSlipPrimitive;
+  Slot: string;
+  FillCount, TextCount, LogoCount: Integer;
+begin
+  // Full sample slip on 148 x 100 mm stock, 2.75 mm gap and 300 dpi. The mock
+  // proof device is deterministic and performs no hardware or Windows access.
+  Data := SyntheticPreviewData;
+  Data.TemplateJSON := StringReplace(Data.TemplateJSON,
+    '"widthUm":150000,"heightUm":100000',
+    '"widthUm":148000,"heightUm":100000', [rfReplaceAll]);
+  Data.StockJSON := StringReplace(Data.StockJSON,
+    '"widthUm":150000,"heightUm":100000,"gapUm":3000',
+    '"widthUm":148000,"heightUm":100000,"gapUm":2750', [rfReplaceAll]);
+  Data.StockJSON := StringReplace(Data.StockJSON,
+    '"dotsPerMmX":12,"dotsPerMmY":12',
+    '"dotsPerMmX":11.811024,"dotsPerMmY":11.811024', [rfReplaceAll]);
+  Data.Fields[0].TemplateHash := SHA256UTF8(Data.TemplateJSON);
+
+  Template := ReadSlipTemplate(Data.TemplateJSON);
+  Stock := ReadSlipStock(Data.StockJSON);
+  Assert.AreEqual(148000, Template.WidthUm);
+  Assert.AreEqual(100000, Template.HeightUm);
+  Assert.AreEqual(148000, Stock.WidthUm);
+  Assert.AreEqual(100000, Stock.HeightUm);
+  Assert.AreEqual(2750, Stock.GapUm);
+  Assert.AreEqual('TRANSFER', Stock.ThermalMode);
+  Assert.IsTrue(Abs(Stock.DotsPerMmX * 25.4 - 300) < 0.0001);
+  Assert.IsTrue(Abs(Stock.DotsPerMmY * 25.4 - 300) < 0.0001);
+
+  Geometry := MakeSlipGeometry(Template, Stock);
+  Assert.AreEqual(148000, Geometry.WidthUm);
+  Assert.AreEqual(100000, Geometry.HeightUm);
+  Assert.AreEqual(1748, Geometry.PhysicalWidthDots);
+  Assert.AreEqual(1181, Geometry.PhysicalHeightDots);
+
+  Proof := RenderFixture(Data, TMockFactory.Create);
+  Assert.AreEqual(1748, Proof.Scene.Geometry.PhysicalWidthDots);
+  Assert.AreEqual(1181, Proof.Scene.Geometry.PhysicalHeightDots);
+  Assert.IsTrue(Length(Proof.BitmapBytes) > 62);
+
+  FillCount := 0;
+  TextCount := 0;
+  LogoCount := 0;
+  for Primitive in Proof.Scene.Primitives do
+  begin
+    // The scene builder refuses any primitive that would clip; assert the
+    // exact logical page and physical dot bounds again for every field.
+    RequireVisibleRect(Proof.Scene.Geometry, Primitive.Bounds,
+      Primitive.Kind = spFill);
+    Assert.IsTrue(Primitive.Bounds.Left >= 0, Primitive.Slot);
+    Assert.IsTrue(Primitive.Bounds.Top >= 0, Primitive.Slot);
+    Assert.IsTrue(Primitive.Bounds.Right <= 148000, Primitive.Slot);
+    Assert.IsTrue(Primitive.Bounds.Bottom <= 100000, Primitive.Slot);
+    case Primitive.Kind of
+      spFill: Inc(FillCount);
+      spText: Inc(TextCount);
+      spLogo: Inc(LogoCount);
+    end;
+  end;
+  Assert.AreEqual(12, FillCount);
+  Assert.AreEqual(1, LogoCount);
+  Assert.IsTrue(TextCount >= 12);
+
+  for Slot in Slots do
+    Assert.IsTrue(SlotText(Proof.Scene, Slot) <> '', Slot);
+  Assert.AreEqual('RADHE LABELS', SlotText(Proof.Scene, 'company.name'));
+  Assert.AreEqual('Example Customer', SlotText(Proof.Scene, 'dispatch.customer_name'));
+  Assert.AreEqual('TEST PRODUCT', SlotText(Proof.Scene, 'item.label_name'));
+  Assert.AreEqual('6000', SlotText(Proof.Scene, 'box.quantity'));
+  Assert.AreEqual('4 ROLL X 1500', SlotText(Proof.Scene, 'box.packing_text'));
+  Assert.AreEqual('05/11/2026', SlotText(Proof.Scene, 'dispatch.dispatch_date'));
+  Assert.AreEqual('01 / 17', SlotText(Proof.Scene, 'box.number_total'));
+  Assert.AreEqual('5400094336', SlotText(Proof.Scene, 'dispatch.po_number'));
+  Assert.AreEqual('27/10/2026', SlotText(Proof.Scene, 'dispatch.po_date'));
 end;
 
 end.

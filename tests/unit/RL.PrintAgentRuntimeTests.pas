@@ -19,6 +19,10 @@ uses
   RL.PrintAgentQueueContract,
   RL.PrintAgentRuntime,
   RL.PrintAgentStatus,
+  RL.PrinterProfile,
+  RL.WindowsPrintBackend,
+  RL.FakeWindowsPrintApi,
+  RL.WindowsPrinterTestFixtures,
   RL.MockPrinterBackend,
   RL.MockPrintQueue,
   RL.PrintTestFixtures,
@@ -86,6 +90,7 @@ type
     [Test] procedure BackgroundWorkerStopsOnCancellation;
     [Test] procedure StopReturnsOnTimeoutAndJoinsAfterRelease;
     [Test] procedure DestructorJoinsTimedOutWorkerAfterRelease;
+    [Test] procedure BlockedStartDocumentTimesOutShutdownAndEndsUnknownWithoutRetry;
     [Test] procedure StopReleasesResourcesGracefully;
     [Test] procedure StopBeforeStartIsSafe;
     [Test] procedure DoubleStopIsIdempotent;
@@ -756,6 +761,102 @@ begin
   Assert.IsTrue(HasDiagnosticCode('SHUTDOWN_TIMEOUT'));
   Assert.IsTrue(HasDiagnosticCode('STOPPED'));
   DelayIntf := nil;
+end;
+
+procedure TPrintAgentRuntimeTests.BlockedStartDocumentTimesOutShutdownAndEndsUnknownWithoutRetry;
+var
+  Profile: TPrinterProfile;
+  Fake: TFakeWindowsPrintApi;
+  WindowsBackend: IPrinterBackend;
+  Snapshot: TAgentStatusSnapshot;
+  AttemptID: Int64;
+begin
+  FConfig.ShutdownTimeoutMs := 50;
+  Profile := MakeNominalProfile;
+  FGeometry := MakeNominalGeometry(Profile);
+  FProof := MakeProofWithInk(FGeometry, 100, 200, 300, 400);
+  FMaterial := MakeMaterial(FGeometry, FProof, Profile.QueueName,
+    Profile.ProfileID, Profile.Revision);
+  SeedSingle;
+  Fake := TFakeWindowsPrintApi.Create(Profile);
+  Fake.BlockAt(wfcpStartDocument);
+  Fake.RaiseOnStartDoc := True;
+  WindowsBackend := TWindowsPrintBackend.Create(Profile, Fake, FClock,
+    MakeBackendOptions(Profile));
+  FBackend := WindowsBackend;
+  ResetRuntime;
+  try
+    Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
+    // One heartbeat at start; the due heartbeat at iteration start is the last
+    // one while the single worker thread is blocked inside StartDocument.
+    FClockImpl.AdvanceSeconds(6);
+    FRuntime.StartBackground;
+    Assert.IsTrue(Fake.WaitUntilBlocked(2000),
+      'Worker did not reach the blocked StartDocument call.');
+    AttemptID := 5000;
+    Assert.AreEqual(1, FConnectionImpl.NextAttemptCount);
+    Assert.AreEqual(1, FConnectionImpl.ClaimCount);
+    Assert.AreEqual(1, FConnectionImpl.ArmCount);
+    Assert.AreEqual(0, FConnectionImpl.FinishCount);
+    Assert.AreEqual(Ord(qasSubmitting), Ord(FQueueImpl.AttemptState(AttemptID)));
+    Assert.IsTrue(FQueueImpl.AttemptDocumentTag(AttemptID) <> '');
+    Assert.AreEqual(2, FConnectionImpl.HeartbeatCount);
+    Assert.AreEqual(1, Fake.OpenJobCalls);
+    Assert.AreEqual(1, Fake.StartDocCalls);
+    Assert.AreEqual(0, Fake.DrawCalls);
+    Assert.AreEqual(0, Fake.AbortCalls);
+    Assert.IsTrue(FHostLockImpl.LeaseHeld);
+
+    // No background heartbeat thread exists: advancing time while blocked
+    // cannot publish a heartbeat, fence check or cancellation response.
+    FClockImpl.AdvanceSeconds(25);
+    Assert.AreEqual(2, FConnectionImpl.HeartbeatCount);
+
+    FRuntime.Stop;
+    Assert.IsTrue(FRuntime.ShutdownTimeout);
+    Assert.IsTrue(HasDiagnosticCode('SHUTDOWN_TIMEOUT'));
+    Assert.IsTrue(FHostLockImpl.LeaseHeld);
+    Assert.AreEqual(0, FHostLockImpl.ReleaseCount);
+    Assert.AreEqual(Ord(alsProcessing), Ord(FRuntime.State));
+    Assert.AreEqual(Ord(qasSubmitting), Ord(FQueueImpl.AttemptState(AttemptID)));
+    Assert.AreEqual(0, FConnectionImpl.FinishCount);
+    Assert.AreEqual(0, Fake.AbortCalls);
+    Assert.AreEqual(1, Fake.ActiveSessionCount);
+    Assert.AreEqual(2, FConnectionImpl.HeartbeatCount);
+
+    Fake.ReleaseBlock;
+    FRuntime.Stop;
+    Assert.AreEqual(Ord(alsStopped), Ord(FRuntime.State));
+    Assert.IsFalse(FHostLockImpl.LeaseHeld);
+    Assert.AreEqual(1, FHostLockImpl.ReleaseCount);
+    Assert.IsTrue(FRuntime.ShutdownTimeout);
+    Assert.AreEqual(1, FConnectionImpl.ClaimCount);
+    Assert.AreEqual(1, FConnectionImpl.ArmCount);
+    Assert.AreEqual(1, FConnectionImpl.FinishCount);
+    Assert.AreEqual(Ord(qasUnknown), Ord(FQueueImpl.AttemptState(AttemptID)));
+    Assert.IsTrue(FQueueImpl.IsHeld);
+    Assert.AreEqual(1, Fake.OpenJobCalls);
+    Assert.AreEqual(1, Fake.StartDocCalls);
+    Assert.AreEqual(0, Fake.DrawCalls);
+    Assert.AreEqual(0, Fake.EndDocCalls);
+    Assert.AreEqual(1, Fake.AbortCalls);
+    Assert.AreEqual(0, Fake.ActiveSessionCount);
+    Assert.AreEqual(1, Fake.DestroyedSessionCount);
+    Assert.AreEqual(0, Fake.UnsafeSessionCloseCount);
+    Snapshot := FRuntime.StatusSnapshot;
+    Assert.AreEqual('STOPPED', Snapshot.LifecycleState);
+    Assert.IsTrue(Snapshot.QueueHeld);
+    Assert.AreEqual(1, Snapshot.AttemptsProcessed);
+    Assert.AreEqual(0, Snapshot.Submitted);
+    Assert.AreEqual(1, Snapshot.Unknown);
+    Assert.IsFalse(Snapshot.CleanShutdown);
+    Assert.IsTrue(HasDiagnosticCode('UNKNOWN'));
+    Assert.IsTrue(HasDiagnosticCode('STOPPED'));
+  finally
+    Fake.ReleaseBlock;
+    FRuntime.Stop;
+    WindowsBackend := nil;
+  end;
 end;
 
 procedure TPrintAgentRuntimeTests.EventDelayCancelsWithoutSleepLoop;

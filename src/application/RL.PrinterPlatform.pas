@@ -137,12 +137,42 @@ type
     Detail: string;
   end;
 
+const
+  // Approved Standard TCP/IP port settings for the direct-network connection
+  // type (ADR-031): RAW protocol on port 9100, the TSC default. Any other
+  // protocol or port number is refused; the approved address itself is bound
+  // to the physical test session, never inferred from the port name.
+  ApprovedNetworkPortNumber = 9100;
+  ApprovedNetworkPortProtocolRawValue = 1;
+  ApprovedNetworkPortProtocolLprValue = 2;
+
+type
+  TPrinterConnectionType = (pctUsb, pctDirectNetwork);
+
+  TPrinterConnectionApproval = record
+    ConnectionType: TPrinterConnectionType;
+    ApprovedAddress: string;
+  end;
+
+  TPrinterPortProtocol = (pppUnknown, pppRaw, pppLpr);
+
+  TPrinterTcpIpPortConfig = record
+    StandardTcpIp: Boolean;
+    Readable: Boolean;
+    ErrorCode: Cardinal;
+    IPAddress, HostName: string;
+    PortNumber: Integer;
+    Protocol: TPrinterPortProtocol;
+    Detail: string;
+  end;
+
   IWindowsPrintApi = interface
     ['{5A5D7B5E-8FB3-4F3D-9E3A-0E8F0A9C6A41}']
     function BackendAvailable: Boolean;
     function EnumerateQueues: TPrinterQueueListResult;
     function QueryQueueStatus(const QueueName: string): TPrinterQueueStatus;
     function QueryCapabilities(const QueueName: string): TPrinterDeviceDiscovery;
+    function QueryTcpIpPort(const PortName: string): TPrinterTcpIpPortConfig;
     function BuildDevMode(const Profile: TPrinterProfile): TPrinterDevMode;
     function OpenJob(const Profile: TPrinterProfile;
       const DevMode: TPrinterDevMode): TPrinterJobOpenResult;
@@ -165,6 +195,18 @@ function DevModeMismatchReason(const DevMode: TPrinterDevMode;
 function NativeResultSuccess(const Detail: string = ''): TPrinterNativeResult;
 function NativeResultFailure(ErrorCode: Cardinal; const Detail: string):
   TPrinterNativeResult;
+
+function DefaultConnectionApproval: TPrinterConnectionApproval;
+function NetworkApprovalReady(const Approval: TPrinterConnectionApproval): Boolean;
+function IsValidIPv4Address(const Value: string): Boolean;
+function ValidateNetworkQueueSelection(const Queue: TPrinterQueueInfo;
+  const Profile: TPrinterProfile;
+  const Approval: TPrinterConnectionApproval): string;
+function NetworkCapabilitiesMismatchReason(const Caps: TPrinterDeviceCaps;
+  const Profile: TPrinterProfile): string;
+function NetworkPortConfigMismatch(const Config: TPrinterTcpIpPortConfig;
+  const Approval: TPrinterConnectionApproval;
+  const QueuePortName: string): string;
 
 implementation
 
@@ -293,6 +335,137 @@ begin
   Result.Success := False;
   Result.ErrorCode := ErrorCode;
   Result.Detail := Detail;
+end;
+
+function DefaultConnectionApproval: TPrinterConnectionApproval;
+begin
+  Result := Default(TPrinterConnectionApproval);
+  Result.ConnectionType := pctUsb;
+  Result.ApprovedAddress := '';
+end;
+
+function IsValidIPv4Address(const Value: string): Boolean;
+var
+  Parts: TArray<string>;
+  Part: string;
+  C: Char;
+  Octet: Integer;
+begin
+  Result := False;
+  if (Length(Value) < 7) or (Length(Value) > 15) then Exit;
+  Parts := Value.Split(['.']);
+  if Length(Parts) <> 4 then Exit;
+  for Part in Parts do
+  begin
+    if (Part = '') or (Length(Part) > 3) then Exit;
+    for C in Part do
+      if not CharInSet(C, ['0'..'9']) then Exit;
+    if (Length(Part) > 1) and (Part[1] = '0') then Exit;
+    if not TryStrToInt(Part, Octet) or (Octet < 0) or (Octet > 255) then Exit;
+  end;
+  Result := True;
+end;
+
+function NetworkApprovalReady(const Approval: TPrinterConnectionApproval): Boolean;
+begin
+  Result := (Approval.ConnectionType = pctDirectNetwork) and
+    IsValidIPv4Address(Approval.ApprovedAddress);
+end;
+
+function ValidateNetworkQueueSelection(const Queue: TPrinterQueueInfo;
+  const Profile: TPrinterProfile;
+  const Approval: TPrinterConnectionApproval): string;
+begin
+  Result := '';
+  // A shared \\server\printer connection or any non-local queue is foreign
+  // regardless of its name; check this before the approved-name match so a
+  // shared connection can never pass as the approved local queue.
+  if (not Queue.IsLocal) or StartsText('\\', Queue.QueueName) then
+    Result := 'QUEUE_NOT_LOCAL'
+  else if not SameText(Queue.QueueName, Profile.QueueName) then
+    Result := 'QUEUE_MISMATCH'
+  else if Queue.HostName = '' then
+    Result := 'HOST_UNKNOWN'
+  else if not SameText(Queue.HostName, Profile.Host) then
+    Result := 'HOST_MISMATCH'
+  else if (Queue.DriverName = '') or (Queue.Provider = '') or
+          (Queue.PortName = '') then
+    Result := 'DRIVER_IDENTITY_INCOMPLETE'
+  else if IsUsbPortName(Queue.PortName) then
+    Result := 'CONNECTION_TYPE_MISMATCH'
+  else if Pos(',', Queue.PortName) > 0 then
+    Result := 'PORT_POOLED'
+  else if Queue.StateFlags <> [] then
+    Result := PrinterAvailabilityCode(QueueAvailabilityFromFlags(Queue.StateFlags));
+end;
+
+function NetworkCapabilitiesMismatchReason(const Caps: TPrinterDeviceCaps;
+  const Profile: TPrinterProfile): string;
+begin
+  Result := '';
+  if not SameText(Caps.QueueName, Profile.QueueName) then
+    Result := 'QUEUE_MISMATCH'
+  else if not SameText(Caps.HostName, Profile.Host) then
+    Result := 'HOST_MISMATCH'
+  else if Caps.IsLocalUsb then
+    Result := 'CONNECTION_TYPE_MISMATCH'
+  else if (Caps.DriverName = '') or (Caps.PortName = '') or
+          (Caps.Provider = '') or (Caps.DriverVersion = '') then
+    Result := 'DRIVER_IDENTITY_INCOMPLETE'
+  else if IsUsbPortName(Caps.PortName) then
+    Result := 'CONNECTION_TYPE_MISMATCH'
+  else if not DpiMatchesDotsPerMm(Caps.DpiX, Profile.DotsPerMmX) or
+          not DpiMatchesDotsPerMm(Caps.DpiY, Profile.DotsPerMmY) then
+    Result := 'RESOLUTION_MISMATCH'
+  else if not Caps.Monochrome or (Caps.BitsPerPixel <> 1) or
+          (Caps.ColorCount <> 2) then
+    Result := 'NOT_MONOCHROME'
+  else if Caps.MaxCopies < 1 then
+    Result := 'COPIES_UNSUPPORTED'
+  else if (Caps.PhysicalWidthPx < 1) or (Caps.PhysicalHeightPx < 1) or
+          (Caps.PrintableWidthPx < 1) or (Caps.PrintableHeightPx < 1) then
+    Result := 'PHYSICAL_EXTENTS_INVALID'
+  else if (Caps.OffsetXPx < 0) or (Caps.OffsetYPx < 0) or
+          (Int64(Caps.OffsetXPx) + Caps.PrintableWidthPx > Caps.PhysicalWidthPx) or
+          (Int64(Caps.OffsetYPx) + Caps.PrintableHeightPx > Caps.PhysicalHeightPx) then
+    Result := 'PRINTABLE_AREA_INVALID'
+  else if not Caps.HasStretchDib then
+    Result := 'BITMAP_PATH_UNSUPPORTED';
+end;
+
+function NetworkPortConfigMismatch(const Config: TPrinterTcpIpPortConfig;
+  const Approval: TPrinterConnectionApproval;
+  const QueuePortName: string): string;
+var
+  AddressText: string;
+begin
+  Result := '';
+  if Pos(',', QueuePortName) > 0 then
+    Result := 'PORT_POOLED'
+  else if not Config.StandardTcpIp then
+    Result := 'PORT_NOT_STANDARD_TCPIP'
+  else if not Config.Readable then
+    Result := 'PORT_CONFIG_UNAVAILABLE'
+  else if Config.Protocol <> pppRaw then
+    Result := 'PORT_PROTOCOL_MISMATCH'
+  else if Config.PortNumber <> ApprovedNetworkPortNumber then
+    Result := 'PORT_NUMBER_MISMATCH'
+  else if (Config.IPAddress = '') and (Config.HostName = '') then
+    Result := 'PORT_CONFIG_UNAVAILABLE'
+  else if (Config.IPAddress <> '') and (not IsValidIPv4Address(Config.IPAddress)) then
+    Result := 'PORT_ADDRESS_NOT_IPV4'
+  else if (Config.HostName <> '') and (not IsValidIPv4Address(Config.HostName)) then
+    Result := 'PORT_ADDRESS_NOT_IPV4'
+  else
+  begin
+    AddressText := Config.IPAddress;
+    if AddressText = '' then AddressText := Config.HostName;
+    if not SameText(AddressText, Approval.ApprovedAddress) then
+      Result := 'PORT_ADDRESS_MISMATCH'
+    else if (Config.HostName <> '') and
+            (not SameText(Config.HostName, Approval.ApprovedAddress)) then
+      Result := 'PORT_ADDRESS_MISMATCH';
+  end;
 end;
 
 end.

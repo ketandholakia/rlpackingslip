@@ -4,10 +4,14 @@ interface
 
 uses
   System.SysUtils,
-  RL.PrintBackend;
+  RL.PrintBackend,
+  RL.PrinterPlatform;
 
 const
   PhysicalTestModeVersion = 1;
+  PhysicalTestModeVersionNetwork = 2;
+  PhysicalTestConnectionUsb = 'USB';
+  PhysicalTestConnectionDirectNetwork = 'DIRECT_NETWORK';
   PhysicalTestRecordVersion = 2;
   PhysicalTestMaxSessionSeconds = 4 * 60 * 60;
   PhysicalTestMaxLabelsFirst = 1;
@@ -37,6 +41,8 @@ type
     IssuedUtc: TDateTime;
     ExpiresUtc: TDateTime;
     MaxLabels: Integer;
+    ConnectionType: string;
+    PrinterAddress: string;
     SourceSHA256: string;
   end;
 
@@ -129,6 +135,9 @@ procedure ValidatePhysicalTestSessionExpected(const Session: TPhysicalTestSessio
 procedure ValidatePhysicalTestTarget(const Session: TPhysicalTestSession;
   const QueueName, HostName: string; ProfileID: Int64; ProfileRevision: Integer;
   const BindingHash: string);
+function PrinterConnectionApprovalFromSession(
+  const Session: TPhysicalTestSession): TPrinterConnectionApproval;
+procedure RequireDirectNetworkSession(const Session: TPhysicalTestSession);
 function PhysicalTestSessionLabelCapacity(const Session: TPhysicalTestSession;
   SentLabels: Integer): Integer;
 function PhysicalTestNoticeText: string;
@@ -229,7 +238,33 @@ var
   DatabaseGuid: string;
   SpanMs: Int64;
 begin
-  if Session.Version <> PhysicalTestModeVersion then
+  if Session.Version = PhysicalTestModeVersion then
+  begin
+    // Version 1 sessions carry no connection approval and stay USB-only; they
+    // are never treated as approving a direct network connection.
+    if (Session.ConnectionType <> '') or (Session.PrinterAddress <> '') then
+      raise EPhysicalTestRefused.Create('TEST_SESSION_INVALID',
+        'A version 1 test session cannot carry a connection approval.');
+  end
+  else if Session.Version = PhysicalTestModeVersionNetwork then
+  begin
+    if Session.ConnectionType = PhysicalTestConnectionUsb then
+    begin
+      if Session.PrinterAddress <> '' then
+        raise EPhysicalTestRefused.Create('TEST_SESSION_INVALID',
+          'A USB test session must not name a printer address.');
+    end
+    else if Session.ConnectionType = PhysicalTestConnectionDirectNetwork then
+    begin
+      if not IsValidIPv4Address(Session.PrinterAddress) then
+        raise EPhysicalTestRefused.Create('TEST_SESSION_INVALID',
+          'The approved printer address must be an exact IPv4 address.');
+    end
+    else
+      raise EPhysicalTestRefused.Create('TEST_SESSION_INVALID',
+        'The session connection type is unsupported.');
+  end
+  else
     raise EPhysicalTestRefused.Create('TEST_SESSION_INVALID', 'The session version is unsupported.');
   DatabaseGuid := CanonicalDatabaseIdentity(Session.DatabaseGuid);
   if DatabaseGuid <> Session.DatabaseGuid then
@@ -309,6 +344,32 @@ begin
     raise EPhysicalTestRefused.Create('TEST_PROFILE_MISMATCH', 'The actual profile revision does not match the test session.');
   if Session.BindingHash <> CanonicalBindingHash(BindingHash) then
     raise EPhysicalTestRefused.Create('TEST_BINDING_MISMATCH', 'The actual printer binding does not match the test session.');
+end;
+
+function PrinterConnectionApprovalFromSession(
+  const Session: TPhysicalTestSession): TPrinterConnectionApproval;
+begin
+  Result := Default(TPrinterConnectionApproval);
+  Result.ConnectionType := pctUsb;
+  Result.ApprovedAddress := '';
+  if Session.Version = PhysicalTestModeVersionNetwork then
+    if Session.ConnectionType = PhysicalTestConnectionDirectNetwork then
+    begin
+      Result.ConnectionType := pctDirectNetwork;
+      Result.ApprovedAddress := Session.PrinterAddress;
+    end;
+end;
+
+procedure RequireDirectNetworkSession(const Session: TPhysicalTestSession);
+var
+  Approval: TPrinterConnectionApproval;
+begin
+  Approval := PrinterConnectionApprovalFromSession(Session);
+  if (Approval.ConnectionType <> pctDirectNetwork) or
+     (not IsValidIPv4Address(Approval.ApprovedAddress)) then
+    raise EPhysicalTestRefused.Create('TEST_CONNECTION_NOT_APPROVED',
+      'This test session does not approve direct network printing; issue a new ' +
+      'session with the approved connection type and exact printer address.');
 end;
 
 function PhysicalTestSessionLabelCapacity(const Session: TPhysicalTestSession;

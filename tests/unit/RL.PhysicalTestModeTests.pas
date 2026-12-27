@@ -33,6 +33,8 @@ uses
   RL.DispatchWorkflow,
   RL.PhysicalTestMode,
   RL.PhysicalTestModeFile,
+  RL.PrinterPlatform,
+  RL.WindowsPrinterTestFixtures,
   RL.MockPrinterBackend,
   RL.MockPrintQueue,
   RL.PrintTestFixtures,
@@ -73,6 +75,9 @@ type
     FSeq: Integer;
     function BuildSession(MaxLabels: Integer; const DatabaseGuid, Host, Queue,
       Binding: string; const IssuedUtc, ExpiresUtc: TDateTime): TJSONObject;
+    function BuildSessionV2(MaxLabels: Integer; const DatabaseGuid, Host, Queue,
+      Binding, ConnectionType, PrinterAddress: string;
+      const IssuedUtc, ExpiresUtc: TDateTime): TJSONObject;
     procedure SaveSession(O: TJSONObject);
     procedure WriteDefaultSession(MaxLabels: Integer);
     procedure InitLedger;
@@ -138,6 +143,16 @@ type
     [Test] procedure LedgerWriteFailureBeforeSendingRecordsUnknownAndNoRetry;
     [Test] procedure ConfirmAcceptedFailureKeepsCommittedQueueResult;
     [Test] procedure ConfirmUnknownFailureKeepsCommittedQueueResult;
+    [Test] procedure NetworkSessionLoaderAcceptsTwelveFieldV2;
+    [Test] procedure NetworkSessionLoaderRefusesElevenFieldV2;
+    [Test] procedure NetworkSessionHostnameAddressRefused;
+    [Test] procedure NetworkSessionLeadingZeroAddressRefused;
+    [Test] procedure V2UsbSessionWithAddressRefused;
+    [Test] procedure V2UnknownConnectionTypeRefused;
+    [Test] procedure V1SessionWithApprovalFieldsRefused;
+    [Test] procedure V1SessionNeverApprovesNetwork;
+    [Test] procedure V2UsbSessionApprovalStaysUsb;
+    [Test] procedure V2NetworkSessionApprovalCarriesAddress;
   end;
 
 implementation
@@ -248,6 +263,18 @@ begin
   Result.AddPair('expiresUtc',
     FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss"Z', ExpiresUtc));
   Result.AddPair('maxLabels', TJSONNumber.Create(MaxLabels));
+end;
+
+function TPhysicalTestModeTests.BuildSessionV2(MaxLabels: Integer;
+  const DatabaseGuid, Host, Queue, Binding, ConnectionType,
+  PrinterAddress: string; const IssuedUtc, ExpiresUtc: TDateTime): TJSONObject;
+begin
+  Result := BuildSession(MaxLabels, DatabaseGuid, Host, Queue, Binding,
+    IssuedUtc, ExpiresUtc);
+  Result.RemovePair('version').Free;
+  Result.AddPair('version', TJSONNumber.Create(PhysicalTestModeVersionNetwork));
+  Result.AddPair('connectionType', ConnectionType);
+  Result.AddPair('printerAddress', PrinterAddress);
 end;
 
 procedure TPhysicalTestModeTests.SaveSession(O: TJSONObject);
@@ -1455,6 +1482,184 @@ begin
   finally
     Processor.Free;
   end;
+end;
+
+procedure TPhysicalTestModeTests.NetworkSessionLoaderAcceptsTwelveFieldV2;
+var
+  O: TJSONObject;
+  Session: TPhysicalTestSession;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionDirectNetwork, TestNetworkAddress,
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  Session := LoadPhysicalTestSession(FSessionFile);
+  Assert.AreEqual(PhysicalTestModeVersionNetwork, Session.Version);
+  Assert.AreEqual(PhysicalTestConnectionDirectNetwork, Session.ConnectionType);
+  Assert.AreEqual(TestNetworkAddress, Session.PrinterAddress);
+end;
+
+procedure TPhysicalTestModeTests.NetworkSessionLoaderRefusesElevenFieldV2;
+var
+  O: TJSONObject;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionDirectNetwork, TestNetworkAddress,
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    O.RemovePair('printerAddress').Free;
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin LoadPhysicalTestSession(FSessionFile); end);
+end;
+
+procedure TPhysicalTestModeTests.NetworkSessionHostnameAddressRefused;
+var
+  O: TJSONObject;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionDirectNetwork, 'printer.lan',
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin LoadPhysicalTestSession(FSessionFile); end);
+end;
+
+procedure TPhysicalTestModeTests.NetworkSessionLeadingZeroAddressRefused;
+var
+  O: TJSONObject;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionDirectNetwork, '203.0.113.010',
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin LoadPhysicalTestSession(FSessionFile); end);
+end;
+
+procedure TPhysicalTestModeTests.V2UsbSessionWithAddressRefused;
+var
+  O: TJSONObject;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionUsb, TestNetworkAddress,
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin LoadPhysicalTestSession(FSessionFile); end);
+end;
+
+procedure TPhysicalTestModeTests.V2UnknownConnectionTypeRefused;
+var
+  O: TJSONObject;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64), 'WIFI',
+    TestNetworkAddress, FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin LoadPhysicalTestSession(FSessionFile); end);
+end;
+
+procedure TPhysicalTestModeTests.V1SessionWithApprovalFieldsRefused;
+var
+  Session: TPhysicalTestSession;
+begin
+  // A version 1 session can never carry an approval; static validation
+  // refuses any attempt to attach connection fields to it.
+  Session := Default(TPhysicalTestSession);
+  Session.Version := PhysicalTestModeVersion;
+  Session.ConnectionType := PhysicalTestConnectionDirectNetwork;
+  Session.PrinterAddress := TestNetworkAddress;
+  ExpectRefused('TEST_SESSION_INVALID',
+    procedure begin ValidatePhysicalTestSessionStatic(Session); end);
+end;
+
+procedure TPhysicalTestModeTests.V1SessionNeverApprovesNetwork;
+var
+  Session: TPhysicalTestSession;
+  Approval: TPrinterConnectionApproval;
+begin
+  WriteDefaultSession(1);
+  Session := LoadPhysicalTestSession(FSessionFile);
+  Approval := PrinterConnectionApprovalFromSession(Session);
+  Assert.AreEqual(Ord(pctUsb), Ord(Approval.ConnectionType));
+  Assert.AreEqual('', Approval.ApprovedAddress);
+  ExpectRefused('TEST_CONNECTION_NOT_APPROVED',
+    procedure begin RequireDirectNetworkSession(Session); end);
+end;
+
+procedure TPhysicalTestModeTests.V2UsbSessionApprovalStaysUsb;
+var
+  O: TJSONObject;
+  Session: TPhysicalTestSession;
+  Approval: TPrinterConnectionApproval;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionUsb, '',
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  Session := LoadPhysicalTestSession(FSessionFile);
+  Approval := PrinterConnectionApprovalFromSession(Session);
+  Assert.AreEqual(Ord(pctUsb), Ord(Approval.ConnectionType));
+  Assert.AreEqual('', Approval.ApprovedAddress);
+  ExpectRefused('TEST_CONNECTION_NOT_APPROVED',
+    procedure begin RequireDirectNetworkSession(Session); end);
+end;
+
+procedure TPhysicalTestModeTests.V2NetworkSessionApprovalCarriesAddress;
+var
+  O: TJSONObject;
+  Session: TPhysicalTestSession;
+  Approval: TPrinterConnectionApproval;
+begin
+  O := BuildSessionV2(1, FConfig.DatabaseProfile.ExpectedDatabaseIdentity,
+    FConfig.HostIdentity, 'MOCK', StringOfChar('b', 64),
+    PhysicalTestConnectionDirectNetwork, TestNetworkAddress,
+    FClockImpl.NowUtc, FClockImpl.NowUtc + 1 / 24);
+  try
+    SaveSession(O);
+  finally
+    O.Free;
+  end;
+  Session := LoadPhysicalTestSession(FSessionFile);
+  Approval := PrinterConnectionApprovalFromSession(Session);
+  Assert.AreEqual(Ord(pctDirectNetwork), Ord(Approval.ConnectionType));
+  Assert.AreEqual(TestNetworkAddress, Approval.ApprovedAddress);
+  RequireDirectNetworkSession(Session);
 end;
 
 end.

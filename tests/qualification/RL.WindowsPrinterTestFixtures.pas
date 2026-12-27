@@ -8,6 +8,7 @@ uses
   RL.SlipGeometry,
   RL.PrintBackend,
   RL.PrinterProfile,
+  RL.PrinterPlatform,
   RL.WindowsPrintBackend;
 
 function MakeNominalProfile(Qualified: Boolean = True;
@@ -22,6 +23,18 @@ function MakeSubmissionRequest(const Profile: TPrinterProfile;
   const Tag: string = 'RL-WIN-1'): TPrintSubmissionRequest;
 function MakeBackendOptions(const Profile: TPrinterProfile;
   HardwareApisEnabled: Boolean = True): TWindowsPrintBackendOptions;
+function MakeNetworkBackendOptions(const Profile: TPrinterProfile;
+  const ApprovedAddress: string): TWindowsPrintBackendOptions;
+function MakeNetworkQueue(const Profile: TPrinterProfile;
+  const PortName: string): TPrinterQueueInfo;
+function MakeNetworkCapsFor(const Profile: TPrinterProfile;
+  const Queue: TPrinterQueueInfo): TPrinterDeviceCaps;
+
+const
+  // RFC 5737 TEST-NET-3 documentation address. It stands in for the operator's
+  // approved printer address in tests; the real approved address is bound only
+  // to the operator-issued session file and is never stored in the repository.
+  TestNetworkAddress = '203.0.113.10';
 
 implementation
 
@@ -118,6 +131,56 @@ begin
   Result.ApprovedProfileID := Profile.ProfileID;
   Result.ApprovedRevision := Profile.Revision;
   Result.HostIdentity := Profile.Host;
+end;
+
+function MakeNetworkBackendOptions(const Profile: TPrinterProfile;
+  const ApprovedAddress: string): TWindowsPrintBackendOptions;
+begin
+  Result := MakeBackendOptions(Profile, True);
+  Result.ConnectionApproval.ConnectionType := pctDirectNetwork;
+  Result.ConnectionApproval.ApprovedAddress := ApprovedAddress;
+end;
+
+function MakeNetworkQueue(const Profile: TPrinterProfile;
+  const PortName: string): TPrinterQueueInfo;
+begin
+  Result := Default(TPrinterQueueInfo);
+  Result.QueueName := Profile.QueueName;
+  Result.PortName := PortName;
+  Result.DriverName := 'TSC TTP-384MT Windows Driver';
+  Result.Provider := 'WIN32_SPOOLER';
+  Result.HostName := Profile.Host;
+  Result.IsLocal := True;
+  Result.IsUsbPort := False;
+  Result.IsDefault := True;
+  Result.StateFlags := [];
+end;
+
+function MakeNetworkCapsFor(const Profile: TPrinterProfile;
+  const Queue: TPrinterQueueInfo): TPrinterDeviceCaps;
+begin
+  Result := Default(TPrinterDeviceCaps);
+  Result.QueueName := Queue.QueueName;
+  Result.HostName := Queue.HostName;
+  Result.DriverName := Queue.DriverName;
+  Result.PortName := Queue.PortName;
+  Result.Provider := Queue.Provider;
+  Result.DriverVersion := '1';
+  Result.IsLocalUsb := False;
+  Result.DpiX := Integer(Round(Profile.DotsPerMmX * 25.4));
+  Result.DpiY := Integer(Round(Profile.DotsPerMmY * 25.4));
+  Result.PhysicalWidthPx := RoundDots(Profile.WidthUm, Profile.DotsPerMmX);
+  Result.PhysicalHeightPx := RoundDots(Profile.HeightUm, Profile.DotsPerMmY);
+  Result.PrintableWidthPx := Result.PhysicalWidthPx;
+  Result.PrintableHeightPx := Result.PhysicalHeightPx;
+  Result.OffsetXPx := 0;
+  Result.OffsetYPx := 0;
+  Result.BitsPerPixel := 1;
+  Result.ColorCount := 2;
+  Result.MaxCopies := 1;
+  Result.Monochrome := True;
+  Result.SupportsScaling := True;
+  Result.HasStretchDib := True;
 end;
 
 end.

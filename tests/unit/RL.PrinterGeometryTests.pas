@@ -5,6 +5,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  RL.FixedSlipModel,
   RL.SlipGeometry,
   RL.PrinterProfile,
   RL.PrinterPlatform,
@@ -33,6 +34,8 @@ type
     [Test] procedure MeasureProofInkReturnsExactBounds;
     [Test] procedure MeasureBlankProofHasNoInk;
     [Test] procedure InvalidProfileRejected;
+    [Test] procedure Stock148x100Gap2750Transfer300DpiExact;
+    [Test] procedure LayoutBasisIs150mmOperatorAnswer;
   end;
 
 implementation
@@ -402,6 +405,84 @@ begin
   Plan := PlanPhysicalGeometry(P, G, Caps, DevModeFor(P, Caps), Proof);
   Assert.IsFalse(Plan.Valid);
   Assert.AreEqual('INVALID_PROFILE', Plan.ReasonCode);
+end;
+
+procedure TPrinterGeometryTests.Stock148x100Gap2750Transfer300DpiExact;
+var
+  P: TPrinterProfile;
+  Template: TSlipTemplate;
+  Stock: TSlipStock;
+  G: TSlipGeometry;
+  Caps: TPrinterDeviceCaps;
+  Proof: TBytes;
+  Plan: TPrinterGeometryPlan;
+begin
+  // 148 x 100 mm stock with a 2.75 mm gap, thermal transfer, 300 dpi. The
+  // micrometre values are used exactly: no scaling to the 150 mm nominal
+  // stock and no rounding of the label size.
+  P := MakeNominalProfile;
+  Assert.AreEqual('TRANSFER', P.ThermalMode);
+  P.WidthUm := 148000;
+  P.HeightUm := 100000;
+  P.GapUm := 2750;
+  ValidatePrinterProfile(P);
+
+  Template := MakeNominalTemplate;
+  Template.WidthUm := 148000;
+  Template.HeightUm := 100000;
+
+  Stock := Default(TSlipStock);
+  Stock.ProfileID := P.ProfileID;
+  Stock.Revision := P.Revision;
+  Stock.Host := P.Host;
+  Stock.QueueName := P.QueueName;
+  Stock.Model := P.Model;
+  Stock.Backend := P.Backend;
+  Stock.Media := P.Media;
+  Stock.ThermalMode := P.ThermalMode;
+  Stock.WidthUm := 148000;
+  Stock.HeightUm := 100000;
+  Stock.GapUm := 2750;
+  Stock.DotsPerMmX := P.DotsPerMmX;
+  Stock.DotsPerMmY := P.DotsPerMmY;
+  Stock.Qualified := True;
+  ValidateSlipStock(Stock);
+
+  G := PrinterProfileGeometry(P, Template);
+  Assert.AreEqual('', GeometryProfileMismatch(P, G));
+  Assert.AreEqual(148000, G.WidthUm);
+  Assert.AreEqual(100000, G.HeightUm);
+  Assert.AreEqual(1748, G.PhysicalWidthDots);
+  Assert.AreEqual(1181, G.PhysicalHeightDots);
+
+  Caps := CapsFor(P, 0, 0, 0, 0);
+  Proof := MakeBlankProof(G);
+  Plan := PlanPhysicalGeometry(P, G, Caps, DevModeFor(P, Caps), Proof);
+  Assert.IsTrue(Plan.Valid, Plan.ReasonCode + ': ' + Plan.Detail);
+end;
+
+procedure TPrinterGeometryTests.LayoutBasisIs150mmOperatorAnswer;
+var
+  Nominal: TPrinterProfile;
+begin
+  // Operator answer, encoded: the fixed layout was drawn for the 150 mm
+  // nominal stock, not for 148 mm.
+  Nominal := MakeNominalProfile;
+  Assert.AreEqual(150000, Nominal.WidthUm);
+  Assert.AreEqual(3000, Nominal.GapUm);
+
+  // The content box spans basis points 310..9690 of the canvas width.
+  // On the 150 mm canvas the right edge sits at 145350 um.
+  Assert.AreEqual(4650, RelativeEdge(150000, 310));
+  Assert.AreEqual(145350, RelativeEdge(150000, 9690));
+  // On a 148 mm canvas the same relative box lands at 4588..143412 um: it
+  // still lies inside the 148 mm label, but every horizontal position
+  // compresses by 148/150, so reusing the 150 mm design would print a
+  // proportionally squeezed slip instead of the designed layout.
+  Assert.AreEqual(4588, RelativeEdge(148000, 310));
+  Assert.AreEqual(143412, RelativeEdge(148000, 9690));
+  Assert.IsTrue(RelativeEdge(148000, 9690) < 148000);
+  Assert.IsTrue(RelativeEdge(148000, 9690) < RelativeEdge(150000, 9690));
 end;
 
 end.

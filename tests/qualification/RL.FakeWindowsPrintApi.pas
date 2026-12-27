@@ -4,14 +4,23 @@ interface
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   System.Math,
   RL.SlipGeometry,
   RL.PrinterProfile,
   RL.PrinterPlatform;
 
 type
-  TFakeWindowsPrintApi = class;
+  TWindowsFakeCallPoint = (
+    wfcpNone,
+    wfcpQueryCapabilities,
+    wfcpQueryTcpIpPort,
+    wfcpOpenJob,
+    wfcpStartDocument,
+    wfcpDrawBitmap
+  );
 
+  TFakeWindowsPrintApi = class;
   TFakeWindowsPrintSession = class(TInterfacedObject, IWindowsPrintJobSession)
   private
     FOwner: TFakeWindowsPrintApi;
@@ -40,13 +49,18 @@ type
     FQueueStatusFlags: TWindowsPrinterStateFlags;
     FCaps: TPrinterDeviceCaps;
     FDevMode: TPrinterDevMode;
+    FPortConfig: TPrinterTcpIpPortConfig;
     FStartDocResult, FStartPageResult, FDrawResult, FEndPageResult,
     FEndDocResult: TPrinterNativeResult;
     FCancelResult: TPrinterCancelNativeResult;
     FRawQueryResult: TPrinterSpoolQueryResult;
+    FBlockPoint: TWindowsFakeCallPoint;
+    FBlockOccurrence, FBlockSeen: Integer;
+    FBlockReached, FBlockRelease: TEvent;
     function FilterJobs(const QueueName, CorrelationTag: string;
       JobID: Int64): TPrinterSpoolQueryResult;
     procedure RecordSpoolJob(JobID: Int64; const QueueName, Tag: string);
+    procedure PassGate(Point: TWindowsFakeCallPoint);
   public
     SpoolerAvailable: Boolean;
     QueueListSuccess, QueueStatusSucceeds, QueueStatusFound,
@@ -55,7 +69,7 @@ type
     RaiseOnEnumerate, RaiseOnQueueStatus, RaiseOnCapabilities,
     RaiseOnBuildDevMode, RaiseOnOpenJob, RaiseOnQueryJobs, RaiseOnCancel,
     RaiseOnStartDoc, RaiseOnStartPage, RaiseOnDraw, RaiseOnEndPage,
-    RaiseOnEndDoc, RaiseOnAbort: Boolean;
+    RaiseOnEndDoc, RaiseOnAbort, RaiseOnQueryTcpIpPort: Boolean;
     NextJobIDValue: Int64;
     QueueListErrorCode, QueueStatusErrorCode, CapabilitiesErrorCode,
     DevModeErrorCode, OpenJobErrorCode, QueryJobsErrorCode: Cardinal;
@@ -66,9 +80,10 @@ type
     CapabilitiesCalls, BuildDevModeCalls, OpenJobCalls, QueryJobsCalls,
     CancelJobCalls, StartDocCalls, StartPageCalls, DrawCalls, EndPageCalls,
     EndDocCalls, AbortCalls, ActiveSessionCount, DestroyedSessionCount,
-    UnsafeSessionCloseCount: Integer;
+    UnsafeSessionCloseCount, QueryTcpIpPortCalls: Integer;
     LastDocumentTag: string;
     LastStartedJobID: Int64;
+    LastQueryTcpIpPortName: string;
     LastDrawDestX, LastDrawDestY, LastDrawSourceLeft, LastDrawSourceTop,
     LastDrawSourceWidth, LastDrawSourceHeight, LastDrawCount: Integer;
     LastDrawnProof: TBytes;
@@ -76,21 +91,31 @@ type
     constructor Create(const Profile: TPrinterProfile; OffsetX: Integer = 0;
       OffsetY: Integer = 0; PrintableWidth: Integer = 0;
       PrintableHeight: Integer = 0);
+    destructor Destroy; override;
     procedure Configure(const Profile: TPrinterProfile; OffsetX: Integer = 0;
       OffsetY: Integer = 0; PrintableWidth: Integer = 0;
       PrintableHeight: Integer = 0);
     procedure SetQueue(const Queue: TPrinterQueueInfo);
     procedure SetQueueStatusFlags(Flags: TWindowsPrinterStateFlags);
+    procedure SetStandardTcpIpPort(const IPAddress, HostName: string;
+      PortNumber: Integer; Protocol: TPrinterPortProtocol);
+    procedure SetPortMissing;
+    procedure SetPortUnreadable(const Detail: string);
     procedure AddSpoolJob(JobID: Int64; const QueueName, Tag: string;
       Flags: TPrinterSpoolJobStatusFlags = []);
     procedure ClearSpoolJobs;
     procedure SetSpoolJobFlags(JobID: Int64;
       Flags: TPrinterSpoolJobStatusFlags);
     procedure SetRawQueryResult(const Value: TPrinterSpoolQueryResult);
+    procedure ResetPortConfig;
+    procedure BlockAt(Point: TWindowsFakeCallPoint; Occurrence: Integer = 1);
+    function WaitUntilBlocked(TimeoutMs: Integer): Boolean;
+    procedure ReleaseBlock;
     function RawQueryResult: TPrinterSpoolQueryResult;
     property CapabilitiesValue: TPrinterDeviceCaps read FCaps write FCaps;
     property DevModeValue: TPrinterDevMode read FDevMode write FDevMode;
     property QueueStatusFlagsValue: TWindowsPrinterStateFlags read FQueueStatusFlags;
+    property TcpIpPortConfig: TPrinterTcpIpPortConfig read FPortConfig write FPortConfig;
     property StartDocResult: TPrinterNativeResult read FStartDocResult write FStartDocResult;
     property StartPageResult: TPrinterNativeResult read FStartPageResult write FStartPageResult;
     property DrawResult: TPrinterNativeResult read FDrawResult write FDrawResult;
@@ -101,6 +126,7 @@ type
     function EnumerateQueues: TPrinterQueueListResult;
     function QueryQueueStatus(const QueueName: string): TPrinterQueueStatus;
     function QueryCapabilities(const QueueName: string): TPrinterDeviceDiscovery;
+    function QueryTcpIpPort(const PortName: string): TPrinterTcpIpPortConfig;
     function BuildDevMode(const Profile: TPrinterProfile): TPrinterDevMode;
     function OpenJob(const Profile: TPrinterProfile;
       const DevMode: TPrinterDevMode): TPrinterJobOpenResult;
@@ -134,6 +160,7 @@ function TFakeWindowsPrintSession.StartDocument(
   const CorrelationTag: string): TPrinterNativeResult;
 begin
   Inc(FOwner.StartDocCalls);
+  FOwner.PassGate(wfcpStartDocument);
   if FOwner.RaiseOnStartDoc then
     raise Exception.Create('Simulated StartDocument exception.');
   Result := FOwner.StartDocResult;
@@ -169,6 +196,7 @@ function TFakeWindowsPrintSession.DrawBitmap(DestX, DestY, SourceLeft,
   const ProofBytes: TBytes): TPrinterNativeResult;
 begin
   Inc(FOwner.DrawCalls);
+  FOwner.PassGate(wfcpDrawBitmap);
   if FOwner.RaiseOnDraw then
     raise Exception.Create('Simulated DrawBitmap exception.');
   Result := FOwner.DrawResult;
@@ -327,6 +355,83 @@ begin
   FQueueStatusFlags := Flags;
 end;
 
+procedure TFakeWindowsPrintApi.SetStandardTcpIpPort(const IPAddress,
+  HostName: string; PortNumber: Integer; Protocol: TPrinterPortProtocol);
+begin
+  FPortConfig := Default(TPrinterTcpIpPortConfig);
+  FPortConfig.StandardTcpIp := True;
+  FPortConfig.Readable := True;
+  FPortConfig.ErrorCode := 0;
+  FPortConfig.IPAddress := IPAddress;
+  FPortConfig.HostName := HostName;
+  FPortConfig.PortNumber := PortNumber;
+  FPortConfig.Protocol := Protocol;
+  FPortConfig.Detail := 'Fake Standard TCP/IP port configuration.';
+end;
+
+procedure TFakeWindowsPrintApi.SetPortMissing;
+begin
+  FPortConfig := Default(TPrinterTcpIpPortConfig);
+  FPortConfig.Detail := 'Fake: the port is not a Standard TCP/IP port.';
+end;
+
+procedure TFakeWindowsPrintApi.SetPortUnreadable(const Detail: string);
+begin
+  FPortConfig := Default(TPrinterTcpIpPortConfig);
+  FPortConfig.StandardTcpIp := True;
+  FPortConfig.Readable := False;
+  FPortConfig.ErrorCode := 2;
+  FPortConfig.Detail := Detail;
+end;
+
+procedure TFakeWindowsPrintApi.ResetPortConfig;
+begin
+  FPortConfig := Default(TPrinterTcpIpPortConfig);
+end;
+
+procedure TFakeWindowsPrintApi.BlockAt(Point: TWindowsFakeCallPoint;
+  Occurrence: Integer);
+begin
+  if FBlockReached = nil then
+    FBlockReached := TEvent.Create(nil, True, False, '');
+  if FBlockRelease = nil then
+    FBlockRelease := TEvent.Create(nil, True, False, '');
+  FBlockReached.ResetEvent;
+  FBlockRelease.ResetEvent;
+  FBlockPoint := Point;
+  if Occurrence < 1 then Occurrence := 1;
+  FBlockOccurrence := Occurrence;
+  FBlockSeen := 0;
+end;
+
+function TFakeWindowsPrintApi.WaitUntilBlocked(TimeoutMs: Integer): Boolean;
+begin
+  Result := (FBlockReached <> nil) and
+    (FBlockReached.WaitFor(TimeoutMs) = wrSignaled);
+end;
+
+procedure TFakeWindowsPrintApi.ReleaseBlock;
+begin
+  if FBlockRelease <> nil then FBlockRelease.SetEvent;
+end;
+
+procedure TFakeWindowsPrintApi.PassGate(Point: TWindowsFakeCallPoint);
+begin
+  if (FBlockPoint = wfcpNone) or (FBlockPoint <> Point) then Exit;
+  Inc(FBlockSeen);
+  if FBlockSeen <> FBlockOccurrence then Exit;
+  FBlockReached.SetEvent;
+  if FBlockRelease.WaitFor(10000) <> wrSignaled then
+    raise Exception.Create('Fake Windows API block gate timed out.');
+end;
+
+destructor TFakeWindowsPrintApi.Destroy;
+begin
+  if FBlockReached <> nil then FBlockReached.Free;
+  if FBlockRelease <> nil then FBlockRelease.Free;
+  inherited;
+end;
+
 procedure TFakeWindowsPrintApi.RecordSpoolJob(JobID: Int64;
   const QueueName, Tag: string);
 var
@@ -446,6 +551,7 @@ function TFakeWindowsPrintApi.QueryCapabilities(const QueueName: string):
   TPrinterDeviceDiscovery;
 begin
   Inc(CapabilitiesCalls);
+  PassGate(wfcpQueryCapabilities);
   if RaiseOnCapabilities then
     raise Exception.Create('Simulated QueryCapabilities exception.');
   Result := Default(TPrinterDeviceDiscovery);
@@ -453,6 +559,17 @@ begin
   Result.ErrorCode := CapabilitiesErrorCode;
   Result.Detail := CapabilitiesDetail;
   Result.Caps := FCaps;
+end;
+
+function TFakeWindowsPrintApi.QueryTcpIpPort(
+  const PortName: string): TPrinterTcpIpPortConfig;
+begin
+  Inc(QueryTcpIpPortCalls);
+  LastQueryTcpIpPortName := PortName;
+  PassGate(wfcpQueryTcpIpPort);
+  if RaiseOnQueryTcpIpPort then
+    raise Exception.Create('Simulated QueryTcpIpPort exception.');
+  Result := FPortConfig;
 end;
 
 function TFakeWindowsPrintApi.BuildDevMode(const Profile: TPrinterProfile):
@@ -475,6 +592,7 @@ function TFakeWindowsPrintApi.OpenJob(const Profile: TPrinterProfile;
 begin
   Inc(OpenJobCalls);
   LastOpenQueueName := Profile.QueueName;
+  PassGate(wfcpOpenJob);
   if RaiseOnOpenJob then
     raise Exception.Create('Simulated OpenJob exception.');
   Result := Default(TPrinterJobOpenResult);
