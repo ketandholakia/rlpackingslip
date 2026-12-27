@@ -35,7 +35,7 @@ class RuntimePackageTests(unittest.TestCase):
     def test_source_inventory_and_migrations(self):
         inv = pkg.source_inventory()
         self.assertEqual(len(inv['targets']), 11)
-        self.assertEqual(inv['authored'], 1070)
+        self.assertEqual(inv['authored'], 1076)
         self.assertEqual(inv['p05a_authored'], 67)
         self.assertEqual(sum(pkg.REQUIRED_SCENARIOS.values()), 68)
         rows = pkg.verify_migrations()

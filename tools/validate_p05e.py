@@ -171,7 +171,7 @@ expected_new = {
     'RL.PrinterPlatformTests.pas': ('TPrinterPlatformTests', 22),
     'RL.PrinterGeometryTests.pas': ('TPrinterGeometryTests', 20),
     'RL.PrinterSpoolTests.pas': ('TPrinterSpoolTests', 19),
-    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 65),
+    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 70),
 }
 new_total = 0
 for file, (fixture, count) in expected_new.items():
@@ -182,7 +182,7 @@ for file, (fixture, count) in expected_new.items():
         assert text.count(f'procedure {fixture}.{name};') == 1, (file, name)
     assert 'Sleep(' not in text, file
     new_total += count
-assert new_total == 152, new_total
+assert new_total == 157, new_total
 foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
@@ -192,14 +192,14 @@ for unit_ref in ('RL.PrinterProfile in', 'RL.PrinterPlatform in', 'RL.PrinterFai
                  'RL.WindowsPrintBackend in', 'RL.WindowsPrintApi in',
                  'RL.FakeWindowsPrintApi in', 'RL.WindowsPrinterTestFixtures in'):
     assert unit_ref in foundation, unit_ref
-assert 'Results.PassCount <> 1001' in foundation
+assert 'Results.PassCount <> 1007' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
+assert (unit, integration, total) == (1007, 69, 1076), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

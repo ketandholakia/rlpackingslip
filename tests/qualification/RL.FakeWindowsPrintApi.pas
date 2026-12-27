@@ -88,6 +88,7 @@ type
     LastDrawSourceWidth, LastDrawSourceHeight, LastDrawCount: Integer;
     LastDrawnProof: TBytes;
     LastOpenQueueName: string;
+    LastOpenDevModeOrientation: Integer;
     constructor Create(const Profile: TPrinterProfile; OffsetX: Integer = 0;
       OffsetY: Integer = 0; PrintableWidth: Integer = 0;
       PrintableHeight: Integer = 0);
@@ -96,6 +97,10 @@ type
       OffsetY: Integer = 0; PrintableWidth: Integer = 0;
       PrintableHeight: Integer = 0);
     procedure SetQueue(const Queue: TPrinterQueueInfo);
+    // The queue's own default page, as reported without a per-job DEVMODE.
+    procedure SetDriverDefaultPage(Width, Height: Integer);
+    // The page the driver gives the private per-job DEVMODE.
+    procedure SetJobPage(Width, Height: Integer);
     procedure SetQueueStatusFlags(Flags: TWindowsPrinterStateFlags);
     procedure SetStandardTcpIpPort(const IPAddress, HostName: string;
       PortNumber: Integer; Protocol: TPrinterPortProtocol);
@@ -334,7 +339,14 @@ begin
   FDevMode.EffectiveWidthUm := Profile.WidthUm;
   FDevMode.EffectiveHeightUm := Profile.HeightUm;
   FDevMode.PaperSize := 0;
-  FDevMode.Orientation := Profile.Orientation;
+  // The proof raster is already turned, so the driver page stays portrait.
+  FDevMode.Orientation := 0;
+  FDevMode.PagePhysicalWidthPx := PhysicalWidth;
+  FDevMode.PagePhysicalHeightPx := PhysicalHeight;
+  FDevMode.PagePrintableWidthPx := PrintableWidth;
+  FDevMode.PagePrintableHeightPx := PrintableHeight;
+  FDevMode.PageOffsetXPx := OffsetX;
+  FDevMode.PageOffsetYPx := OffsetY;
   FDevMode.Copies := 1;
   FDevMode.Scale := 100;
   FDevMode.DpiX := FCaps.DpiX;
@@ -347,6 +359,26 @@ procedure TFakeWindowsPrintApi.SetQueue(const Queue: TPrinterQueueInfo);
 begin
   SetLength(FQueues, 1);
   FQueues[0] := Queue;
+end;
+
+procedure TFakeWindowsPrintApi.SetDriverDefaultPage(Width, Height: Integer);
+begin
+  FCaps.PhysicalWidthPx := Width;
+  FCaps.PhysicalHeightPx := Height;
+  FCaps.PrintableWidthPx := Width;
+  FCaps.PrintableHeightPx := Height;
+  FCaps.OffsetXPx := 0;
+  FCaps.OffsetYPx := 0;
+end;
+
+procedure TFakeWindowsPrintApi.SetJobPage(Width, Height: Integer);
+begin
+  FDevMode.PagePhysicalWidthPx := Width;
+  FDevMode.PagePhysicalHeightPx := Height;
+  FDevMode.PagePrintableWidthPx := Width;
+  FDevMode.PagePrintableHeightPx := Height;
+  FDevMode.PageOffsetXPx := 0;
+  FDevMode.PageOffsetYPx := 0;
 end;
 
 procedure TFakeWindowsPrintApi.SetQueueStatusFlags(
@@ -592,6 +624,7 @@ function TFakeWindowsPrintApi.OpenJob(const Profile: TPrinterProfile;
 begin
   Inc(OpenJobCalls);
   LastOpenQueueName := Profile.QueueName;
+  LastOpenDevModeOrientation := DevMode.Orientation;
   PassGate(wfcpOpenJob);
   if RaiseOnOpenJob then
     raise Exception.Create('Simulated OpenJob exception.');

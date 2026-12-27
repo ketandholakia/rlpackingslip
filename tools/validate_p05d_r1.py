@@ -212,14 +212,14 @@ for fixture in ('TPrintAgentV2ContractTests', 'TPrintAgentStartupV2Tests'):
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
 for file in expected_new:
     assert file in foundation, file
-assert 'Results.PassCount <> 1001' in foundation
+assert 'Results.PassCount <> 1007' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
+assert (unit, integration, total) == (1007, 69, 1076), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

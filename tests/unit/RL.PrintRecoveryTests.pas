@@ -13,7 +13,11 @@ uses
   RL.PhysicalTestMode,
   RL.MockPrinterBackend,
   RL.MockPrintQueue,
-  RL.PrintTestFixtures;
+  RL.PrintTestFixtures,
+  RL.PrinterProfile,
+  RL.WindowsPrintBackend,
+  RL.FakeWindowsPrintApi,
+  RL.WindowsPrinterTestFixtures;
 
 type
   [TestFixture]
@@ -50,6 +54,7 @@ type
     [Test] procedure FailurePointCodesCoverAllNamedPoints;
     [Test] procedure NoCandidateReturnsUnprocessed;
     [Test] procedure SuccessfulSubmissionTransitionsToSubmitted;
+    [Test] procedure TurnedLabelPassesProcessorAndWindowsBackend;
     [Test] procedure PreflightUnavailableFinishesFailedSafe;
     [Test] procedure InvalidProofPreflightFinishesFailedSafe;
     [Test] procedure RejectedBehaviorAfterAuthorizationIsUnknown;
@@ -1125,6 +1130,40 @@ begin
   Assert.AreEqual(1, FBarrier.ArrivalCount('before_database_result_persistence'));
   Assert.AreEqual(1, FBarrier.ArrivalCount('during_database_result_commit'));
   Assert.AreEqual(1, FBarrier.ArrivalCount('after_database_result_commit'));
+end;
+
+procedure TPrintRecoveryTests.TurnedLabelPassesProcessorAndWindowsBackend;
+var
+  Profile: TPrinterProfile;
+  Api: TFakeWindowsPrintApi;
+  Backend: IPrinterBackend;
+  Processor: TPrintAttemptProcessor;
+  Seed: TQueueEnqueueReceipt;
+  Outcome: TPrintAttemptResult;
+begin
+  Profile := MakeNominalProfile(True, 90);
+  FGeometry := MakeNominalGeometry(Profile);
+  FProof := MakeProofWithInk(FGeometry, 100, 200, 300, 400);
+  FMaterial := MakeMaterial(FGeometry, FProof, Profile.QueueName,
+    Profile.ProfileID, Profile.Revision);
+  Api := TFakeWindowsPrintApi.Create(Profile);
+  Api.SetDriverDefaultPage(2430, 1800);
+  // Page reported by the TSC driver for 100 x 150 mm at 300 dpi.
+  Api.SetJobPage(1182, 1772);
+  Backend := TWindowsPrintBackend.Create(Profile, Api, FClock,
+    MakeBackendOptions(Profile));
+  Seed := SeedOne;
+  Processor := TPrintAttemptProcessor.Create(FAgent, Backend, FClock);
+  try
+    Outcome := Processor.ProcessNext(7, '10000000-0000-4000-8000-000000000001');
+    Assert.AreEqual(Ord(qasSubmitted), Ord(FQueueImpl.AttemptState(
+      Seed.AttemptIDs[0])), Outcome.ErrorText);
+    Assert.AreEqual(1, Api.DrawCalls);
+    Assert.AreEqual(1181, Api.LastDrawSourceWidth);
+    Assert.AreEqual(1772, Api.LastDrawSourceHeight);
+  finally
+    Processor.Free;
+  end;
 end;
 
 procedure TPrintRecoveryTests.ProviderRefusalFinishesFailedSafeBeforeAuthorization;

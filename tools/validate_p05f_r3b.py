@@ -158,7 +158,7 @@ for file in ['src/application/RL.PrintCenterController.pas',
 
 # Authored inventory and guards.
 radhe = read('tests/unit/RadheFoundationTests.dpr')
-assert 'Results.PassCount <> 1001' in radhe
+assert 'Results.PassCount <> 1007' in radhe
 for token in ("RL.PrintCenterRemediationTests in 'RL.PrintCenterRemediationTests.pas'",
               'RegisterTestFixture(TPrintCenterRemediationTests);'):
     assert token in radhe, token
@@ -170,7 +170,7 @@ integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(enco
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
+assert (unit, integration, total) == (1007, 69, 1076), (unit, integration, total)
 
 # Project references, registrations, inventory, no production mocks/bypass.
 dprs = sorted(list((root / 'src').rglob('*.dpr')) + list((root / 'tests').rglob('*.dpr'))
@@ -244,6 +244,6 @@ for token in ('P05-F-R3B SOURCE STABILIZATION COMPLETE', 'READY FOR DELPHI RUNTI
 print('PASS P05-F-R3B final stabilization: migrations 001-015 byte-identical; six R3B evidence '
       'deliverables complete; worker/agent/FireDAC-44-procedure/prepared-submission/negative-'
       'control/runtime-handover coverage present; Foundation close guard and deterministic '
-      'prepared invalidation covered; 1070 authored tests (1001 unit/69 integration), zero '
+      'prepared invalidation covered; 1076 authored tests (1007 unit/69 integration), zero '
       'executed; 11 DPR targets; production mocks/bypass absent; evidence links parse.')
 print('Source inspection only; no Delphi/VCL compilation, DUnitX, FireDAC/native runtime, printer/spooler or physical execution in this validator.')

@@ -181,9 +181,16 @@ binding). Both files live on the approved test computer only.
 
 **Step 4 — Publish the Label Setup (signed in as `P07_ADMIN`, granted `RL_ADMIN`).**
 In the label setup screen publish the label setup for the test label:
-**148 × 100 mm label, 2.75 mm gap, for queue `TSC TTP-384MT`**. The
-publication writes the frozen printer profile carried by the protected queue
-read; any other role is refused.
+**100 mm across × 150 mm feed, 3 mm gap, direction "Turned 90 degrees", for
+queue `TSC TTP-384MT`**. The publication writes the frozen printer profile
+carried by the protected queue read; any other role is refused.
+
+**Step 4a — Insert the owner rows (no application screen exists for these).**
+Connected as the database owner, insert: one `PRINT_AGENT` row for the agent
+identity (active, the same host and generation as the agent configuration);
+the `RL_QUEUE_GATE` row (not on hold, with a new `RESTORE_EPOCH` GUID); and
+the `RL_DISPATCH_LIMITS` row. Without them the agent cannot claim work and
+dispatch entry is refused.
 
 **Step 5 — Create the test masters and dispatch (operator).**
 Create the test customer and the test product through the masters screens,
@@ -191,11 +198,16 @@ then create a dispatch draft for that customer/product with the test label.
 
 **Step 6 — Issue the slip (signed in as `P07_SUPERVISOR`, granted `RL_SUPERVISOR`).**
 The supervisor reviews and issues the dispatch. Issuing creates the issued
-labels and their binding hash; operators are refused.
+labels and their stored proof; operators are refused.
+
+**Step 6a — Register the print approval (database owner).**
+Insert one `RL_PRINT_APPROVAL` row for the issued label and the published
+label setup. No application screen does this. Record who approved it and how
+the printer settings were confirmed.
 
 **Step 7 — Read the binding hash.**
-From the issued slip (issued-label catalog row for the test label) read
-`BINDING_HASH` verbatim; it must go into the test session exactly as issued.
+Read `BINDING_HASH` verbatim from that print approval, not from the issued
+slip; it must go into the test session exactly as registered.
 
 **Step 8 — Write the session file, then run `--prepare-test-session` (it creates the ledger, not the session file).**
 Hand-write `local-test-session.json` on the approved computer: it binds the

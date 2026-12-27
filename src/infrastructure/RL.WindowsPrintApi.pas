@@ -657,7 +657,6 @@ var
   Input, OutputMode: PWinDevModeW;
   Fields: DWORD;
   DC: HDC;
-  DmOrientationValue: SmallInt;
   EffectiveOrientation: Integer;
 begin
   Result := Default(TPrinterDevMode);
@@ -705,12 +704,11 @@ begin
       Result.Detail := 'DocumentProperties failed to produce the driver default DEVMODE.';
       Exit;
     end;
-    if Profile.Orientation = 0 then DmOrientationValue := 1
-    else DmOrientationValue := 2;
     Fields := DmOrientation or DmPaperSize or DmPaperLength or DmPaperWidth or
       DmScale or DmCopies or DmColor or DmDuplex;
     Input^.Fields := Input^.Fields or Fields;
-    Input^.ModeFields.Orientation := DmOrientationValue;
+    // Always portrait: the proof raster is already turned for the profile.
+    Input^.ModeFields.Orientation := 1;
     Input^.ModeFields.PaperSize := 0;
     Input^.ModeFields.PaperLength := SmallInt(Max(1, Profile.HeightUm div 100));
     Input^.ModeFields.PaperWidth := SmallInt(Max(1, Profile.WidthUm div 100));
@@ -748,6 +746,12 @@ begin
     Result.Color := OutputMode^.Color;
     Result.DpiX := WinGetDeviceCaps(DC, CapLogPixelsX);
     Result.DpiY := WinGetDeviceCaps(DC, CapLogPixelsY);
+    Result.PagePhysicalWidthPx := WinGetDeviceCaps(DC, CapPhysicalWidth);
+    Result.PagePhysicalHeightPx := WinGetDeviceCaps(DC, CapPhysicalHeight);
+    Result.PagePrintableWidthPx := WinGetDeviceCaps(DC, CapHorzRes);
+    Result.PagePrintableHeightPx := WinGetDeviceCaps(DC, CapVertRes);
+    Result.PageOffsetXPx := WinGetDeviceCaps(DC, CapPhysicalOffsetX);
+    Result.PageOffsetYPx := WinGetDeviceCaps(DC, CapPhysicalOffsetY);
     Result.Built := True;
     Result.DriverValidated := True;
     Result.ErrorCode := 0;

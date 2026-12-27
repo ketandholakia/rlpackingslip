@@ -37,14 +37,18 @@ function PlanPhysicalGeometry(const Profile: TPrinterProfile;
 implementation
 
 uses
+  System.Math,
   RL.SlipBitmap;
 
 function GeometryProfileMismatch(const Profile: TPrinterProfile;
   const Geometry: TSlipGeometry): string;
+var
+  StockWidthUm, StockHeightUm: Integer;
 begin
   Result := '';
-  if (Profile.WidthUm <> Geometry.WidthUm) or
-     (Profile.HeightUm <> Geometry.HeightUm) then
+  StockSizeUm(Geometry, StockWidthUm, StockHeightUm);
+  if (Profile.WidthUm <> StockWidthUm) or
+     (Profile.HeightUm <> StockHeightUm) then
     Result := 'STOCK_DIMENSIONS'
   else if (Abs(Profile.DotsPerMmX - Geometry.PhysicalDotsPerMmX) > 0.000001) or
           (Abs(Profile.DotsPerMmY - Geometry.PhysicalDotsPerMmY) > 0.000001) then
@@ -171,8 +175,13 @@ begin
     Exit;
   end;
 
-  if (Caps.PhysicalWidthPx <> Geometry.PhysicalWidthDots) or
-     (Caps.PhysicalHeightPx <> Geometry.PhysicalHeightDots) then
+  // A driver rounds a metric page to whole dots and may report one dot more
+  // than the proof. The proof is still drawn one-for-one; a smaller or
+  // larger page is refused.
+  if (Caps.PhysicalWidthPx < Geometry.PhysicalWidthDots) or
+     (Caps.PhysicalWidthPx > Geometry.PhysicalWidthDots + 1) or
+     (Caps.PhysicalHeightPx < Geometry.PhysicalHeightDots) or
+     (Caps.PhysicalHeightPx > Geometry.PhysicalHeightDots + 1) then
   begin
     Result.ReasonCode := 'PHYSICAL_SIZE_MISMATCH';
     Result.Detail := 'Device physical pixels do not map one-for-one to the immutable proof raster.';
@@ -181,16 +190,19 @@ begin
 
   Plan.PrintableLeft := Caps.OffsetXPx;
   Plan.PrintableTop := Caps.OffsetYPx;
-  Plan.PrintableRight := Caps.OffsetXPx + Caps.PrintableWidthPx;
-  Plan.PrintableBottom := Caps.OffsetYPx + Caps.PrintableHeightPx;
+  // Clip the extra rounding dot so the source never leaves the proof raster.
+  Plan.PrintableRight := Min(Caps.OffsetXPx + Caps.PrintableWidthPx,
+    Geometry.PhysicalWidthDots);
+  Plan.PrintableBottom := Min(Caps.OffsetYPx + Caps.PrintableHeightPx,
+    Geometry.PhysicalHeightDots);
   Plan.ProofOriginX := -Caps.OffsetXPx;
   Plan.ProofOriginY := -Caps.OffsetYPx;
   Plan.DrawX := 0;
   Plan.DrawY := 0;
   Plan.SourceLeft := Plan.PrintableLeft;
   Plan.SourceTop := Plan.PrintableTop;
-  Plan.SourceWidth := Caps.PrintableWidthPx;
-  Plan.SourceHeight := Caps.PrintableHeightPx;
+  Plan.SourceWidth := Plan.PrintableRight - Plan.PrintableLeft;
+  Plan.SourceHeight := Plan.PrintableBottom - Plan.PrintableTop;
 
   if (Plan.PrintableLeft < 0) or (Plan.PrintableTop < 0) or
      (Plan.PrintableRight > Geometry.PhysicalWidthDots) or

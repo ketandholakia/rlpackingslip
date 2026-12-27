@@ -68,6 +68,11 @@ type
     Data: TBytes;
     EffectiveWidthUm, EffectiveHeightUm: Integer;
     PaperSize, Orientation, Copies, Scale, DpiX, DpiY, Color: Integer;
+    // Page extents of a device context opened with this private DEVMODE. The
+    // queue's default page can differ, so planning uses these.
+    PagePhysicalWidthPx, PagePhysicalHeightPx: Integer;
+    PagePrintableWidthPx, PagePrintableHeightPx: Integer;
+    PageOffsetXPx, PageOffsetYPx: Integer;
     ErrorCode: Cardinal;
     Detail: string;
   end;
@@ -192,6 +197,9 @@ function CapabilitiesMismatchReason(const Caps: TPrinterDeviceCaps;
   const Profile: TPrinterProfile): string;
 function DevModeMismatchReason(const DevMode: TPrinterDevMode;
   const Profile: TPrinterProfile; const Caps: TPrinterDeviceCaps): string;
+// Queue capabilities with the page extents of the private per-job DEVMODE.
+function CapsForJobPage(const Caps: TPrinterDeviceCaps;
+  const DevMode: TPrinterDevMode): TPrinterDeviceCaps;
 function NativeResultSuccess(const Detail: string = ''): TPrinterNativeResult;
 function NativeResultFailure(ErrorCode: Cardinal; const Detail: string):
   TPrinterNativeResult;
@@ -309,7 +317,9 @@ begin
     Result := 'EFFECTIVE_PAPER_SIZE'
   else if not IsWindowsDevModeOrientationSupported(Profile.Orientation) then
     Result := 'ORIENTATION_UNSUPPORTED'
-  else if DevMode.Orientation <> Profile.Orientation then
+  // The proof raster is already turned to the profile's direction, so the
+  // driver page must stay portrait or the slip would be turned twice.
+  else if DevMode.Orientation <> 0 then
     Result := 'EFFECTIVE_ORIENTATION'
   else if DevMode.Copies <> 1 then
     Result := 'COPIES_NOT_ONE'
@@ -319,6 +329,18 @@ begin
     Result := 'NOT_MONOCHROME'
   else if (DevMode.DpiX <> Caps.DpiX) or (DevMode.DpiY <> Caps.DpiY) then
     Result := 'EFFECTIVE_DPI_MISMATCH';
+end;
+
+function CapsForJobPage(const Caps: TPrinterDeviceCaps;
+  const DevMode: TPrinterDevMode): TPrinterDeviceCaps;
+begin
+  Result := Caps;
+  Result.PhysicalWidthPx := DevMode.PagePhysicalWidthPx;
+  Result.PhysicalHeightPx := DevMode.PagePhysicalHeightPx;
+  Result.PrintableWidthPx := DevMode.PagePrintableWidthPx;
+  Result.PrintableHeightPx := DevMode.PagePrintableHeightPx;
+  Result.OffsetXPx := DevMode.PageOffsetXPx;
+  Result.OffsetYPx := DevMode.PageOffsetYPx;
 end;
 
 function NativeResultSuccess(const Detail: string): TPrinterNativeResult;

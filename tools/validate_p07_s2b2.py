@@ -197,11 +197,11 @@ assert 'LastWait := Iteration.Outcome' in dpr
 # Test inventory: the changed unit files, exact counts, registered.
 expected = {
     'RL.PrinterProfileTests.pas': ('TPrinterProfileTests', 26),
-    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 65),
+    'RL.WindowsPrintBackendTests.pas': ('TWindowsPrintBackendTests', 70),
     'RL.PrintAgentConfigTests.pas': ('TPrintAgentConfigTests', 19),
     'RL.PrintAgentQueueContractTests.pas': ('TPrintAgentQueueContractTests', 18),
     'RL.PrintAgentRuntimeTests.pas': ('TPrintAgentRuntimeTests', 39),
-    'RL.PrintRecoveryTests.pas': ('TPrintRecoveryTests', 44),
+    'RL.PrintRecoveryTests.pas': ('TPrintRecoveryTests', 45),
     'RL.PhysicalTestModeTests.pas': ('TPhysicalTestModeTests', 56),
     'RL.SupervisedTestExitTests.pas': ('TSupervisedTestExitTests', 56),
 }
@@ -224,11 +224,11 @@ assert ("RL.PhysicalTestPrintBackend in '..\\..\\src\\infrastructure\\"
 assert ("RL.SupervisedTestExit in '..\\..\\src\\application\\"
         "RL.SupervisedTestExit.pas'") in foundation
 assert "RL.SupervisedTestExitTests in 'RL.SupervisedTestExitTests.pas'" in foundation
-assert 'Results.PassCount <> 1001' in foundation
+assert 'Results.PassCount <> 1007' in foundation
 all_unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',
                               p.read_text(encoding='utf-8-sig'), re.I))
                for p in (root / 'tests/unit').rglob('*.pas'))
-assert all_unit == 1001, all_unit
+assert all_unit == 1007, all_unit
 t06 = read('tests/integration/RL.T06PhysicalTestTests.pas')
 t06_names = re.findall(r'\[Test\]\s*procedure\s+(\w+)\s*;', t06)
 assert len(t06_names) == len(set(t06_names)) == 9, len(t06_names)
@@ -269,7 +269,7 @@ for name in ('validate_p05b_r1', 'validate_p05b_r2', 'validate_p05c',
              'validate_p05f', 'validate_p05f_r1', 'validate_p05f_r2',
              'validate_p05f_r3', 'validate_p05f_r3b'):
     text = read(f'tools/{name}.py')
-    assert '1070' in text, name
+    assert '1076' in text, name
     for stale in ('913', '981', '944', '1013', '982', '1051'):
         assert not contains_stale_count(text, stale), (name, stale)
 for name in ('qualify_p05a_r4', 'qualify_p05f_r3b_runtime',
@@ -277,8 +277,8 @@ for name in ('qualify_p05a_r4', 'qualify_p05f_r3b_runtime',
     text = read(f'tools/{name}.py')
     for stale in ('913', '981', '944', '1013', '982', '1051'):
         assert not contains_stale_count(text, stale), (name, stale)
-assert '1070' in read('tools/validate_p05b_contract_review.py')
-assert 'Results.PassCount <> 1001' in read('tools/validate_p05f_r3b.py')
+assert '1076' in read('tools/validate_p05b_contract_review.py')
+assert 'Results.PassCount <> 1007' in read('tools/validate_p05f_r3b.py')
 
 print('PASS P07 Stage 2B-2: composition-only supervised test backend provider,')
 print('bounded discovery runner, per-attempt resolution after the gate, budgeted')
@@ -286,6 +286,6 @@ print('configuration with heartbeat headroom, production starts backend-absent,'
 print('fail-closed supervised exit mapping on the pre-send test ledger (0 only')
 print('for persisted SUBMITTED, 9 only for a ledger-proven FAILED_SAFE stop, 8')
 print('whenever a send may have happened, 1 with no reprint wording otherwise),')
-print('no migration/ledger/binding change, 1070 authored tests (1001 unit/69')
+print('no migration/ledger/binding change, 1076 authored tests (1007 unit/69')
 print('integration) pinned across validators; ADR-032, RL-132 and compatibility')
 print('matrix recorded. Static inspection only; nothing compiled or executed.')

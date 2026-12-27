@@ -399,8 +399,11 @@ end;
 
 function ProfileRequestMismatch(const Profile: TPrinterProfile;
   const Request: TPrintSubmissionRequest): string;
+var
+  StockWidthUm, StockHeightUm: Integer;
 begin
   Result := '';
+  StockSizeUm(Request.Geometry, StockWidthUm, StockHeightUm);
   if (Profile.ProfileID <> Request.ProfileID) or
      (Profile.Revision <> Request.ProfileRevision) then
     Result := 'PROFILE_ID_OR_REVISION'
@@ -412,14 +415,14 @@ begin
     Result := 'MEDIA'
   else if Profile.ThermalMode <> Request.ThermalMode then
     Result := 'THERMAL_MODE'
-  else if (Profile.WidthUm <> Request.Geometry.WidthUm) or
-          (Profile.HeightUm <> Request.Geometry.HeightUm) then
+  else if Profile.Orientation <> Request.Geometry.Orientation then
+    Result := 'ORIENTATION'
+  else if (Profile.WidthUm <> StockWidthUm) or
+          (Profile.HeightUm <> StockHeightUm) then
     Result := 'STOCK_GEOMETRY'
   else if (Abs(Profile.DotsPerMmX - Request.Geometry.PhysicalDotsPerMmX) > 0.000001) or
           (Abs(Profile.DotsPerMmY - Request.Geometry.PhysicalDotsPerMmY) > 0.000001) then
-    Result := 'RESOLUTION'
-  else if Profile.Orientation <> Request.Geometry.Orientation then
-    Result := 'ORIENTATION';
+    Result := 'RESOLUTION';
 end;
 
 function DecidePrinterQualification(const Profile: TPrinterProfile;
