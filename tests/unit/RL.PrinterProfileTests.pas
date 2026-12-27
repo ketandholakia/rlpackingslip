@@ -35,9 +35,22 @@ type
     [Test] procedure QualificationRejectsApprovedBindingMismatch;
     [Test] procedure QualificationDefersTsplAndOffNominalResolution;
     [Test] procedure QualificationReadyForQualifiedNominalProfile;
+    [Test] procedure ReadPrinterProfileAcceptsApprovedProfile;
+    [Test] procedure ReadPrinterProfileRejectsUnknownOrNestedFields;
+    [Test] procedure ReadPrinterProfileRejectsWrongValueTypes;
+    [Test] procedure ReadPrinterProfileRejectsOversizedOrIncompleteJSON;
+    [Test] procedure ReadPrinterProfileRejectsDuplicateFields;
+    [Test] procedure ReadPrinterProfileRejectsInvalidProfileValues;
   end;
 
 implementation
+
+const
+  ApprovedPrinterProfileJSON =
+    '{"schemaVersion":1,"profileId":1,"revision":1,"host":"RL1","queueName":"TSC-TTP-384MT",' +
+    '"model":"TSC TTP-384MT","backend":"WINDOWS","widthUm":150000,"heightUm":100000,' +
+    '"gapUm":3000,"media":"GAP","thermalMode":"TRANSFER","dotsPerMmX":11.811,' +
+    '"dotsPerMmY":11.811,"offsetXUm":0,"offsetYUm":0,"orientation":0,"qualified":true}';
 
 procedure TPrinterProfileTests.NominalProfileIsValid;
 var
@@ -53,6 +66,33 @@ begin
   Assert.AreEqual(100000, P.HeightUm);
   Assert.IsTrue(P.Qualified);
   Assert.IsTrue(ProfileBackendSupported(P));
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileAcceptsApprovedProfile;
+var
+  Profile: TPrinterProfile;
+begin
+  // The frozen profile JSON carried by the protected queue read must parse
+  // into the same record the preflight compares against the claim.
+  Profile := ReadPrinterProfile(ApprovedPrinterProfileJSON);
+  Assert.AreEqual(1, Profile.SchemaVersion);
+  Assert.AreEqual(Int64(1), Profile.ProfileID);
+  Assert.AreEqual(1, Profile.Revision);
+  Assert.AreEqual('RL1', Profile.Host);
+  Assert.AreEqual('TSC-TTP-384MT', Profile.QueueName);
+  Assert.AreEqual('TSC TTP-384MT', Profile.Model);
+  Assert.AreEqual('WINDOWS', Profile.Backend);
+  Assert.AreEqual(150000, Profile.WidthUm);
+  Assert.AreEqual(100000, Profile.HeightUm);
+  Assert.AreEqual(3000, Profile.GapUm);
+  Assert.AreEqual('GAP', Profile.Media);
+  Assert.AreEqual('TRANSFER', Profile.ThermalMode);
+  Assert.AreEqual(11.811, Profile.DotsPerMmX, 0.000001);
+  Assert.AreEqual(11.811, Profile.DotsPerMmY, 0.000001);
+  Assert.AreEqual(0, Profile.OffsetXUm);
+  Assert.AreEqual(0, Profile.OffsetYUm);
+  Assert.AreEqual(0, Profile.Orientation);
+  Assert.IsTrue(Profile.Qualified);
 end;
 
 procedure TPrinterProfileTests.ProfileIdentityBoundsRejected;
@@ -351,6 +391,89 @@ begin
   Assert.AreEqual('READY', D.Code);
   Assert.AreEqual('QUALIFICATION_REQUIRED',
     PrinterQualificationStateCode(pqsQualificationRequired));
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileRejectsUnknownOrNestedFields;
+begin
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"gapUm":3000', '"gapUm":3000,"color":"red"', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"host":"RL1"', '"host":"RL1","extra":{"x":1}', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin ReadPrinterProfile('[1,2]'); end, EPrinterProfileError);
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileRejectsWrongValueTypes;
+begin
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"widthUm":150000', '"widthUm":"150000"', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"qualified":true', '"qualified":1', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"schemaVersion":1', '"schemaVersion":1.5', []));
+    end, EPrinterProfileError);
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileRejectsOversizedOrIncompleteJSON;
+begin
+  Assert.WillRaise(procedure
+    begin ReadPrinterProfile(StringOfChar('a', 70000)); end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin ReadPrinterProfile(''); end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(Copy(ApprovedPrinterProfileJSON, 1, 40));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin ReadPrinterProfile('{"schemaVersion":1,"profileId":1}'); end,
+    EPrinterProfileError);
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileRejectsDuplicateFields;
+begin
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"gapUm":3000', '"gapUm":3000,"gapUm":3000', []));
+    end, EPrinterProfileError);
+end;
+
+procedure TPrinterProfileTests.ReadPrinterProfileRejectsInvalidProfileValues;
+begin
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"orientation":0', '"orientation":45', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"media":"GAP"', '"media":"VINYL"', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"dotsPerMmX":11.811', '"dotsPerMmX":0', []));
+    end, EPrinterProfileError);
+  Assert.WillRaise(procedure
+    begin
+      ReadPrinterProfile(StringReplace(ApprovedPrinterProfileJSON,
+        '"offsetXUm":0', '"offsetXUm":150001', []));
+    end, EPrinterProfileError);
 end;
 
 end.

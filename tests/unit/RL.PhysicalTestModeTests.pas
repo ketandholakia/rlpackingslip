@@ -33,6 +33,8 @@ uses
   RL.DispatchWorkflow,
   RL.PhysicalTestMode,
   RL.PhysicalTestModeFile,
+  RL.PhysicalTestPrintBackend,
+  RL.PrinterProfile,
   RL.PrinterPlatform,
   RL.WindowsPrinterTestFixtures,
   RL.MockPrinterBackend,
@@ -83,6 +85,7 @@ type
     procedure InitLedger;
     function MakeExpected: TPhysicalTestExpected;
     function NewGuard: IPhysicalTestGate;
+    function FrozenProfileJSON(const Session: TPhysicalTestSession): string;
     function FixedRecordPath: string;
     procedure ResetRuntime(const Gate: IPhysicalTestGate;
       NilBackend: Boolean = False);
@@ -153,6 +156,9 @@ type
     [Test] procedure V1SessionNeverApprovesNetwork;
     [Test] procedure V2UsbSessionApprovalStaysUsb;
     [Test] procedure V2NetworkSessionApprovalCarriesAddress;
+    [Test] procedure ProviderResolvesBackendFromFrozenProfile;
+    [Test] procedure ProviderRefusesProfileOutsideSession;
+    [Test] procedure ResubmissionReusesReservationAndJob;
   end;
 
 implementation
@@ -1660,6 +1666,140 @@ begin
   Assert.AreEqual(Ord(pctDirectNetwork), Ord(Approval.ConnectionType));
   Assert.AreEqual(TestNetworkAddress, Approval.ApprovedAddress);
   RequireDirectNetworkSession(Session);
+end;
+
+function TPhysicalTestModeTests.FrozenProfileJSON(
+  const Session: TPhysicalTestSession): string;
+begin
+  // Mirrors the flat printer-profile JSON the protected queue read carries;
+  // built from the session so it matches the session binding exactly.
+  Result := '{"schemaVersion":1,"profileId":' + IntToStr(Session.ProfileID) +
+    ',"revision":' + IntToStr(Session.ProfileRevision) +
+    ',"host":"' + Session.Host + '","queueName":"' + Session.QueueName +
+    '","model":"Synthetic mock printer","backend":"WINDOWS","widthUm":150000,' +
+    '"heightUm":100000,"gapUm":3000,"media":"GAP","thermalMode":"TRANSFER",' +
+    '"dotsPerMmX":12,"dotsPerMmY":12,"offsetXUm":0,"offsetYUm":0,' +
+    '"orientation":0,"qualified":true}';
+end;
+
+procedure TPhysicalTestModeTests.ProviderResolvesBackendFromFrozenProfile;
+var
+  Guard: IPhysicalTestGate;
+  Provider: TPhysicalTestBackendProvider;
+  Backend: IPrinterBackend;
+  Detail: string;
+  Session: TPhysicalTestSession;
+  Material: TQueuedPrintMaterial;
+  Claim: TQueueClaim;
+begin
+  // The supervised test provider builds the real backend from the frozen
+  // profile JSON that the protected queue read already verified, under the
+  // accepted session.
+  WriteDefaultSession(1);
+  InitLedger;
+  Guard := NewGuard;
+  Session := Guard.SessionSnapshot;
+  Claim := Default(TQueueClaim);
+  Claim.ProfileID := Session.ProfileID;
+  Claim.ProfileRevision := Session.ProfileRevision;
+  Claim.QueueName := Session.QueueName;
+  Material := FMaterial;
+  Material.ProfileJSON := FrozenProfileJSON(Session);
+  Provider := TPhysicalTestBackendProvider.Create(Guard, FClock,
+    FConfig.HostIdentity, 0, 0, nil);
+  Assert.IsTrue(Provider.ResolveBackend(Claim, Material, Backend, Detail));
+  Assert.AreEqual('', Detail);
+  Assert.IsNotNull(TObject(Backend));
+  // A profile that does not match the claimed identity is refused safely.
+  Material.ProfileJSON := StringReplace(Material.ProfileJSON,
+    '"profileId":1', '"profileId":2', []);
+  Backend := nil;
+  Assert.IsFalse(Provider.ResolveBackend(Claim, Material, Backend, Detail));
+  Assert.IsTrue(Detail <> '');
+end;
+
+procedure TPhysicalTestModeTests.ProviderRefusesProfileOutsideSession;
+var
+  Guard: IPhysicalTestGate;
+  Provider: TPhysicalTestBackendProvider;
+  Backend: IPrinterBackend;
+  Detail: string;
+  Session: TPhysicalTestSession;
+  Material: TQueuedPrintMaterial;
+  Claim: TQueueClaim;
+begin
+  WriteDefaultSession(1);
+  InitLedger;
+  Guard := NewGuard;
+  Session := Guard.SessionSnapshot;
+  Claim := Default(TQueueClaim);
+  Claim.ProfileID := Session.ProfileID;
+  Claim.ProfileRevision := Session.ProfileRevision;
+  Claim.QueueName := Session.QueueName;
+  Material := FMaterial;
+  // A malformed frozen profile is a safe refusal, never an exception path.
+  Material.ProfileJSON := '{"schemaVersion":1,"profileId":1}';
+  Provider := TPhysicalTestBackendProvider.Create(Guard, FClock,
+    FConfig.HostIdentity, 0, 0, nil);
+  Assert.IsFalse(Provider.ResolveBackend(Claim, Material, Backend, Detail));
+  Assert.IsTrue(Detail <> '');
+end;
+
+procedure TPhysicalTestModeTests.ResubmissionReusesReservationAndJob;
+var
+  Guard: IPhysicalTestGate;
+  Session: TPhysicalTestSession;
+  Fixture: TBatchFixture;
+  Request: TQueueEnqueueRequest;
+  Reservation: TPhysicalTestReservation;
+  First, Replayed: TQueueEnqueueReceipt;
+  Status: TPhysicalTestStatus;
+begin
+  // Correction 1: re-reserving the same request identity is idempotent, and
+  // re-enqueueing it replays the existing job and attempt without creating
+  // any new attempt; the unsent reservation keeps counting toward the
+  // session allowance.
+  WriteDefaultSession(PhysicalTestMaxLabelsFirst);
+  InitLedger;
+  Guard := NewGuard;
+  Session := Guard.SessionSnapshot;
+  Fixture := Default(TBatchFixture);
+  Fixture.DispatchID := 901;
+  SetLength(Fixture.Labels, 1);
+  SetLength(Fixture.Copies, 1);
+  Fixture.Labels[0] := 9001;
+  Fixture.Copies[0] := 1;
+  Request := MakeEnqueueRequest('10000000-0000-4000-8000-000000000001',
+    SHA256UTF8('reserve-1'), Fixture, FMaterial);
+  Reservation := Default(TPhysicalTestReservation);
+  Reservation.RequestUUID := Request.RequestUUID;
+  Reservation.Fingerprint := Request.Fingerprint;
+  Reservation.DispatchID := Request.DispatchID;
+  Reservation.DispatchRevision := 1;
+  Reservation.ProfileID := Session.ProfileID;
+  Reservation.ProfileRevision := Session.ProfileRevision;
+  Reservation.BindingHash := Session.BindingHash;
+  Reservation.JobID := 0;
+  SetLength(Reservation.Labels, 1);
+  Reservation.Labels[0].LabelID := 9001;
+  Reservation.Labels[0].CopyNumber := 1;
+  Reservation.Labels[0].Sent := False;
+  Guard.ReserveSubmission(Reservation);
+  First := FQueueImpl.Enqueue(Request);
+  Guard.BindSubmission(Reservation.RequestUUID, Reservation.Fingerprint,
+    First.JobID);
+  // Resubmitting the identical reservation is a no-op on the ledger and the
+  // identical enqueue replays the bound job receipt, never a new attempt.
+  Guard.ReserveSubmission(Reservation);
+  Replayed := FQueueImpl.Enqueue(Request);
+  Assert.AreEqual(First.JobID, Replayed.JobID);
+  Assert.AreEqual(Length(First.AttemptIDs), Length(Replayed.AttemptIDs));
+  Assert.AreEqual(First.AttemptIDs[0], Replayed.AttemptIDs[0]);
+  Assert.AreEqual(1, Integer(Length(FQueueImpl.AttemptIDs)));
+  Status := Guard.Status;
+  Assert.AreEqual(1, Status.ReservedLabels);
+  Assert.AreEqual(0, Status.SentLabels);
+  Assert.IsFalse(Status.Unresolved);
 end;
 
 end.

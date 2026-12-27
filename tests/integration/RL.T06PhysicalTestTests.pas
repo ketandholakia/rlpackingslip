@@ -93,6 +93,7 @@ type
     [Test] procedure CrashAfterSendKeepsSubmittingAndBlocksRestart;
     [Test] procedure NormalAgentWithoutBackendNeverClaimsOrPrints;
     [Test] procedure NormalAgentWithoutGatePrintsOnlyQueuedWork;
+    [Test] procedure ResubmissionReplaysExistingJobWithoutNewAttempt;
   end;
 
 implementation
@@ -1082,6 +1083,102 @@ begin
   Assert.AreEqual(2, FBackendImpl.InvocationCount);
   Assert.AreEqual('SUBMITTED', VarToStr(Scalar(FOwner,
     'select STATE_CODE from PRINT_ATTEMPT where ID=:A', [AttemptID])));
+end;
+
+procedure TT06PhysicalTestTests.ResubmissionReplaysExistingJobWithoutNewAttempt;
+var
+  Command: TPrintCommand;
+  Reservation: TPhysicalTestReservation;
+  Status: TPhysicalTestStatus;
+  AttemptID, FirstJobID, ReplayJobID: Int64;
+  Fingerprint: string;
+  RequestGUID: TGUID;
+begin
+  // Correction 1: submitting the same request identity again returns the
+  // existing job and creates no new attempt; the unsent reservation keeps
+  // counting toward the session allowance until a supervisor-linked reprint
+  // in a new test session.
+  FRecordDirectory := TPath.Combine(FDirectory, 'records-9');
+  FSessionFile := TPath.Combine(FDirectory, 'session-9.json');
+  WriteSession(FSessionFile, PhysicalTestMaxLabelsFirst);
+  PrepareLedger(FSessionFile);
+  FGate := NewGate(FSessionFile);
+
+  // Reserve one label with a Delphi-computed fingerprint and enqueue it
+  // directly so the job and its single attempt exist.
+  CreateGUID(RequestGUID);
+  Command := Default(TPrintCommand);
+  Command.UUID := RequestGUID;
+  Command.Epoch := Epoch;
+  Command.DispatchID := TestDispatchID;
+  Command.Revision := 2;
+  Command.ProfileID := TestProfileID;
+  Command.ProfileRevision := TestProfileRevision;
+  Command.Binding := Binding;
+  Command.Purpose := 'ORIGINAL';
+  Command.Confirmed := False;
+  Command.Reason := '';
+  SetLength(Command.Rows, 1);
+  Command.Rows[0] := TPrintSelection.Original(914);
+  Fingerprint := PrintRequestFingerprint(Command);
+  Reservation := Default(TPhysicalTestReservation);
+  Reservation.RequestUUID := UpperCase(Copy(GUIDToString(RequestGUID), 2, 36));
+  Reservation.Fingerprint := Fingerprint;
+  Reservation.DispatchID := TestDispatchID;
+  Reservation.DispatchRevision := 2;
+  Reservation.ProfileID := TestProfileID;
+  Reservation.ProfileRevision := TestProfileRevision;
+  Reservation.BindingHash := Binding;
+  Reservation.JobID := 0;
+  SetLength(Reservation.Labels, 1);
+  Reservation.Labels[0].LabelID := 914;
+  Reservation.Labels[0].CopyNumber := 1;
+  Reservation.Labels[0].Sent := False;
+  FGate.ReserveSubmission(Reservation);
+
+  FOperator.ExecSQL('insert into RL_PRINT_SELECTION (LABEL_ID,COPIES) values (914,1)', []);
+  FirstJobID := ExecuteProcedure(FOperator, 'RL_PRINT_ENQUEUE', 'JOB_ID',
+    ['P_UUID', 'P_EPOCH', 'P_DISPATCH', 'P_REV', 'P_PROFILE', 'P_VERSION',
+     'P_BINDING', 'P_PURPOSE', 'P_REASON', 'P_CONFIRMED'],
+    [Reservation.RequestUUID, Epoch, TestDispatchID, 2, TestProfileID,
+     TestProfileRevision, Binding, 'ORIGINAL', '', 0]);
+  CommitStep(FOperator);
+  Assert.AreEqual(Fingerprint, VarToStr(Scalar(FOwner,
+    'select REQUEST_HASH from PRINT_JOB where ID=:J', [FirstJobID])));
+  AttemptID := Scalar(FOwner, 'select A.ID from PRINT_ATTEMPT A ' +
+    'join PRINT_JOB_ITEM I on I.ID=A.JOB_ITEM_ID where I.JOB_ID=:J and I.COPY_NO=1',
+    [FirstJobID]);
+  Assert.AreEqual('PREPARED', VarToStr(Scalar(FOwner,
+    'select STATE_CODE from PRINT_ATTEMPT where ID=:A', [AttemptID])));
+
+  // The identical resubmission returns the existing job; no new attempt row
+  // and no second job for the same request identity is created.
+  FOperator.ExecSQL('insert into RL_PRINT_SELECTION (LABEL_ID,COPIES) values (914,1)', []);
+  ReplayJobID := ExecuteProcedure(FOperator, 'RL_PRINT_ENQUEUE', 'JOB_ID',
+    ['P_UUID', 'P_EPOCH', 'P_DISPATCH', 'P_REV', 'P_PROFILE', 'P_VERSION',
+     'P_BINDING', 'P_PURPOSE', 'P_REASON', 'P_CONFIRMED'],
+    [Reservation.RequestUUID, Epoch, TestDispatchID, 2, TestProfileID,
+     TestProfileRevision, Binding, 'ORIGINAL', '', 0]);
+  CommitStep(FOperator);
+  Assert.AreEqual(FirstJobID, ReplayJobID);
+  Assert.AreEqual('1', VarToStr(Scalar(FOwner,
+    'select count(*) from PRINT_JOB where REQUEST_UUID=:U',
+    [Reservation.RequestUUID])));
+  Assert.AreEqual('1', VarToStr(Scalar(FOwner,
+    'select count(*) from PRINT_ATTEMPT A ' +
+    'join PRINT_JOB_ITEM I on I.ID=A.JOB_ITEM_ID where I.JOB_ID=:J',
+    [FirstJobID])));
+
+  // The unsent reservation still counts toward the session allowance; the
+  // attempt stays PREPARED and no printer backend was involved.
+  Status := FGate.Status;
+  Assert.IsTrue(Status.LedgerReady);
+  Assert.AreEqual(1, Status.ReservedLabels);
+  Assert.AreEqual(0, Status.SentLabels);
+  Assert.IsFalse(Status.Unresolved);
+  Assert.AreEqual('PREPARED', VarToStr(Scalar(FOwner,
+    'select STATE_CODE from PRINT_ATTEMPT where ID=:A', [AttemptID])));
+  Assert.AreEqual(0, FBackendImpl.InvocationCount);
 end;
 
 end.

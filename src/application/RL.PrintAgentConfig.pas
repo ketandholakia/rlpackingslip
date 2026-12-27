@@ -26,6 +26,11 @@ type
     ShutdownTimeoutMs: Integer;
     DiagnosticsEnabled: Boolean;
     DiagnosticsLimit: Integer;
+    // Supervised physical test path only. Zero disables a discovery budget;
+    // the production agent never consults them.
+    TestPreOpenJobBudgetMs: Integer;
+    TestRecheckBudgetMs: Integer;
+    TestAttemptWaitMs: Integer;
   end;
 
 function DefaultAgentConfiguration: TAgentConfiguration;
@@ -43,6 +48,10 @@ const
   MaxReconnectMs = 300000;
   MaxTimeoutMs = 300000;
   MaxDiagnosticsLimit = 10000;
+  MinTestBudgetMs = 100;
+  MaxTestBudgetMs = 120000;
+  MinTestAttemptWaitMs = 1000;
+  MaxTestAttemptWaitMs = 3600000;
 
 function DefaultAgentConfiguration: TAgentConfiguration;
 begin
@@ -57,6 +66,9 @@ begin
   Result.ShutdownTimeoutMs := 15000;
   Result.DiagnosticsEnabled := True;
   Result.DiagnosticsLimit := 256;
+  Result.TestPreOpenJobBudgetMs := 12000;
+  Result.TestRecheckBudgetMs := 3000;
+  Result.TestAttemptWaitMs := 60000;
 end;
 
 function IsSafeIdentity(const Value: string; MaxLength: Integer): Boolean;
@@ -126,6 +138,22 @@ begin
   if (Configuration.DiagnosticsLimit < 1) or
      (Configuration.DiagnosticsLimit > MaxDiagnosticsLimit) then
     raise EPrintAgentConfig.Create('The diagnostics limit is outside supported bounds.');
+  // The physical test budgets are optional: zero disables a budget. A nonzero
+  // pre-OpenJob budget must leave the whole recheck budget inside the
+  // heartbeat stale window so a bounded attempt can never expire the agent's
+  // own freshness while it waits for discovery.
+  if (Configuration.TestPreOpenJobBudgetMs < 0) or
+     (Configuration.TestPreOpenJobBudgetMs > MaxTestBudgetMs) or
+     (Configuration.TestRecheckBudgetMs < 0) or
+     (Configuration.TestRecheckBudgetMs > MaxTestBudgetMs) then
+    raise EPrintAgentConfig.Create('The physical test budgets are outside supported bounds.');
+  if (Configuration.TestPreOpenJobBudgetMs > 0) and
+     (Configuration.TestPreOpenJobBudgetMs >=
+       Configuration.HeartbeatStaleMs - Configuration.TestRecheckBudgetMs) then
+    raise EPrintAgentConfig.Create('The physical test pre-OpenJob budget must be shorter than the heartbeat stale window less the recheck budget.');
+  if (Configuration.TestAttemptWaitMs < MinTestAttemptWaitMs) or
+     (Configuration.TestAttemptWaitMs > MaxTestAttemptWaitMs) then
+    raise EPrintAgentConfig.Create('The physical test attempt wait window is outside supported bounds.');
 end;
 
 function HeartbeatWindowCompatible(const Configuration: TAgentConfiguration): Boolean;

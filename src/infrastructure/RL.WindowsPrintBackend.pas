@@ -13,12 +13,57 @@ uses
   RL.PrinterSpool;
 
 type
+  // Runs a bounded discovery operation on a detached runner thread. The
+  // backend itself never creates threads: the runner keeps this unit free of
+  // any thread type. When BudgetMs is 0 the operation runs in the caller and
+  // never times out. Completed reports whether the operation finished inside
+  // the budget; a missed operation is abandoned, never joined, and finishes
+  // or dies with the process.
+  IDiscoveryRunner = interface
+    ['{8F4B7C2A-5D3E-4E91-B6A8-1C2D3E4F5A6B}']
+    procedure Run(const Operation: TProc; BudgetMs: Integer;
+      out Completed: Boolean);
+  end;
+
+  TDiscoverySharedPayload = record
+    Success: Boolean;
+    Snapshot: TPrinterCapabilitySnapshot;
+    Caps: TPrinterDeviceCaps;
+    DevMode: TPrinterDevMode;
+    Failure: TPrinterFailureInfo;
+  end;
+  PDiscoverySharedPayload = ^TDiscoverySharedPayload;
+
+  // Result storage owned by a reference-counted object so an abandoned
+  // operation can still write its result after the caller moved on, without
+  // dangling into a released frame or object.
+  IDiscoverySharedResult = interface
+    ['{9A5C8D3B-6E4F-4F02-C7B9-2D3E4F5A6B7C}']
+    function Payload: PDiscoverySharedPayload;
+  end;
+
+  TDiscoverySharedResult = class(TInterfacedObject, IDiscoverySharedResult)
+  private
+    FPayload: TDiscoverySharedPayload;
+  public
+    function Payload: PDiscoverySharedPayload;
+  end;
+
   TWindowsPrintBackendOptions = record
     HardwareApisEnabled: Boolean;
     ApprovedProfileID: Int64;
     ApprovedRevision: Integer;
     HostIdentity: string;
     ConnectionApproval: TPrinterConnectionApproval;
+    // Supervised physical test budgets only. Zero disables a budget and keeps
+    // production behaviour unchanged. PreOpenJobBudgetMs bounds the discovery
+    // work that is shared by the preflight capabilities pass and the in-submit
+    // pre-OpenJob pass through one per-attempt deadline; RecheckBudgetMs
+    // bounds the post-OpenJob port re-read. A budget requires Runner and
+    // construction fails closed without one.
+    PreOpenJobBudgetMs: Integer;
+    RecheckBudgetMs: Integer;
+    Runner: IDiscoveryRunner;
   end;
 
   TWindowsPrintBackend = class(TInterfacedObject, IPrinterBackend)
@@ -27,15 +72,22 @@ type
     FApi: IWindowsPrintApi;
     FClock: IPrinterClock;
     FOptions: TWindowsPrintBackendOptions;
+    FPreOpenDeadlineUtc: TDateTime;
     function Qualification: TPrinterQualificationDecision;
     function BaseSnapshot: TPrinterCapabilitySnapshot;
+    function RemainingPreOpenMs: Integer;
     function DiscoverLive(out Snapshot: TPrinterCapabilitySnapshot;
+      out Caps: TPrinterDeviceCaps; out DevMode: TPrinterDevMode;
+      out Failure: TPrinterFailureInfo): Boolean;
+    function DiscoverLiveNow(out Snapshot: TPrinterCapabilitySnapshot;
       out Caps: TPrinterDeviceCaps; out DevMode: TPrinterDevMode;
       out Failure: TPrinterFailureInfo): Boolean;
     function QueryNetworkPort(const QueuePortName: string;
       out Failure: TPrinterFailureInfo): Boolean;
     function RecheckDirectNetworkAfterOpen(
       out Failure: TPrinterFailureInfo): Boolean;
+    function RecheckDirectNetworkNow(out Failure: TPrinterFailureInfo): Boolean;
+    function BudgetExhaustedFailure(const Code, Detail: string): TPrinterFailureInfo;
     function FailureReceipt(const Request: TPrintSubmissionRequest;
       const Failure: TPrinterFailureInfo; ExternalJobID: Int64): TPrintSubmissionReceipt;
     function AcceptedReceipt(const Request: TPrintSubmissionRequest;
@@ -58,6 +110,11 @@ type
 
 implementation
 
+function TDiscoverySharedResult.Payload: PDiscoverySharedPayload;
+begin
+  Result := @FPayload;
+end;
+
 constructor TWindowsPrintBackend.Create(const Profile: TPrinterProfile;
   const Api: IWindowsPrintApi; const Clock: IPrinterClock;
   const Options: TWindowsPrintBackendOptions);
@@ -65,10 +122,39 @@ begin
   inherited Create;
   if Clock = nil then
     raise EPrintBackendError.Create('The Windows print backend requires an injectable clock.');
+  // A budget without a runner cannot be enforced and must not silently run
+  // unbounded; construction fails closed.
+  if ((Options.PreOpenJobBudgetMs > 0) or (Options.RecheckBudgetMs > 0)) and
+     (Options.Runner = nil) then
+    raise EPrintBackendError.Create('A bounded physical test discovery requires a runner.');
   FProfile := Profile;
   FApi := Api;
   FClock := Clock;
   FOptions := Options;
+  FPreOpenDeadlineUtc := 0;
+end;
+
+// The attempt-level pre-OpenJob budget starts when the first budgeted
+// discovery runs, so the preflight pass and the in-submit pre-OpenJob pass
+// share one deadline. Zero selects the unbounded production behaviour.
+function TWindowsPrintBackend.RemainingPreOpenMs: Integer;
+begin
+  if FOptions.PreOpenJobBudgetMs <= 0 then Exit(0);
+  if FPreOpenDeadlineUtc = 0 then
+    FPreOpenDeadlineUtc := FClock.NowUtc +
+      FOptions.PreOpenJobBudgetMs / MSecsPerDay;
+  Result := Round((FPreOpenDeadlineUtc - FClock.NowUtc) * MSecsPerDay);
+end;
+
+function TWindowsPrintBackend.BudgetExhaustedFailure(
+  const Code, Detail: string): TPrinterFailureInfo;
+begin
+  // The budget expires before StartDocument, so the failure is classified as
+  // a safe pre-acceptance discovery refusal; no spool job exists yet.
+  Result := ClassifyDiscoveryFailure(Code, Detail);
+  Result.SafeBeforeAcceptance := True;
+  Result.SpoolBoundaryCrossed := False;
+  Result.Availability := paBusy;
 end;
 
 function TWindowsPrintBackend.Qualification: TPrinterQualificationDecision;
@@ -101,7 +187,74 @@ begin
   Result.Detail := '';
 end;
 
+// Bounded discovery: when the attempt budget is configured the full discovery
+// chain runs on the detached runner inside the remaining attempt budget, and
+// an expiry is a safe pre-acceptance failure. Without a budget the chain runs
+// in the caller exactly as before.
 function TWindowsPrintBackend.DiscoverLive(out Snapshot: TPrinterCapabilitySnapshot;
+  out Caps: TPrinterDeviceCaps; out DevMode: TPrinterDevMode;
+  out Failure: TPrinterFailureInfo): Boolean;
+var
+  Shared: IDiscoverySharedResult;
+  Payload: PDiscoverySharedPayload;
+  KeepBackend: IInterface;
+  Completed: Boolean;
+  Budget: Integer;
+begin
+  Budget := RemainingPreOpenMs;
+  if Budget <= 0 then
+  begin
+    if FOptions.PreOpenJobBudgetMs > 0 then
+    begin
+      Failure := BudgetExhaustedFailure('TEST_PRE_OPEN_JOB_BUDGET_EXHAUSTED',
+        'The approved test attempt budget expired before the printer could be discovered.');
+      Result := False;
+      Exit;
+    end;
+  end;
+  if FOptions.Runner = nil then
+    Exit(DiscoverLiveNow(Snapshot, Caps, DevMode, Failure));
+  Shared := TDiscoverySharedResult.Create;
+  Payload := Shared.Payload;
+  // The abandoned operation may call into this backend after the caller has
+  // moved on, so the closure holds counted references that keep the backend,
+  // the API and the shared result alive until it settles.
+  KeepBackend := Self;
+  FOptions.Runner.Run(
+    procedure
+    var
+      Success: Boolean;
+      RunSnapshot: TPrinterCapabilitySnapshot;
+      RunCaps: TPrinterDeviceCaps;
+      RunDevMode: TPrinterDevMode;
+      RunFailure: TPrinterFailureInfo;
+    begin
+      if (KeepBackend = nil) or (Shared = nil) then Exit;
+      Success := DiscoverLiveNow(RunSnapshot, RunCaps, RunDevMode, RunFailure);
+      Payload^.Success := Success;
+      Payload^.Snapshot := RunSnapshot;
+      Payload^.Caps := RunCaps;
+      Payload^.DevMode := RunDevMode;
+      Payload^.Failure := RunFailure;
+    end, Budget, Completed);
+  if not Completed then
+  begin
+    Failure := BudgetExhaustedFailure('TEST_PRE_OPEN_JOB_BUDGET_EXHAUSTED',
+      'The approved test attempt budget expired during printer discovery.');
+    Result := False;
+    Exit;
+  end;
+  Result := Payload^.Success;
+  if Result then
+  begin
+    Snapshot := Payload^.Snapshot;
+    Caps := Payload^.Caps;
+    DevMode := Payload^.DevMode;
+  end;
+  Failure := Payload^.Failure;
+end;
+
+function TWindowsPrintBackend.DiscoverLiveNow(out Snapshot: TPrinterCapabilitySnapshot;
   out Caps: TPrinterDeviceCaps; out DevMode: TPrinterDevMode;
   out Failure: TPrinterFailureInfo): Boolean;
 var
@@ -373,7 +526,49 @@ begin
   Result := True;
 end;
 
+// Bounded post-OpenJob recheck: the queue and live port are re-read on the
+// detached runner inside the separate recheck budget. An expiry is a safe
+// failure before StartDocument; the StartDocument call itself stays in the
+// Submit flow and is never threaded.
 function TWindowsPrintBackend.RecheckDirectNetworkAfterOpen(
+  out Failure: TPrinterFailureInfo): Boolean;
+var
+  Shared: IDiscoverySharedResult;
+  Payload: PDiscoverySharedPayload;
+  KeepBackend: IInterface;
+  Completed: Boolean;
+begin
+  if FOptions.RecheckBudgetMs <= 0 then
+    Exit(RecheckDirectNetworkNow(Failure));
+  Shared := TDiscoverySharedResult.Create;
+  Payload := Shared.Payload;
+  // The worker may settle after the caller released its references, so the
+  // closure holds counted references that keep the backend and the shared
+  // result alive until it settles.
+  KeepBackend := Self;
+  FOptions.Runner.Run(
+    procedure
+    var
+      Success: Boolean;
+      RunFailure: TPrinterFailureInfo;
+    begin
+      if (KeepBackend = nil) or (Shared = nil) then Exit;
+      Success := RecheckDirectNetworkNow(RunFailure);
+      Payload^.Success := Success;
+      Payload^.Failure := RunFailure;
+    end, FOptions.RecheckBudgetMs, Completed);
+  if not Completed then
+  begin
+    Failure := BudgetExhaustedFailure('TEST_RECHECK_BUDGET_EXHAUSTED',
+      'The approved recheck budget expired while re-reading the queue and port before StartDocument.');
+    Result := False;
+    Exit;
+  end;
+  Result := Payload^.Success;
+  Failure := Payload^.Failure;
+end;
+
+function TWindowsPrintBackend.RecheckDirectNetworkNow(
   out Failure: TPrinterFailureInfo): Boolean;
 var
   List: TPrinterQueueListResult;

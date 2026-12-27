@@ -1,4 +1,4 @@
-"""P05-F-R1 protected Print Center readers source/schema/tests/evidence checks.
+﻿"""P05-F-R1 protected Print Center readers source/schema/tests/evidence checks.
 
 Static inspection only. Does not compile Delphi, execute DUnitX/FireDAC,
 connect to Firebird, call Windows print APIs/spooler or print physically.
@@ -231,14 +231,14 @@ foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
-assert 'Results.PassCount <> 913' in foundation
+assert 'Results.PassCount <> 1001' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (913, 68, 981), (unit, integration, total)
+assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestQueueRepository', 'TPrintCenterTestBindingReader',
              'MakeCenterBindingRecord', 'MakeQueueAttempt', 'OnList', 'OnDetail'):

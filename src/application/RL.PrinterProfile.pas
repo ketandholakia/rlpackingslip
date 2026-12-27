@@ -4,12 +4,14 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   RL.FixedSlipModel,
   RL.SlipGeometry,
   RL.PrintBackend;
 
 const
   PrinterProfileSchemaVersion = 1;
+  MaxPrinterProfileJSONChars = 65536;
   PrinterBackendWindows = 'WINDOWS';
   PrinterBackendTspl = 'TSPL';
   NominalTtp384mtDpi = 300;
@@ -42,6 +44,7 @@ type
   end;
 
 function NominalTtp384mtDotsPerMm: Double;
+function ReadPrinterProfile(const JSON: string): TPrinterProfile;
 function DefaultPrinterProfile: TPrinterProfile;
 function NominalTtp384mtProfile(const ProfileID: Int64; const Revision: Integer;
   const QueueName: string = 'TSC-TTP-384MT'): TPrinterProfile;
@@ -63,11 +66,183 @@ function DecidePrinterQualification(const Profile: TPrinterProfile;
 implementation
 
 uses
-  System.Math;
+  System.Math, System.JSON;
 
 function NominalTtp384mtDotsPerMm: Double;
 begin
   Result := NominalTtp384mtDpi / 25.4;
+end;
+
+// The frozen printer profile JSON from the protected queue carries the same
+// flat schema as the slip stock JSON. This reader is strict: only a flat JSON
+// object with exactly the supported fields is accepted, every value must have
+// its declared type, and the record is validated before it is returned.
+type
+  TProfileJSONReader = record
+    Obj: TJSONObject;
+    function ValueOf(const Name: string): TJSONValue;
+    function TextField(const Name: string): string;
+    function IntField(const Name: string; Minimum, Maximum: Int64): Int64;
+    function FloatField(const Name: string): Double;
+    function BoolField(const Name: string): Boolean;
+  end;
+
+function ProfileJSONValueIsScalar(Value: TJSONValue): Boolean;
+begin
+  Result := (Value is TJSONString) or (Value is TJSONNumber) or (Value is TJSONBool);
+end;
+
+procedure RequireFlatProfileJSON(const JSON: string);
+var
+  C: Char;
+  InString, Escaped, Opened, Closed: Boolean;
+begin
+  if (Length(JSON) = 0) or (Length(JSON) > MaxPrinterProfileJSONChars) then
+    raise EPrinterProfileError.Create('Printer profile JSON size is outside supported bounds.');
+  InString := False;
+  Escaped := False;
+  Opened := False;
+  Closed := False;
+  for C in JSON do
+    if InString then
+    begin
+      if Escaped then Escaped := False
+      else if C = '\' then Escaped := True
+      else if C = '"' then InString := False;
+    end
+    else if not CharInSet(C, [#9, #10, #13, ' ']) then
+    begin
+      if Closed then
+        raise EPrinterProfileError.Create('Unexpected content after the printer profile JSON object.');
+      if not Opened then
+      begin
+        if C <> '{' then
+          raise EPrinterProfileError.Create('A flat printer profile JSON object is required.');
+        Opened := True;
+      end
+      else
+      begin
+        if CharInSet(C, ['{', '[', ']']) then
+          raise EPrinterProfileError.Create('Nested printer profile JSON is not allowed.');
+        if C = '}' then Closed := True
+        else if C = '"' then InString := True;
+      end;
+    end;
+  if not (Opened and Closed and (not InString) and (not Escaped)) then
+    raise EPrinterProfileError.Create('The printer profile JSON object is incomplete.');
+end;
+
+function TProfileJSONReader.ValueOf(const Name: string): TJSONValue;
+begin
+  Result := Obj.GetValue(Name);
+  if Result = nil then
+    raise EPrinterProfileError.Create('Printer profile field missing: ' + Name);
+  if not ProfileJSONValueIsScalar(Result) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be scalar.');
+end;
+
+function TProfileJSONReader.TextField(const Name: string): string;
+var
+  Value: TJSONValue;
+begin
+  Value := ValueOf(Name);
+  if not (Value is TJSONString) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be text.');
+  Result := Value.Value;
+end;
+
+function TProfileJSONReader.IntField(const Name: string; Minimum,
+  Maximum: Int64): Int64;
+var
+  Value: TJSONValue;
+begin
+  Value := ValueOf(Name);
+  if not (Value is TJSONNumber) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be an integer.');
+  if not TryStrToInt64(Value.Value, Result) or (Result < Minimum) or (Result > Maximum) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name +
+      ' is outside its integer bounds.');
+end;
+
+function TProfileJSONReader.FloatField(const Name: string): Double;
+var
+  Value: TJSONValue;
+  Settings: TFormatSettings;
+begin
+  Value := ValueOf(Name);
+  if not (Value is TJSONNumber) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be numeric.');
+  Settings := TFormatSettings.Invariant;
+  if not TryStrToFloat(Value.Value, Result, Settings) or IsNan(Result) or IsInfinite(Result) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be finite.');
+end;
+
+function TProfileJSONReader.BoolField(const Name: string): Boolean;
+var
+  Value: TJSONValue;
+begin
+  Value := ValueOf(Name);
+  if not (Value is TJSONBool) then
+    raise EPrinterProfileError.Create('Printer profile field ' + Name + ' must be boolean.');
+  Result := TJSONBool(Value).AsBoolean;
+end;
+
+function ReadPrinterProfile(const JSON: string): TPrinterProfile;
+const
+  ProfileFieldNames: array[0..17] of string = (
+    'schemaVersion', 'profileId', 'revision', 'host', 'queueName', 'model',
+    'backend', 'widthUm', 'heightUm', 'gapUm', 'media', 'thermalMode',
+    'dotsPerMmX', 'dotsPerMmY', 'offsetXUm', 'offsetYUm', 'orientation',
+    'qualified');
+var
+  Parsed: TJSONValue;
+  Reader: TProfileJSONReader;
+  Allowed: string;
+  Index, Other: Integer;
+  Name: string;
+  Found: Boolean;
+begin
+  RequireFlatProfileJSON(JSON);
+  Parsed := TJSONObject.ParseJSONValue(JSON, True, False);
+  try
+    if not (Parsed is TJSONObject) then
+      raise EPrinterProfileError.Create('Printer profile JSON is invalid.');
+    Reader.Obj := TJSONObject(Parsed);
+    for Index := 0 to Reader.Obj.Count - 1 do
+    begin
+      Name := Reader.Obj.Pairs[Index].JsonString.Value;
+      Found := False;
+      for Allowed in ProfileFieldNames do
+        if Name = Allowed then Found := True;
+      if not Found then
+        raise EPrinterProfileError.Create('Unknown printer profile field.');
+      for Other := 0 to Index - 1 do
+        if Reader.Obj.Pairs[Other].JsonString.Value = Name then
+          raise EPrinterProfileError.Create('Duplicate printer profile field.');
+    end;
+    Result := Default(TPrinterProfile);
+    Result.SchemaVersion := Integer(Reader.IntField('schemaVersion', 1, 1));
+    Result.ProfileID := Reader.IntField('profileId', 1, High(Int64));
+    Result.Revision := Integer(Reader.IntField('revision', 1, High(Integer)));
+    Result.Host := Reader.TextField('host');
+    Result.QueueName := Reader.TextField('queueName');
+    Result.Model := Reader.TextField('model');
+    Result.Backend := Reader.TextField('backend');
+    Result.Media := Reader.TextField('media');
+    Result.ThermalMode := Reader.TextField('thermalMode');
+    Result.WidthUm := Integer(Reader.IntField('widthUm', 1, MaxSlipUm));
+    Result.HeightUm := Integer(Reader.IntField('heightUm', 1, MaxSlipUm));
+    Result.GapUm := Integer(Reader.IntField('gapUm', 0, MaxSlipUm));
+    Result.OffsetXUm := Integer(Reader.IntField('offsetXUm', -MaxSlipUm, MaxSlipUm));
+    Result.OffsetYUm := Integer(Reader.IntField('offsetYUm', -MaxSlipUm, MaxSlipUm));
+    Result.DotsPerMmX := Reader.FloatField('dotsPerMmX');
+    Result.DotsPerMmY := Reader.FloatField('dotsPerMmY');
+    Result.Orientation := Integer(Reader.IntField('orientation', 0, 270));
+    Result.Qualified := Reader.BoolField('qualified');
+    ValidatePrinterProfile(Result);
+  finally
+    Parsed.Free;
+  end;
 end;
 
 function DefaultPrinterProfile: TPrinterProfile;

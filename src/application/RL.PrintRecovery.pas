@@ -73,6 +73,9 @@ type
     ProfileRevision: Integer;
     DispatchID, LabelID, JobID, AttemptID: Int64;
     CopyNumber: Integer;
+    // The frozen profile JSON as read and hash-verified from the protected
+    // queue; carried for the supervised physical test path only.
+    ProfileJSON: string;
   end;
 
   TQueueAuthorization = record
@@ -173,6 +176,17 @@ type
     Last: TPrintAttemptResult;
   end;
 
+  IPhysicalTestBackendProvider = interface
+    ['{6A2E5A4F-8B1D-4F72-9D63-2C0F6A7E5B31}']
+    // Supplies the physical test backend for one claimed attempt, after the
+    // test gate accepted the attempt and before submission authorization, so
+    // that a refusal is a safe pre-authorization failure. Returning False
+    // refuses the attempt; Detail carries the operator-facing reason.
+    function ResolveBackend(const Claim: TQueueClaim;
+      const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+      out Detail: string): Boolean;
+  end;
+
   TPrintAttemptProcessor = class
   private
     FQueue: IPrintAgentQueuePort;
@@ -181,6 +195,7 @@ type
     FInjector: IPrintFailureInjector;
     FBarrier: IPrintSynchronizationBarrier;
     FPhysicalTestGate: IPhysicalTestGate;
+    FBackendProvider: IPhysicalTestBackendProvider;
     procedure Checkpoint(Point: TPrintFailurePoint; const Detail: string = '');
     function BuildRequest(const Claim: TQueueClaim; const Material: TQueuedPrintMaterial;
       const DocumentTag: string; out Request: TPrintSubmissionRequest): Boolean;
@@ -194,7 +209,8 @@ type
     constructor Create(const Queue: IPrintAgentQueuePort; const Backend: IPrinterBackend;
       const Clock: IPrinterClock; const Injector: IPrintFailureInjector = nil;
       const Barrier: IPrintSynchronizationBarrier = nil;
-      const PhysicalTestGate: IPhysicalTestGate = nil);
+      const PhysicalTestGate: IPhysicalTestGate = nil;
+      const BackendProvider: IPhysicalTestBackendProvider = nil);
     function ProcessNext(Generation: Int64; const Epoch: string): TPrintAttemptResult;
     function ProcessBatch(Generation: Int64; const Epoch: string;
       MaxAttempts: Integer): TPrintBatchResult;
@@ -279,18 +295,28 @@ end;
 constructor TPrintAttemptProcessor.Create(const Queue: IPrintAgentQueuePort;
   const Backend: IPrinterBackend; const Clock: IPrinterClock;
   const Injector: IPrintFailureInjector; const Barrier: IPrintSynchronizationBarrier;
-  const PhysicalTestGate: IPhysicalTestGate);
+  const PhysicalTestGate: IPhysicalTestGate;
+  const BackendProvider: IPhysicalTestBackendProvider);
 begin
   inherited Create;
-  if (Queue = nil) or (Backend = nil) or (Clock = nil) then
+  if (Queue = nil) or (Clock = nil) then
     raise EPrintQueueError.Create(qekInvalidInput,
       'The print attempt processor requires queue, backend and clock ports.');
+  if (Backend = nil) and (BackendProvider = nil) then
+    raise EPrintQueueError.Create(qekInvalidInput,
+      'The print attempt processor requires a backend or a backend provider.');
+  // A per-attempt backend provider is part of the supervised physical test
+  // path, so it is only meaningful under the physical test gate. Fail closed.
+  if (BackendProvider <> nil) and (PhysicalTestGate = nil) then
+    raise EPrintQueueError.Create(qekInvalidInput,
+      'A physical test backend provider requires the physical test gate.');
   FQueue := Queue;
   FBackend := Backend;
   FClock := Clock;
   FInjector := Injector;
   FBarrier := Barrier;
   FPhysicalTestGate := PhysicalTestGate;
+  FBackendProvider := BackendProvider;
 end;
 
 procedure TPrintAttemptProcessor.Checkpoint(Point: TPrintFailurePoint; const Detail: string);
@@ -391,6 +417,7 @@ var
   Target: TQueueAttemptState;
   TestTarget: TPhysicalTestAttemptTarget;
   AttemptIdentity: TQueueAttemptIdentity;
+  AttemptBackend: IPrinterBackend;
   Detail: string;
   CanSubmit: Boolean;
 begin
@@ -562,12 +589,35 @@ begin
     end;
   end;
 
+  // The supervised physical test path resolves its backend per attempt, after
+  // the gate accepted the claimed attempt and before authorization, so a
+  // provider refusal is a safe pre-authorization failure. Production attempts
+  // keep the configured backend and never consult the provider.
+  AttemptBackend := FBackend;
+  Detail := '';
+  if FBackendProvider <> nil then
+  begin
+    if not FBackendProvider.ResolveBackend(Claim, Material, AttemptBackend, Detail) then
+    begin
+      Result.Outcome := paoTestModeRefused;
+      Result.ErrorText := Detail;
+      try
+        FinishFailedSafe(Claim, Generation, Claim.QueueName,
+          'TEST PRINTING refused before authorization: ' + Detail);
+      except
+        // The conservative outcome remains a refusal; queue state is unchanged.
+      end;
+      Result.PersistedState := FQueue.AttemptState(AttemptID);
+      Exit;
+    end;
+  end;
+
   Preliminary := Default(TPrintSubmissionRequest);
   CanSubmit := BuildRequest(Claim, Material, 'PREFLIGHT', Preliminary);
   if CanSubmit then
   begin
     try
-      Snapshot := FBackend.Capabilities(Preliminary);
+      Snapshot := AttemptBackend.Capabilities(Preliminary);
     except
       on E: Exception do
       begin
@@ -699,7 +749,7 @@ begin
 
   Result.BackendInvoked := True;
   try
-    Receipt := FBackend.Submit(Request);
+    Receipt := AttemptBackend.Submit(Request);
   except
     on E: EInjectedPrintFailure do
     begin

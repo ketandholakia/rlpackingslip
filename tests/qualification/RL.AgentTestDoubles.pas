@@ -5,10 +5,12 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
+  RL.PrintBackend,
   RL.PrintAgent,
   RL.PrintAgentConfig,
   RL.PrintAgentPorts,
   RL.PrintAgentQueueContract,
+  RL.PhysicalTestMode,
   RL.PrintRecovery,
   RL.MockPrintQueue;
 
@@ -29,6 +31,47 @@ type
   public
     constructor Create(Host: TFakeAgentHostLock);
     destructor Destroy; override;
+  end;
+
+  TFakePhysicalTestGate = class(TInterfacedObject, IPhysicalTestGate)
+  public
+    BeforeClaimCount, CandidateCount, ClaimedCount, BeginSendCount: Integer;
+    // When set, the gate maintains a ledger like the real file guard: BeginSend
+    // counts the send and marks it unresolved before the physical output, and
+    // the Confirm calls resolve it. Status reports the modeled values.
+    ModelLedger: Boolean;
+    LedgerSentLabels, LedgerMaxLabels: Integer;
+    LedgerUnresolved: Boolean;
+    function Active: Boolean;
+    function NoticeText: string;
+    function SessionSnapshot: TPhysicalTestSession;
+    procedure CheckSession;
+    procedure CheckBinding(const QueueName, HostName: string;
+      ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string);
+    procedure CheckBeforeClaim;
+    procedure CheckTarget(const QueueName: string; ProfileID: Int64;
+      ProfileRevision: Integer; const BindingHash: string);
+    procedure CheckSubmission(const QueueName, HostName: string;
+      ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string;
+      LabelCount: Integer; const RequestUUID: string = '');
+    procedure ReserveSubmission(const Reservation: TPhysicalTestReservation);
+    procedure BindSubmission(const RequestUUID, Fingerprint: string; JobID: Int64);
+    procedure CheckCandidateAttempt(const Target: TPhysicalTestAttemptTarget);
+    procedure CheckClaimedAttempt(const Target: TPhysicalTestAttemptTarget);
+    procedure BeginSend(const Target: TPhysicalTestAttemptTarget);
+    procedure ConfirmAccepted(AttemptID: Int64);
+    procedure ConfirmUnknown(AttemptID: Int64; const Detail: string);
+    function Status: TPhysicalTestStatus;
+  end;
+
+  TFakeTestBackendProvider = class(TInterfacedObject, IPhysicalTestBackendProvider)
+  public
+    Refuse: Boolean;
+    Backend: IPrinterBackend;
+    ResolveCount: Integer;
+    function ResolveBackend(const Claim: TQueueClaim;
+      const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+      out Detail: string): Boolean;
   end;
 
   TFakeAgentQueueConnection = class(TInterfacedObject, IPrintAgentQueueConnection)
@@ -155,6 +198,121 @@ begin
   FHost.LeaseHeld := False;
   FHost.Events := FHost.Events + 'unlock;';
   inherited;
+end;
+
+function TFakePhysicalTestGate.Active: Boolean;
+begin
+  Result := True;
+end;
+
+function TFakePhysicalTestGate.NoticeText: string;
+begin
+  Result := 'TEST PRINTING ACTIVE';
+end;
+
+function TFakePhysicalTestGate.SessionSnapshot: TPhysicalTestSession;
+begin
+  Result := Default(TPhysicalTestSession);
+end;
+
+procedure TFakePhysicalTestGate.CheckSession;
+begin
+end;
+
+procedure TFakePhysicalTestGate.CheckBinding(const QueueName, HostName: string;
+  ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string);
+begin
+end;
+
+procedure TFakePhysicalTestGate.CheckBeforeClaim;
+begin
+  Inc(BeforeClaimCount);
+end;
+
+procedure TFakePhysicalTestGate.CheckTarget(const QueueName: string;
+  ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string);
+begin
+end;
+
+procedure TFakePhysicalTestGate.CheckSubmission(const QueueName,
+  HostName: string; ProfileID: Int64; ProfileRevision: Integer;
+  const BindingHash: string; LabelCount: Integer; const RequestUUID: string);
+begin
+end;
+
+procedure TFakePhysicalTestGate.ReserveSubmission(
+  const Reservation: TPhysicalTestReservation);
+begin
+end;
+
+procedure TFakePhysicalTestGate.BindSubmission(const RequestUUID,
+  Fingerprint: string; JobID: Int64);
+begin
+end;
+
+procedure TFakePhysicalTestGate.CheckCandidateAttempt(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+  Inc(CandidateCount);
+end;
+
+procedure TFakePhysicalTestGate.CheckClaimedAttempt(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+  Inc(ClaimedCount);
+end;
+
+procedure TFakePhysicalTestGate.BeginSend(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+  Inc(BeginSendCount);
+  if ModelLedger then
+  begin
+    Inc(LedgerSentLabels);
+    LedgerUnresolved := True;
+  end;
+end;
+
+procedure TFakePhysicalTestGate.ConfirmAccepted(AttemptID: Int64);
+begin
+  if ModelLedger then LedgerUnresolved := False;
+end;
+
+procedure TFakePhysicalTestGate.ConfirmUnknown(AttemptID: Int64;
+  const Detail: string);
+begin
+  if ModelLedger then LedgerUnresolved := False;
+end;
+
+function TFakePhysicalTestGate.Status: TPhysicalTestStatus;
+begin
+  Result := Default(TPhysicalTestStatus);
+  Result.LedgerReady := True;
+  if ModelLedger then
+  begin
+    Result.SentLabels := LedgerSentLabels;
+    Result.MaxLabels := LedgerMaxLabels;
+    Result.Unresolved := LedgerUnresolved;
+  end;
+end;
+
+function TFakeTestBackendProvider.ResolveBackend(const Claim: TQueueClaim;
+  const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+  out Detail: string): Boolean;
+begin
+  Inc(ResolveCount);
+  if Refuse then
+  begin
+    Backend := nil;
+    Detail := 'The approved test printer is not connected for this attempt.';
+    Result := False;
+  end
+  else
+  begin
+    Backend := Self.Backend;
+    Detail := '';
+    Result := True;
+  end;
 end;
 
 constructor TFakeAgentQueueConnection.Create(Queue: TMockPrintQueue);
