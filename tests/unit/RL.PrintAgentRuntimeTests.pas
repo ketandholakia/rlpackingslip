@@ -26,7 +26,8 @@ uses
   RL.MockPrinterBackend,
   RL.MockPrintQueue,
   RL.PrintTestFixtures,
-  RL.AgentTestDoubles;
+  RL.AgentTestDoubles,
+  RL.SupervisedTestExit;
 
 type
   [TestFixture]
@@ -98,6 +99,9 @@ type
     [Test] procedure StatusSnapshotTracksIdentityAndCounts;
     [Test] procedure CancellationIsObservedImmediately;
     [Test] procedure EventDelayCancelsWithoutSleepLoop;
+    [Test] procedure ProviderSatisfiesBackendPresenceUnderGate;
+    [Test] procedure ProviderWithoutGateStaysUnavailable;
+    [Test] procedure DatabaseFailureAfterBackendAcceptRequiresUnclearExit;
   end;
 
 implementation
@@ -870,6 +874,95 @@ begin
   Assert.IsTrue(Delay.Wait(0, Cancellation));
   Cancellation.Request;
   Assert.IsFalse(Delay.Wait(1000, Cancellation));
+end;
+
+procedure TPrintAgentRuntimeTests.ProviderSatisfiesBackendPresenceUnderGate;
+var
+  Gate: TFakePhysicalTestGate;
+  Provider: TFakeTestBackendProvider;
+  Iteration: TAgentIterationResult;
+begin
+  // A provider alone is treated as backend presence only under the physical
+  // test gate: start succeeds without any production backend and the attempt
+  // resolves through the provider.
+  SeedSingle(9001);
+  Gate := TFakePhysicalTestGate.Create;
+  Provider := TFakeTestBackendProvider.Create;
+  Provider.Backend := FBackend;
+  FRuntime.Free;
+  FRuntime := TPrintAgentRuntime.Create(FConfig, FHostLock, FFactory, nil,
+    FClock, FDiagnostics, FDelay, Gate, Provider);
+  Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
+  Iteration := FRuntime.RunSingleIteration;
+  Assert.AreEqual(Ord(aioProcessed), Ord(Iteration.Outcome));
+  Assert.AreEqual(Ord(paoSubmitted), Ord(Iteration.Attempt.Outcome));
+  Assert.AreEqual(1, FBackendImpl.InvocationCount);
+  Assert.AreEqual(1, Provider.ResolveCount);
+  // Both the runtime's pre-claim refusal and the processor's own
+  // before-claim gate check consult the gate for one attempt.
+  Assert.AreEqual(2, Gate.BeforeClaimCount);
+end;
+
+procedure TPrintAgentRuntimeTests.ProviderWithoutGateStaysUnavailable;
+var
+  Provider: TFakeTestBackendProvider;
+begin
+  // Without the gate the provider is ignored and the start stays backend
+  // unavailable; the provider backend is never invoked.
+  Provider := TFakeTestBackendProvider.Create;
+  Provider.Backend := FBackend;
+  FRuntime.Free;
+  FRuntime := TPrintAgentRuntime.Create(FConfig, FHostLock, FFactory, nil,
+    FClock, FDiagnostics, FDelay, nil, Provider);
+  Assert.AreEqual(Ord(asoBackendUnavailable), Ord(FRuntime.Start));
+  Assert.AreEqual(0, Provider.ResolveCount);
+  Assert.AreEqual(0, FBackendImpl.InvocationCount);
+  FRuntime.Free;
+  FRuntime := nil;
+end;
+
+procedure TPrintAgentRuntimeTests.DatabaseFailureAfterBackendAcceptRequiresUnclearExit;
+var
+  Gate: TFakePhysicalTestGate;
+  Provider: TFakeTestBackendProvider;
+  Iteration: TAgentIterationResult;
+  Verdict: TSupervisedTestVerdict;
+begin
+  // End to end through the processor and the runtime: the database fails
+  // while committing the result after the backend accepted the label. Finish
+  // raises a real EPrintQueueError and the later AttemptState read fails
+  // inside the processor's error handler, so the exception leaves the
+  // processor and the iteration carries only a default attempt record - no
+  // attempt identity, no persisted state. The test ledger, which BeginSend
+  // wrote before the physical send, is the only witness that a send happened,
+  // so the supervised-test verdict must fail closed to exit 8 with no reprint
+  // wording and no claim that the run stopped before any attempt.
+  SeedSingle(9001);
+  Gate := TFakePhysicalTestGate.Create;
+  Gate.ModelLedger := True;
+  Gate.LedgerMaxLabels := 1;
+  Provider := TFakeTestBackendProvider.Create;
+  Provider.Backend := FBackend;
+  FQueueImpl.FailFinishWithQueueError := True;
+  FQueueImpl.FailAttemptStateAfterFinishFailure := True;
+  FRuntime.Free;
+  FRuntime := TPrintAgentRuntime.Create(FConfig, FHostLock, FFactory, nil,
+    FClock, FDiagnostics, FDelay, Gate, Provider);
+  Assert.AreEqual(Ord(asoReady), Ord(FRuntime.Start));
+  Iteration := FRuntime.RunSingleIteration;
+  Assert.AreEqual(Ord(aioDisconnected), Ord(Iteration.Outcome));
+  Assert.AreEqual<Int64>(0, Iteration.Attempt.AttemptID);
+  Assert.IsFalse(Iteration.Attempt.BackendInvoked);
+  Assert.AreEqual(1, FBackendImpl.ExternalAcceptanceCount);
+  Assert.AreEqual(1, Gate.BeginSendCount);
+  Verdict := SupervisedTestSettledVerdict(Iteration, Gate.Status);
+  Assert.AreEqual(8, Verdict.ExitCode);
+  Assert.IsTrue(Pos('sent 1 of 1', Verdict.Summary) > 0, Verdict.Summary);
+  Assert.IsTrue(Pos('unresolved: yes', Verdict.Summary) > 0, Verdict.Summary);
+  Assert.IsTrue(Pos('reprint', Verdict.Guidance) = 0, Verdict.Guidance);
+  Assert.IsTrue(Pos('reprint', Verdict.Summary) = 0, Verdict.Summary);
+  Assert.IsTrue(Pos('before any attempt', Verdict.Guidance) = 0, Verdict.Guidance);
+  Assert.IsTrue(Pos('before any send', Verdict.Guidance) = 0, Verdict.Guidance);
 end;
 
 end.

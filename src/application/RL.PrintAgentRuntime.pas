@@ -65,6 +65,7 @@ type
     FDiagnostics: IPrintAgentDiagnostics;
     FDelay: IPrintAgentDelay;
     FPhysicalTestGate: IPhysicalTestGate;
+    FBackendProvider: IPhysicalTestBackendProvider;
     FCancellation: IPrintAgentCancellation;
     FStatus: TPrintAgentStatusTracker;
     FLifecycle: TPrintAgentLifecycle;
@@ -95,12 +96,14 @@ type
       var Result: TAgentIterationResult);
     procedure RunLoop;
     function GetState: TAgentLifecycleState;
+    function BackendPresent: Boolean;
   public
     constructor Create(const Configuration: TAgentConfiguration;
       const HostLock: IPrintAgentHostLock; const QueueFactory: IPrintAgentQueueConnectionFactory;
       const Backend: IPrinterBackend; const Clock: IPrinterClock;
       const Diagnostics: IPrintAgentDiagnostics = nil; const Delay: IPrintAgentDelay = nil;
-      const PhysicalTestGate: IPhysicalTestGate = nil);
+      const PhysicalTestGate: IPhysicalTestGate = nil;
+      const BackendProvider: IPhysicalTestBackendProvider = nil);
     destructor Destroy; override;
     function Start: TAgentStartOutcome;
     procedure StartBackground;
@@ -148,7 +151,8 @@ constructor TPrintAgentRuntime.Create(const Configuration: TAgentConfiguration;
   const HostLock: IPrintAgentHostLock; const QueueFactory: IPrintAgentQueueConnectionFactory;
   const Backend: IPrinterBackend; const Clock: IPrinterClock;
   const Diagnostics: IPrintAgentDiagnostics; const Delay: IPrintAgentDelay;
-  const PhysicalTestGate: IPhysicalTestGate);
+  const PhysicalTestGate: IPhysicalTestGate;
+  const BackendProvider: IPhysicalTestBackendProvider);
 begin
   inherited Create;
   if (HostLock = nil) or (QueueFactory = nil) or (Clock = nil) then
@@ -160,6 +164,11 @@ begin
   FClock := Clock;
   FDiagnostics := Diagnostics;
   FPhysicalTestGate := PhysicalTestGate;
+  // A physical test backend provider is only meaningful under the physical
+  // test gate; an unaccompanied provider is ignored and startup reports the
+  // backend as unavailable (fail closed).
+  if (BackendProvider <> nil) and (PhysicalTestGate <> nil) then
+    FBackendProvider := BackendProvider;
   if Delay = nil then FDelay := TEventAgentDelay.Create
   else FDelay := Delay;
   FCancellation := TPrintAgentCancellation.Create;
@@ -196,6 +205,14 @@ end;
 function TPrintAgentRuntime.GetState: TAgentLifecycleState;
 begin
   Result := FLifecycle.State;
+end;
+
+// The production backend is configured directly; the supervised physical test
+// path supplies its backend per attempt through the provider. Both count as a
+// present backend for startup and iteration guarding.
+function TPrintAgentRuntime.BackendPresent: Boolean;
+begin
+  Result := (FBackend <> nil) or (FBackendProvider <> nil);
 end;
 
 procedure TPrintAgentRuntime.SetState(ToState: TAgentLifecycleState);
@@ -409,7 +426,7 @@ begin
   FLastHeartbeatUtc := FClock.NowUtc;
   FStatus.RecordHeartbeat(FLastHeartbeatUtc);
   FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock, nil, nil,
-    FPhysicalTestGate);
+    FPhysicalTestGate, FBackendProvider);
   FConflictCount := 0;
   FStatus.SetQueueFlags(False, False);
   SetState(alsReady);
@@ -498,7 +515,7 @@ begin
       begin
         if FProcessor = nil then
           FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock, nil, nil,
-            FPhysicalTestGate);
+            FPhysicalTestGate, FBackendProvider);
         FStatus.SetQueueFlags(False, False);
         if FLifecycle.State = alsPaused then
         begin
@@ -591,7 +608,7 @@ begin
       end;
     end;
   end;
-  if FBackend = nil then
+  if not BackendPresent then
   begin
     SetState(alsBackendUnavailable);
     FStatus.SetBackend(False, 'WINDOWS_PRINTER_BACKEND_NOT_IMPLEMENTED', FClock.NowUtc);
@@ -853,7 +870,7 @@ begin
     Result.Outcome := aioStopped;
     Exit;
   end;
-  if (FConnection = nil) or (FBackend = nil) or (FProcessor = nil) then
+  if (FConnection = nil) or (not BackendPresent) or (FProcessor = nil) then
   begin
     Result.Outcome := aioDisconnected;
     Exit;

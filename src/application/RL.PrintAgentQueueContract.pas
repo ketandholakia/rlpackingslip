@@ -323,6 +323,7 @@ begin
     Result.Material.DispatchID := Claim.DispatchID;
     Result.Material.AttemptID := Claim.AttemptID;
     Result.Material.CopyNumber := Claim.CopyNumber;
+    Result.Material.ProfileJSON := ProfileJSON;
     Missing := '';
     if Result.Material.AttemptID <= 0 then Missing := Missing + 'ATTEMPT_ID;';
     if Result.Material.JobID <= 0 then Missing := Missing + 'JOB_ID;';

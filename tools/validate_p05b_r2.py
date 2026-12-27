@@ -1,4 +1,4 @@
-"""P05B-R2 source/package checks only. No Delphi compilation or runtime execution."""
+﻿"""P05B-R2 source/package checks only. No Delphi compilation or runtime execution."""
 from pathlib import Path
 import ast, hashlib, json, re
 root=Path(__file__).resolve().parents[1]
@@ -73,19 +73,19 @@ for name in new_names:
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 assert 'RL.PrintRequestHardeningTests in ' in dpr
 assert 'RegisterTestFixture(TPrintRequestHardeningTests)' in dpr
-assert 'Results.PassCount <> 913' in dpr
+assert 'Results.PassCount <> 1001' in dpr
 legacy={'RL.IssuedLabelCatalogTests':25,'RL.PrintRequestTests':50}
 for fixture,count in legacy.items():
     text=read(f'tests/unit/{fixture}.pas')
     assert len(re.findall(r'\[Test\]\s*procedure \w+',text))==count,fixture
 unit_count=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                for p in (root/'tests').rglob('*.pas'))
-assert unit_count==981
+assert unit_count==1070
 unit=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure \w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(913, 68, 981)
+assert (unit,integration,unit_count)==(1001, 69, 1070)
 for p in list((root/'tools').glob('*.py'))+list((root/'tests/integration').glob('*.py')):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 print('PASS R2 package: 001-011 preserved, 012 mapped/pinned, only module-only lock grant (no role/user/PUBLIC expansion), supersession lock/check present, conservative numeric error mapping, typed recovery/supervised evidence, hardened journal, 29 R2 regression methods preserved; prior 356 plus 92 P05-D plus 32 P05-D-R1 methods = 480 authored (423 unit/57 integration).')

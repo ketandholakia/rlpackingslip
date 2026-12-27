@@ -5,6 +5,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.SyncObjs,
   DUnitX.TestFramework,
   RL.FixedSlipModel,
   RL.SlipGeometry,
@@ -14,6 +15,7 @@ uses
   RL.MockPrinterBackend,
   RL.FakeWindowsPrintApi,
   RL.WindowsPrintBackend,
+  RL.PhysicalTestPrintBackend,
   RL.WindowsPrinterTestFixtures;
 
 type
@@ -26,11 +28,16 @@ type
     FRequest: TPrintSubmissionRequest;
     FFake: TFakeWindowsPrintApi;
     FClock: IPrinterClock;
+    FClockImpl: TMockPrinterClock;
     FBackend: IPrinterBackend;
     procedure AllApiCountsZero;
     function NetworkBackendWithPort(const QueuePortName, IPAddress,
       HostName: string; PortNumber: Integer;
       Protocol: TPrinterPortProtocol): IPrinterBackend;
+    function BoundedBackend(const Runner: IDiscoveryRunner; PreOpenMs,
+      RecheckMs: Integer): IPrinterBackend;
+    function NetworkBoundedBackend(const Runner: IDiscoveryRunner; PreOpenMs,
+      RecheckMs: Integer): IPrinterBackend;
   public
     [Setup] procedure Setup;
     [TearDown] procedure TearDown;
@@ -89,9 +96,84 @@ type
     [Test] procedure BlockedCapabilityDiscoveryHoldsOpenJobUntilReleased;
     [Test] procedure BlockedFinalPortCheckHoldsOpenJobUntilReleased;
     [Test] procedure BlockedStartDocumentFailureIsUnknownAndAbortedOnce;
+    [Test] procedure BudgetWithoutRunnerFailsClosed;
+    [Test] procedure ZeroBudgetWithRunnerStaysInline;
+    [Test] procedure BoundedDiscoveryRunsOnRunnerAndAccepts;
+    [Test] procedure BoundedDiscoveryExpiryIsSafeFailure;
+    [Test] procedure SharedAttemptDeadlineExpiresOnSecondPass;
+    [Test] procedure RecheckExpiryIsSafeFailureBeforeStartDocument;
+    [Test] procedure RecheckWithinBudgetAcceptsBeforeStartDocument;
+    [Test] procedure RealRunnerCompletesInlineForZeroBudget;
+    [Test] procedure RealRunnerAbandonedOperationStillSettles;
+    [Test] procedure DeferredOperationKeepsBackendAliveAfterCallerRelease;
   end;
 
 implementation
+
+type
+  // Discovery runner doubles for the bounded budget tests. The deferred
+  // runner captures the operation and runs it only when the test releases it;
+  // the once-only runner executes the first operation and abandons the rest.
+  TDeferredDiscoveryRunner = class(TInterfacedObject, IDiscoveryRunner)
+  private
+    FDeferred: TProc;
+  public
+    RunCount: Integer;
+    procedure Run(const Operation: TProc; BudgetMs: Integer;
+      out Completed: Boolean);
+    procedure RunDeferred;
+  end;
+
+  TOnceDiscoveryRunner = class(TInterfacedObject, IDiscoveryRunner)
+  public
+    RunCount: Integer;
+    procedure Run(const Operation: TProc; BudgetMs: Integer;
+      out Completed: Boolean);
+  end;
+
+  TSilentDiscoveryRunner = class(TInterfacedObject, IDiscoveryRunner)
+  public
+    RunCount: Integer;
+    procedure Run(const Operation: TProc; BudgetMs: Integer;
+      out Completed: Boolean);
+  end;
+
+procedure TDeferredDiscoveryRunner.Run(const Operation: TProc;
+  BudgetMs: Integer; out Completed: Boolean);
+begin
+  Inc(RunCount);
+  FDeferred := Operation;
+  Completed := False;
+end;
+
+procedure TDeferredDiscoveryRunner.RunDeferred;
+var
+  Operation: TProc;
+begin
+  Operation := FDeferred;
+  FDeferred := nil;
+  if Assigned(Operation) then Operation;
+end;
+
+procedure TOnceDiscoveryRunner.Run(const Operation: TProc;
+  BudgetMs: Integer; out Completed: Boolean);
+begin
+  Inc(RunCount);
+  if RunCount = 1 then
+  begin
+    Operation;
+    Completed := True;
+  end
+  else
+    Completed := False;
+end;
+
+procedure TSilentDiscoveryRunner.Run(const Operation: TProc;
+  BudgetMs: Integer; out Completed: Boolean);
+begin
+  Inc(RunCount);
+  Completed := False;
+end;
 
 procedure TWindowsPrintBackendTests.Setup;
 begin
@@ -99,7 +181,8 @@ begin
   FGeometry := MakeNominalGeometry(FProfile);
   FProof := MakeProofWithInk(FGeometry, 100, 200, 300, 400);
   FFake := TFakeWindowsPrintApi.Create(FProfile);
-  FClock := TMockPrinterClock.Create(EncodeDate(2026, 12, 22) + 0.5);
+  FClockImpl := TMockPrinterClock.Create(EncodeDate(2026, 12, 22) + 0.5);
+  FClock := FClockImpl;
   FBackend := TWindowsPrintBackend.Create(FProfile, FFake, FClock,
     MakeBackendOptions(FProfile));
   FRequest := MakeSubmissionRequest(FProfile, FGeometry, FProof);
@@ -109,6 +192,37 @@ procedure TWindowsPrintBackendTests.TearDown;
 begin
   FBackend := nil;
   FClock := nil;
+  FClockImpl := nil;
+end;
+
+function TWindowsPrintBackendTests.BoundedBackend(const Runner: IDiscoveryRunner;
+  PreOpenMs, RecheckMs: Integer): IPrinterBackend;
+var
+  Options: TWindowsPrintBackendOptions;
+begin
+  Options := MakeBackendOptions(FProfile);
+  Options.PreOpenJobBudgetMs := PreOpenMs;
+  Options.RecheckBudgetMs := RecheckMs;
+  Options.Runner := Runner;
+  Result := TWindowsPrintBackend.Create(FProfile, FFake, FClock, Options);
+end;
+
+function TWindowsPrintBackendTests.NetworkBoundedBackend(
+  const Runner: IDiscoveryRunner; PreOpenMs, RecheckMs: Integer): IPrinterBackend;
+var
+  Queue: TPrinterQueueInfo;
+  Options: TWindowsPrintBackendOptions;
+begin
+  Queue := MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress);
+  FFake.SetQueue(Queue);
+  FFake.CapabilitiesValue := MakeNetworkCapsFor(FProfile, Queue);
+  FFake.SetStandardTcpIpPort(TestNetworkAddress, '',
+    ApprovedNetworkPortNumber, pppRaw);
+  Options := MakeNetworkBackendOptions(FProfile, TestNetworkAddress);
+  Options.PreOpenJobBudgetMs := PreOpenMs;
+  Options.RecheckBudgetMs := RecheckMs;
+  Options.Runner := Runner;
+  Result := TWindowsPrintBackend.Create(FProfile, FFake, FClock, Options);
 end;
 
 procedure TWindowsPrintBackendTests.AllApiCountsZero;
@@ -1410,6 +1524,222 @@ begin
     Worker.WaitFor;
     Worker.Free;
   end;
+end;
+
+procedure TWindowsPrintBackendTests.BudgetWithoutRunnerFailsClosed;
+var
+  Options: TWindowsPrintBackendOptions;
+begin
+  // A bounded discovery without a runner cannot be enforced and must not run
+  // unbounded: construction fails closed for each budget field.
+  Options := MakeBackendOptions(FProfile);
+  Options.PreOpenJobBudgetMs := 12000;
+  Assert.WillRaise(procedure
+    begin TWindowsPrintBackend.Create(FProfile, FFake, FClock, Options); end,
+    EPrintBackendError);
+  Options := MakeBackendOptions(FProfile);
+  Options.RecheckBudgetMs := 3000;
+  Assert.WillRaise(procedure
+    begin TWindowsPrintBackend.Create(FProfile, FFake, FClock, Options); end,
+    EPrintBackendError);
+end;
+
+procedure TWindowsPrintBackendTests.ZeroBudgetWithRunnerStaysInline;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // Zero budgets keep the production discovery path even when a runner is
+  // configured: the runner executes the operation inline (BudgetMs = 0) and
+  // the submission is accepted exactly as before.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Backend := BoundedBackend(Runner, 0, 0);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+  Assert.IsTrue(Receipt.AcceptedExternally);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.IsTrue(Runner.WaitForIdle(5000));
+end;
+
+procedure TWindowsPrintBackendTests.BoundedDiscoveryRunsOnRunnerAndAccepts;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Snapshot: TPrinterCapabilitySnapshot;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // Bounded discovery runs the full discovery chain on the detached runner;
+  // once it completes inside the budget the attempt is accepted.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Backend := BoundedBackend(Runner, 12000, 3000);
+  Snapshot := Backend.Capabilities(FRequest);
+  Assert.IsTrue(Snapshot.Available);
+  Assert.AreEqual(Ord(paAvailable), Ord(Snapshot.Availability));
+  Assert.AreEqual(1, FFake.CapabilitiesCalls);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+  Assert.IsTrue(Receipt.AcceptedExternally);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.IsTrue(Runner.WaitForIdle(5000));
+end;
+
+procedure TWindowsPrintBackendTests.BoundedDiscoveryExpiryIsSafeFailure;
+var
+  Runner: TSilentDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Snapshot: TPrinterCapabilitySnapshot;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // A discovery that never settles inside its budget is a safe pre-acceptance
+  // failure; no printer API work happens at all and the runner was consulted
+  // once per discovery pass.
+  Runner := TSilentDiscoveryRunner.Create;
+  Backend := BoundedBackend(Runner, 12000, 0);
+  Snapshot := Backend.Capabilities(FRequest);
+  Assert.IsFalse(Snapshot.Available);
+  Assert.IsTrue(Pos('TEST_PRE_OPEN_JOB_BUDGET_EXHAUSTED', Snapshot.Detail) > 0);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsFalse(Receipt.AcceptedExternally);
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('TEST_PRE_OPEN_JOB_BUDGET_EXHAUSTED', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.BackendAvailableCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+  Assert.AreEqual(2, Runner.RunCount);
+end;
+
+procedure TWindowsPrintBackendTests.SharedAttemptDeadlineExpiresOnSecondPass;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Snapshot: TPrinterCapabilitySnapshot;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // The preflight capabilities pass and the in-submit pre-OpenJob pass share
+  // one per-attempt deadline: after the mock clock moves past the budget the
+  // second pass refuses before any discovery work runs again.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Backend := BoundedBackend(Runner, 1000, 0);
+  Snapshot := Backend.Capabilities(FRequest);
+  Assert.IsTrue(Snapshot.Available);
+  Assert.AreEqual(1, FFake.CapabilitiesCalls);
+  FClockImpl.AdvanceMilliseconds(1500);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(Pos('TEST_PRE_OPEN_JOB_BUDGET_EXHAUSTED', Receipt.Detail) > 0);
+  Assert.AreEqual(1, FFake.CapabilitiesCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.IsTrue(Runner.WaitForIdle(5000));
+end;
+
+procedure TWindowsPrintBackendTests.RecheckExpiryIsSafeFailureBeforeStartDocument;
+var
+  Runner: TOnceDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // The post-OpenJob port re-read is bounded separately: when its budget
+  // expires the attempt fails safe before StartDocument with OpenJob already
+  // called and no document started.
+  Runner := TOnceDiscoveryRunner.Create;
+  Backend := NetworkBoundedBackend(Runner, 12000, 3000);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsFalse(Receipt.AcceptedExternally);
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('TEST_RECHECK_BUDGET_EXHAUSTED', Receipt.Detail) > 0);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+  Assert.AreEqual(2, Runner.RunCount);
+end;
+
+procedure TWindowsPrintBackendTests.RecheckWithinBudgetAcceptsBeforeStartDocument;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // A direct-network session whose bounded recheck completes re-reads the
+  // queue and port on the runner and proceeds to StartDocument; the attempt
+  // is accepted exactly as in the unbounded production path.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Backend := NetworkBoundedBackend(Runner, 12000, 3000);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+  Assert.IsTrue(Receipt.AcceptedExternally);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+  Assert.IsTrue(Runner.WaitForIdle(5000));
+end;
+
+procedure TWindowsPrintBackendTests.RealRunnerCompletesInlineForZeroBudget;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Executed: Integer;
+  Completed: Boolean;
+begin
+  // The real runner executes a zero-budget operation inline on the caller and
+  // reports completion without any worker thread.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Executed := 0;
+  Runner.Run(procedure begin Inc(Executed); end, 0, Completed);
+  Assert.IsTrue(Completed);
+  Assert.AreEqual(1, Executed);
+  Assert.IsTrue(Runner.WaitForIdle(1000));
+end;
+
+procedure TWindowsPrintBackendTests.RealRunnerAbandonedOperationStillSettles;
+var
+  Runner: TPhysicalTestDiscoveryRunner;
+  Release: TEvent;
+  Executed: Integer;
+  Completed: Boolean;
+begin
+  // A worker that misses its budget is abandoned without being joined and
+  // still settles on its own once its work can proceed.
+  Runner := TPhysicalTestDiscoveryRunner.Create;
+  Release := TEvent.Create(nil, True, False, '');
+  Executed := 0;
+  Runner.Run(
+    procedure
+    begin
+      Release.WaitFor(10000);
+      Inc(Executed);
+    end, 1, Completed);
+  Assert.IsFalse(Completed);
+  Release.SetEvent;
+  Assert.IsTrue(Runner.WaitForIdle(5000));
+  Assert.AreEqual(1, Executed);
+  Release.Free;
+end;
+
+procedure TWindowsPrintBackendTests.DeferredOperationKeepsBackendAliveAfterCallerRelease;
+var
+  Runner: TDeferredDiscoveryRunner;
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // The abandoned discovery closure holds counted references to the backend,
+  // the API and the shared result: after the caller releases its own
+  // references, running the deferred operation still executes the live
+  // discovery chain instead of touching freed memory.
+  Runner := TDeferredDiscoveryRunner.Create;
+  Backend := BoundedBackend(Runner, 12000, 0);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.AreEqual(0, FFake.EnumerateQueuesCalls);
+  Assert.AreEqual(1, Runner.RunCount);
+  Backend := nil;
+  Runner.RunDeferred;
+  Assert.AreEqual(1, Runner.RunCount);
+  Assert.AreEqual(1, FFake.EnumerateQueuesCalls);
+  Assert.AreEqual(1, FFake.CapabilitiesCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
 end;
 
 end.

@@ -1,4 +1,4 @@
-"""P05-D-R1 source, migration-013, adapter, runtime, tests and evidence checks.
+﻿"""P05-D-R1 source, migration-013, adapter, runtime, tests and evidence checks.
 
 Static inspection only. Does not execute Delphi, FireDAC, Firebird or printers.
 """
@@ -199,9 +199,9 @@ for file, (fixture, count) in expected_new.items():
         assert text.count(f'procedure {fixture}.{name};') == 1, (file, name)
     assert 'Sleep(' not in text, file
 expected_prior = {
-    'RL.PrintAgentConfigTests.pas': 15, 'RL.PrintAgentLifecycleTests.pas': 14,
-    'RL.PrintAgentQueueContractTests.pas': 16,
-    'RL.PrintAgentDiagnosticsStatusTests.pas': 14, 'RL.PrintAgentRuntimeTests.pas': 36,
+    'RL.PrintAgentConfigTests.pas': 19, 'RL.PrintAgentLifecycleTests.pas': 14,
+    'RL.PrintAgentQueueContractTests.pas': 18,
+    'RL.PrintAgentDiagnosticsStatusTests.pas': 14, 'RL.PrintAgentRuntimeTests.pas': 39,
 }
 for file, count in expected_prior.items():
     text = read('tests/unit/' + file)
@@ -212,14 +212,14 @@ for fixture in ('TPrintAgentV2ContractTests', 'TPrintAgentStartupV2Tests'):
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
 for file in expected_new:
     assert file in foundation, file
-assert 'Results.PassCount <> 913' in foundation
+assert 'Results.PassCount <> 1001' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (913, 68, 981), (unit, integration, total)
+assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
 for file in (root / 'tests').rglob('*.dpr'):
     text = read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'", text, re.I):

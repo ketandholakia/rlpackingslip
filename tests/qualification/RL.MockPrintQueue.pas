@@ -37,6 +37,7 @@ type
     FEpoch: string;
     FHeld: Boolean;
     FHoldReason: string;
+    FFinishQueueErrorRaised: Boolean;
     FCheckpoints: TArray<string>;
     function FindAttempt(AttemptID: Int64): Integer;
     function FindJob(JobID: Int64): Integer;
@@ -48,6 +49,14 @@ type
   public
     Injector: IPrintFailureInjector;
     Barrier: IPrintSynchronizationBarrier;
+    // Simulates a database that fails while committing the result after the
+    // backend accepted the label: Finish raises a real EPrintQueueError
+    // (not an injected failure) before persisting, and - when
+    // FailAttemptStateAfterFinishFailure is set - every later AttemptState
+    // read fails too, so the processor's error handler cannot recover the
+    // persisted state.
+    FailFinishWithQueueError: Boolean;
+    FailAttemptStateAfterFinishFailure: Boolean;
     constructor Create(const Epoch: string; Generation: Int64);
     destructor Destroy; override;
     procedure Checkpoint(Point: TPrintFailurePoint; const Detail: string = '');
@@ -550,6 +559,13 @@ begin
 
   Checkpoint(fpDuringDatabaseResultCommit, IntToStr(Attempt.AttemptID));
 
+  if FailFinishWithQueueError then
+  begin
+    FFinishQueueErrorRaised := True;
+    raise EPrintQueueError.Create(qekUnavailable,
+      'Database unavailable while committing the print result.');
+  end;
+
   FAttempts[Index].State := State;
   FAttempts[Index].QueueName := QueueName;
   FAttempts[Index].ExternalJobID := ExternalJobID;
@@ -593,6 +609,9 @@ function TMockPrintQueue.AttemptState(AttemptID: Int64): TQueueAttemptState;
 var
   Index: Integer;
 begin
+  if FailAttemptStateAfterFinishFailure and FFinishQueueErrorRaised then
+    raise EPrintQueueError.Create(qekUnavailable,
+      'Database unavailable while reading the attempt state.');
   Index := FindAttempt(AttemptID);
   if Index < 0 then raise EPrintQueueError.Create(qekNotFound, 'Attempt not found.');
   Result := FAttempts[Index].State;

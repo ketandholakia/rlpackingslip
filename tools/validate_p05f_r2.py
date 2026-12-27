@@ -1,4 +1,4 @@
-"""P05-F-R2 protected operational status source, migration, tests and evidence checks.
+﻿"""P05-F-R2 protected operational status source, migration, tests and evidence checks.
 
 Static inspection only. Does not compile Delphi, execute DUnitX/FireDAC, connect
 to Firebird, call Windows print APIs/spooler or print physically.
@@ -245,14 +245,14 @@ foundation = read('tests/unit/RadheFoundationTests.dpr')
 for file, (fixture, _) in expected_new.items():
     assert file in foundation, file
     assert f'RegisterTestFixture({fixture})' in foundation, fixture
-assert 'Results.PassCount <> 913' in foundation
+assert 'Results.PassCount <> 1001' in foundation
 unit = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
            for p in (root / 'tests/unit').rglob('*.pas'))
 integration = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
                   for p in (root / 'tests/integration').rglob('*.pas'))
 total = sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+', p.read_text(encoding='utf-8-sig'), re.I))
             for p in (root / 'tests').rglob('*.pas'))
-assert (unit, integration, total) == (913, 68, 981), (unit, integration, total)
+assert (unit, integration, total) == (1001, 69, 1070), (unit, integration, total)
 fake = read('tests/qualification/RL.PrintCenterTestDoubles.pas')
 for name in ('TPrintCenterTestStatusReader', 'FailWithException', 'LastBindingHash',
              'LastExpectedEpoch', 'OnRead', 'ReadStatus', 'MakeQualifiedPolicy'):
@@ -318,7 +318,7 @@ for path in ('docs/evidence/P00-compatibility-matrix.md',
 backlog = read('backlog.csv')
 for phrase in ('P05F-R2', '780', '723', '48 new', '45 new015', '9 regression', 'production disabled'):
     assert phrase in backlog, phrase
-assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 42
+assert len([line for line in backlog.splitlines() if line.startswith('RL-')]) == 43
 
 print('PASS P05-F-R2 protected operational status: migrations 001-014 preserved; migration 015 read-only '
       'invoker status reader with operator/supervisor execute only and no base-table grants; DB-server UTC '

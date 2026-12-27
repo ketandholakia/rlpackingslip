@@ -50,6 +50,12 @@ begin
     Result.ShutdownTimeoutMs := Settings.ReadInteger(Section, 'ShutdownTimeoutMs', Result.ShutdownTimeoutMs);
     Result.DiagnosticsEnabled := Settings.ReadBool(Section, 'DiagnosticsEnabled', Result.DiagnosticsEnabled);
     Result.DiagnosticsLimit := Settings.ReadInteger(Section, 'DiagnosticsLimit', Result.DiagnosticsLimit);
+    Result.TestPreOpenJobBudgetMs := Settings.ReadInteger(Section, 'TestPreOpenJobBudgetMs',
+      Result.TestPreOpenJobBudgetMs);
+    Result.TestRecheckBudgetMs := Settings.ReadInteger(Section, 'TestRecheckBudgetMs',
+      Result.TestRecheckBudgetMs);
+    Result.TestAttemptWaitMs := Settings.ReadInteger(Section, 'TestAttemptWaitMs',
+      Result.TestAttemptWaitMs);
   finally
     Settings.Free;
   end;

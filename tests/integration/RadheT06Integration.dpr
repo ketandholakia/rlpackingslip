@@ -74,7 +74,7 @@ uses
 
 procedure Run;
 const
-  ExpectedPassCount = 8;
+  ExpectedPassCount = 9;
 var
   Runner: ITestRunner;
   Results: IRunResults;

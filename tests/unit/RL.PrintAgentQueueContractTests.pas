@@ -10,6 +10,7 @@ uses
   RL.SlipBitmap,
   RL.SlipPreviewData,
   RL.PrintAgentPorts,
+  RL.PrinterProfile,
   RL.PrintAgentQueueContract,
   RL.PrintRecovery,
   RL.PrintTestFixtures;
@@ -42,6 +43,8 @@ type
     [Test] procedure ParseProtectedReadRejectsProfileMismatch;
     [Test] procedure ParseProtectedReadRejectsQueueMismatch;
     [Test] procedure ParseProtectedReadReportsMissingIdentity;
+    [Test] procedure ParseProtectedReadCarriesProfileJSON;
+    [Test] procedure CarriedProfileJSONParsesAsPrinterProfile;
     [Test] procedure ContractGapTextListsProtectedMissingFields;
     [Test] procedure WithheldSupervisorProceduresAreExplicit;
   end;
@@ -320,6 +323,37 @@ begin
   Assert.AreEqual(Int64(0), Parsed.Material.JobID);
   Assert.AreEqual(Int64(0), Parsed.Material.DispatchID);
   Assert.AreEqual(0, Parsed.Material.CopyNumber);
+end;
+
+procedure TPrintAgentQueueContractTests.ParseProtectedReadCarriesProfileJSON;
+var
+  Parsed: TAgentReadParseResult;
+  Snapshot: string;
+begin
+  // The frozen profile JSON is carried on the material record only after the
+  // content hash, proof hash and cross-checks have all passed, so the
+  // supervised test backend can rely on it.
+  Snapshot := SnapshotJSON(9001);
+  Parsed := ParseProtectedQueueRead(ValidClaim, Snapshot, FProof, FData.StockJSON,
+    SHA256UTF8(Snapshot), SHA256Bytes(FProof));
+  Assert.AreEqual('', Parsed.ErrorText);
+  Assert.AreEqual(FData.StockJSON, Parsed.Material.ProfileJSON);
+end;
+
+procedure TPrintAgentQueueContractTests.CarriedProfileJSONParsesAsPrinterProfile;
+var
+  Profile: TPrinterProfile;
+begin
+  Profile := ReadPrinterProfile(FData.StockJSON);
+  Assert.AreEqual(1, Profile.SchemaVersion);
+  Assert.AreEqual(Int64(1), Profile.ProfileID);
+  Assert.AreEqual(1, Profile.Revision);
+  Assert.AreEqual('TEST-HOST', Profile.Host);
+  Assert.AreEqual('MOCK', Profile.QueueName);
+  Assert.AreEqual('WINDOWS', Profile.Backend);
+  Assert.AreEqual(150000, Profile.WidthUm);
+  Assert.AreEqual(100000, Profile.HeightUm);
+  Assert.AreEqual(3000, Profile.GapUm);
 end;
 
 procedure TPrintAgentQueueContractTests.ContractGapTextListsProtectedMissingFields;

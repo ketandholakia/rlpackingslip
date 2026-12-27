@@ -29,6 +29,10 @@ type
     [Test] procedure ReconnectBoundsValidated;
     [Test] procedure TimeoutsAndDiagnosticsValidated;
     [Test] procedure IdentityAllowsSafeCharactersOnly;
+    [Test] procedure TestBudgetsDefaultAndValidate;
+    [Test] procedure TestPreOpenBudgetMustLeaveHeartbeatHeadroom;
+    [Test] procedure TestBudgetBoundsAreEnforced;
+    [Test] procedure TestAttemptWaitWindowBounded;
   end;
 
 implementation
@@ -179,7 +183,12 @@ procedure TPrintAgentConfigTests.HeartbeatWindowRequiresThreeIntervals;
 var
   Config: TAgentConfiguration;
 begin
+  // Bounded test discovery is disabled here so this test exercises only the
+  // three-interval heartbeat rule, not the pre-OpenJob budget headroom rule
+  // (covered by TestPreOpenBudgetMustLeaveHeartbeatHeadroom).
   Config := ExampleAgentConfiguration;
+  Config.TestPreOpenJobBudgetMs := 0;
+  Config.TestRecheckBudgetMs := 0;
   Config.HeartbeatIntervalMs := 5000;
   Config.HeartbeatStaleMs := 14999;
   ExpectInvalid(Config);
@@ -235,6 +244,72 @@ begin
   Config := ExampleAgentConfiguration;
   Config.HostIdentity := 'host;drop';
   ExpectInvalid(Config);
+end;
+
+procedure TPrintAgentConfigTests.TestBudgetsDefaultAndValidate;
+var
+  Config: TAgentConfiguration;
+begin
+  // The physical test budgets default on: the supervised test path needs its
+  // bounded discovery out of the box, while the production agent never
+  // consults them. The example configuration carries the same defaults and a
+  // valid agent profile, so it must validate.
+  Config := ExampleAgentConfiguration;
+  Assert.AreEqual(12000, Config.TestPreOpenJobBudgetMs);
+  Assert.AreEqual(3000, Config.TestRecheckBudgetMs);
+  Assert.AreEqual(60000, Config.TestAttemptWaitMs);
+  ValidateAgentConfiguration(Config);
+end;
+
+procedure TPrintAgentConfigTests.TestPreOpenBudgetMustLeaveHeartbeatHeadroom;
+var
+  Config: TAgentConfiguration;
+begin
+  // The pre-OpenJob budget must stay inside the heartbeat stale window less
+  // the recheck budget so a bounded attempt cannot expire the agent's own
+  // freshness while discovery runs.
+  Config := ExampleAgentConfiguration;
+  Config.TestPreOpenJobBudgetMs := 17000;
+  ExpectInvalid(Config);
+  Config.TestPreOpenJobBudgetMs := 16999;
+  ValidateAgentConfiguration(Config);
+end;
+
+procedure TPrintAgentConfigTests.TestBudgetBoundsAreEnforced;
+var
+  Config: TAgentConfiguration;
+begin
+  Config := ExampleAgentConfiguration;
+  Config.TestPreOpenJobBudgetMs := -1;
+  ExpectInvalid(Config);
+  Config.TestPreOpenJobBudgetMs := 120001;
+  ExpectInvalid(Config);
+  Config.TestPreOpenJobBudgetMs := 0;
+  Config.TestRecheckBudgetMs := -1;
+  ExpectInvalid(Config);
+  Config.TestRecheckBudgetMs := 120001;
+  ExpectInvalid(Config);
+  Config.TestRecheckBudgetMs := 0;
+  Config.HeartbeatStaleMs := 120000;
+  Config.TestPreOpenJobBudgetMs := 116999;
+  Config.TestRecheckBudgetMs := 3000;
+  Config.TestAttemptWaitMs := 60000;
+  ValidateAgentConfiguration(Config);
+end;
+
+procedure TPrintAgentConfigTests.TestAttemptWaitWindowBounded;
+var
+  Config: TAgentConfiguration;
+begin
+  Config := ExampleAgentConfiguration;
+  Config.TestAttemptWaitMs := 999;
+  ExpectInvalid(Config);
+  Config.TestAttemptWaitMs := 3600001;
+  ExpectInvalid(Config);
+  Config.TestAttemptWaitMs := 1000;
+  ValidateAgentConfiguration(Config);
+  Config.TestAttemptWaitMs := 3600000;
+  ValidateAgentConfiguration(Config);
 end;
 
 end.

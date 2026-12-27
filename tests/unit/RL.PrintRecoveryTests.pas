@@ -10,6 +10,7 @@ uses
   RL.PrintBackend,
   RL.PrintFailureInjection,
   RL.PrintRecovery,
+  RL.PhysicalTestMode,
   RL.MockPrinterBackend,
   RL.MockPrintQueue,
   RL.PrintTestFixtures;
@@ -86,9 +87,163 @@ type
     [Test] procedure SupervisorReplacementRetainsPriorLink;
     [Test] procedure SpoolObservationAbsentDoesNotDowngradeSubmitted;
     [Test] procedure ProcessorBarrierRecordsNamedPoints;
+    [Test] procedure ProviderRefusalFinishesFailedSafeBeforeAuthorization;
+    [Test] procedure ProviderBackendUsedForPreflightAndSubmit;
+    [Test] procedure ProviderRequiresGateFailsClosed;
+    [Test] procedure BackendRequiredUnlessProviderSupplied;
   end;
 
 implementation
+
+type
+  // Local no-op gate and provider doubles for the provider seam tests. The
+  // gate accepts every check; the providers either refuse with a detail or
+  // hand out one specific backend.
+  TPassThroughPhysicalTestGate = class(TInterfacedObject, IPhysicalTestGate)
+  public
+    function Active: Boolean;
+    function NoticeText: string;
+    function SessionSnapshot: TPhysicalTestSession;
+    procedure CheckSession;
+    procedure CheckBinding(const QueueName, HostName: string;
+      ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string);
+    procedure CheckBeforeClaim;
+    procedure CheckTarget(const QueueName: string; ProfileID: Int64;
+      ProfileRevision: Integer; const BindingHash: string);
+    procedure CheckSubmission(const QueueName, HostName: string;
+      ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string;
+      LabelCount: Integer; const RequestUUID: string = '');
+    procedure ReserveSubmission(const Reservation: TPhysicalTestReservation);
+    procedure BindSubmission(const RequestUUID, Fingerprint: string; JobID: Int64);
+    procedure CheckCandidateAttempt(const Target: TPhysicalTestAttemptTarget);
+    procedure CheckClaimedAttempt(const Target: TPhysicalTestAttemptTarget);
+    procedure BeginSend(const Target: TPhysicalTestAttemptTarget);
+    procedure ConfirmAccepted(AttemptID: Int64);
+    procedure ConfirmUnknown(AttemptID: Int64; const Detail: string);
+    function Status: TPhysicalTestStatus;
+  end;
+
+  TRefusingTestProvider = class(TInterfacedObject, IPhysicalTestBackendProvider)
+  public
+    function ResolveBackend(const Claim: TQueueClaim;
+      const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+      out Detail: string): Boolean;
+  end;
+
+  TProvidingTestProvider = class(TInterfacedObject, IPhysicalTestBackendProvider)
+  private
+    FBackend: IPrinterBackend;
+  public
+    constructor Create(const Backend: IPrinterBackend);
+    function ResolveBackend(const Claim: TQueueClaim;
+      const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+      out Detail: string): Boolean;
+  end;
+
+function TPassThroughPhysicalTestGate.Active: Boolean;
+begin
+  Result := True;
+end;
+
+function TPassThroughPhysicalTestGate.NoticeText: string;
+begin
+  Result := '';
+end;
+
+function TPassThroughPhysicalTestGate.SessionSnapshot: TPhysicalTestSession;
+begin
+  Result := Default(TPhysicalTestSession);
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckSession;
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckBinding(const QueueName,
+  HostName: string; ProfileID: Int64; ProfileRevision: Integer;
+  const BindingHash: string);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckBeforeClaim;
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckTarget(const QueueName: string;
+  ProfileID: Int64; ProfileRevision: Integer; const BindingHash: string);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckSubmission(const QueueName,
+  HostName: string; ProfileID: Int64; ProfileRevision: Integer;
+  const BindingHash: string; LabelCount: Integer;
+  const RequestUUID: string);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.ReserveSubmission(
+  const Reservation: TPhysicalTestReservation);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.BindSubmission(const RequestUUID,
+  Fingerprint: string; JobID: Int64);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckCandidateAttempt(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.CheckClaimedAttempt(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.BeginSend(
+  const Target: TPhysicalTestAttemptTarget);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.ConfirmAccepted(AttemptID: Int64);
+begin
+end;
+
+procedure TPassThroughPhysicalTestGate.ConfirmUnknown(AttemptID: Int64;
+  const Detail: string);
+begin
+end;
+
+function TPassThroughPhysicalTestGate.Status: TPhysicalTestStatus;
+begin
+  Result := Default(TPhysicalTestStatus);
+  Result.LedgerReady := True;
+end;
+
+function TRefusingTestProvider.ResolveBackend(const Claim: TQueueClaim;
+  const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+  out Detail: string): Boolean;
+begin
+  Backend := nil;
+  Detail := 'The approved test printer is not connected for this attempt.';
+  Result := False;
+end;
+
+constructor TProvidingTestProvider.Create(const Backend: IPrinterBackend);
+begin
+  inherited Create;
+  FBackend := Backend;
+end;
+
+function TProvidingTestProvider.ResolveBackend(const Claim: TQueueClaim;
+  const Material: TQueuedPrintMaterial; out Backend: IPrinterBackend;
+  out Detail: string): Boolean;
+begin
+  Backend := FBackend;
+  Detail := '';
+  Result := True;
+end;
 
 procedure TPrintRecoveryTests.Setup;
 begin
@@ -970,6 +1125,105 @@ begin
   Assert.AreEqual(1, FBarrier.ArrivalCount('before_database_result_persistence'));
   Assert.AreEqual(1, FBarrier.ArrivalCount('during_database_result_commit'));
   Assert.AreEqual(1, FBarrier.ArrivalCount('after_database_result_commit'));
+end;
+
+procedure TPrintRecoveryTests.ProviderRefusalFinishesFailedSafeBeforeAuthorization;
+var
+  Seed: TQueueEnqueueReceipt;
+  AttemptID: Int64;
+  Gate: IPhysicalTestGate;
+  Provider: IPhysicalTestBackendProvider;
+  Processor: TPrintAttemptProcessor;
+  ResultValue: TPrintAttemptResult;
+begin
+  // A provider refusal lands after the gate accepted the claimed attempt and
+  // before authorization: the attempt finishes FAILED_SAFE, no backend call
+  // is made, and no new attempt is created.
+  Seed := SeedOne;
+  AttemptID := Seed.AttemptIDs[0];
+  Gate := TPassThroughPhysicalTestGate.Create;
+  Provider := TRefusingTestProvider.Create;
+  Processor := TPrintAttemptProcessor.Create(FAgent, nil, FClock, FInjector,
+    FBarrier, Gate, Provider);
+  try
+    ResultValue := Processor.ProcessNext(7,
+      '10000000-0000-4000-8000-000000000001');
+    Assert.AreEqual(Ord(paoTestModeRefused), Ord(ResultValue.Outcome));
+    Assert.AreEqual(Ord(qasFailedSafe), Ord(FQueueImpl.AttemptState(AttemptID)));
+    Assert.AreEqual(0, FBackendImpl.InvocationCount);
+    Assert.AreEqual('ATTENTION', FQueueImpl.JobState(Seed.JobID));
+    Assert.AreEqual(1, FQueueImpl.JobAttemptCount(Seed.JobID));
+  finally
+    Processor.Free;
+  end;
+end;
+
+procedure TPrintRecoveryTests.ProviderBackendUsedForPreflightAndSubmit;
+var
+  Seed: TQueueEnqueueReceipt;
+  Gate: IPhysicalTestGate;
+  OwnBackendImpl: TMockPrinterBackend;
+  OwnBackend: IPrinterBackend;
+  Provider: IPhysicalTestBackendProvider;
+  Processor: TPrintAttemptProcessor;
+  ResultValue: TPrintAttemptResult;
+begin
+  // The provider backend, not the configured one, runs preflight and submit
+  // for the attempt; the configured backend is never consulted.
+  Seed := SeedOne;
+  Gate := TPassThroughPhysicalTestGate.Create;
+  OwnBackendImpl := TMockPrinterBackend.Create(FClockImpl, FInjector, FBarrier);
+  OwnBackend := OwnBackendImpl;
+  Provider := TProvidingTestProvider.Create(OwnBackend);
+  Processor := TPrintAttemptProcessor.Create(FAgent, FBackend, FClock,
+    FInjector, FBarrier, Gate, Provider);
+  try
+    ResultValue := Processor.ProcessNext(7,
+      '10000000-0000-4000-8000-000000000001');
+    Assert.AreEqual(Ord(paoSubmitted), Ord(ResultValue.Outcome));
+    Assert.AreEqual(1, OwnBackendImpl.InvocationCount);
+    Assert.AreEqual(1, OwnBackendImpl.ExternalAcceptanceCount);
+    Assert.AreEqual(0, FBackendImpl.InvocationCount);
+    Assert.AreEqual(Ord(qasSubmitted), Ord(FQueueImpl.AttemptState(
+      Seed.AttemptIDs[0])));
+  finally
+    Processor.Free;
+  end;
+end;
+
+procedure TPrintRecoveryTests.ProviderRequiresGateFailsClosed;
+var
+  Provider: IPhysicalTestBackendProvider;
+begin
+  Provider := TRefusingTestProvider.Create;
+  Assert.WillRaise(procedure
+    begin
+      TPrintAttemptProcessor.Create(FAgent, FBackend, FClock, FInjector,
+        FBarrier, nil, Provider).Free;
+    end, EPrintQueueError);
+end;
+
+procedure TPrintRecoveryTests.BackendRequiredUnlessProviderSupplied;
+var
+  Gate: IPhysicalTestGate;
+  Provider: IPhysicalTestBackendProvider;
+  Processor: TPrintAttemptProcessor;
+begin
+  // No backend and no provider is rejected; a provider alone is allowed only
+  // under the gate and then carries the backend per attempt.
+  Assert.WillRaise(procedure
+    begin
+      TPrintAttemptProcessor.Create(FAgent, nil, FClock).Free;
+    end, EPrintQueueError);
+  Gate := TPassThroughPhysicalTestGate.Create;
+  Provider := TRefusingTestProvider.Create;
+  Processor := TPrintAttemptProcessor.Create(FAgent, nil, FClock, FInjector,
+    FBarrier, Gate, Provider);
+  try
+    Assert.IsNotNull(TObject(Processor));
+  finally
+    Processor.Free;
+  end;
 end;
 
 end.

@@ -42,7 +42,9 @@ uses
   RL.PrintFailureInjection in '..\application\RL.PrintFailureInjection.pas',
   RL.PrintRecovery in '..\application\RL.PrintRecovery.pas',
   RL.PhysicalTestMode in '..\application\RL.PhysicalTestMode.pas',
+  RL.SupervisedTestExit in '..\application\RL.SupervisedTestExit.pas',
   RL.PhysicalTestModeFile in '..\infrastructure\RL.PhysicalTestModeFile.pas',
+  RL.PhysicalTestPrintBackend in '..\infrastructure\RL.PhysicalTestPrintBackend.pas',
   RL.WindowsPrintAgentLock in '..\infrastructure\RL.WindowsPrintAgentLock.pas',
   RL.FireDACPrintAgentQueue in '..\infrastructure\RL.FireDACPrintAgentQueue.pas';
 
@@ -74,6 +76,15 @@ var
   Delay: IPrintAgentDelay;
   Expected: TPhysicalTestExpected;
   Guard: IPhysicalTestGate;
+  Clock: IPrinterClock;
+  Runner: IPhysicalTestDiscoveryRunner;
+  Provider: IPhysicalTestBackendProvider;
+  Iteration: TAgentIterationResult;
+  Verdict: TSupervisedTestVerdict;
+  LastWait: TAgentIterationOutcome;
+  StartedUtc: TDateTime;
+  RemainingMs, DelayMs: Integer;
+  StopLoop, NoAttempt: Boolean;
 begin
   if ReadDatabaseCheckArgument(ProfileFile) then
   begin
@@ -119,11 +130,21 @@ begin
       Expected.Host := Config.HostIdentity;
       Expected.ProfileID := Config.PrinterProfileID;
       Expected.ProfileRevision := Config.PrinterProfileRevision;
-      Guard := TPhysicalTestGuard.Create(ParamStr(3), Expected, TSystemUtcClock.Create);
+      Clock := TSystemUtcClock.Create;
+      Guard := TPhysicalTestGuard.Create(ParamStr(3), Expected, Clock);
+      // The supervised test path resolves one real Windows print backend per
+      // attempt, after the gate accepts the claim and before authorization, so
+      // every refusal lands in the safe ledger. Discovery work runs on the
+      // detached runner under the configured attempt budgets. Production
+      // starts never wire a backend or a provider.
+      Runner := TPhysicalTestDiscoveryRunner.Create;
+      Provider := TPhysicalTestBackendProvider.Create(Guard, Clock,
+        Config.HostIdentity, Config.TestPreOpenJobBudgetMs,
+        Config.TestRecheckBudgetMs, Runner);
       Runtime := TPrintAgentRuntime.Create(Config, TWindowsPrintAgentLock.Create,
         CreateFireDACPrintAgentQueueConnectionFactory(Config.DatabaseProfile,
-          TWindowsCredentialProvider.Create), nil, TSystemUtcClock.Create,
-        nil, nil, Guard);
+          TWindowsCredentialProvider.Create), nil, Clock,
+        nil, nil, Guard, Provider);
       try
         Outcome := Runtime.Start;
         Writeln('Agent start outcome: ', AgentStartOutcomeCode(Outcome));
@@ -133,12 +154,66 @@ begin
           Writeln('TEST PRINTING refused before opening any job; check the test session, expiry, host, profile, binding and label ledger.');
           ExitCode := 6;
         end
-        else if Outcome = asoBackendUnavailable then
+        else if Outcome = asoReady then
         begin
-          Writeln('Test session accepted, but no physical test printer backend is wired in Stage 1; real printer details and a separately approved test backend are required.');
-          ExitCode := 4;
+          // One supervised attempt only: poll until the first claim settles or
+          // the approved wait window expires. No background worker is started,
+          // and the first non-idle outcome ends the run.
+          Delay := TEventAgentDelay.Create;
+          StartedUtc := Clock.NowUtc;
+          StopLoop := False;
+          NoAttempt := False;
+          LastWait := aioIdle;
+          while not StopLoop do
+          begin
+            Iteration := Runtime.RunSingleIteration;
+            case Iteration.Outcome of
+              aioIdle, aioNoCandidate, aioQueueHeld:
+                begin
+                  LastWait := Iteration.Outcome;
+                  RemainingMs := Config.TestAttemptWaitMs -
+                    Round((Clock.NowUtc - StartedUtc) * MSecsPerDay);
+                  if RemainingMs <= 0 then
+                  begin
+                    StopLoop := True;
+                    NoAttempt := True;
+                  end
+                  else
+                  begin
+                    DelayMs := Config.IdlePollMs;
+                    if DelayMs > RemainingMs then DelayMs := RemainingMs;
+                    Delay.Wait(DelayMs, nil);
+                  end;
+                end;
+            else
+              begin
+                StopLoop := True;
+                Writeln('Agent iteration outcome: ',
+                  AgentIterationOutcomeCode(Iteration.Outcome));
+                if Iteration.Detail <> '' then
+                  Writeln('Detail: ', Iteration.Detail);
+                if Iteration.Outcome in [aioProcessed, aioTestModeRefused,
+                  aioRecoveryRequired] then
+                  Writeln('Test attempt outcome: ',
+                    AttemptOutcomeCode(Iteration.Attempt.Outcome));
+                Verdict := SupervisedTestSettledVerdict(Iteration, Guard.Status);
+                Writeln(Verdict.Summary);
+                if Verdict.Guidance <> '' then
+                  Writeln(Verdict.Guidance);
+                ExitCode := Verdict.ExitCode;
+              end;
+            end;
+          end;
+          if NoAttempt then
+          begin
+            Verdict := SupervisedTestWaitExpiredVerdict(LastWait, Guard.Status);
+            Writeln(Verdict.Summary);
+            if Verdict.Guidance <> '' then
+              Writeln(Verdict.Guidance);
+            ExitCode := Verdict.ExitCode;
+          end;
         end
-        else if Outcome <> asoReady then
+        else
           ExitCode := 1;
       finally
         Runtime.Stop;
