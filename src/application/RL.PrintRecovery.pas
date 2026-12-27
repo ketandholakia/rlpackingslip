@@ -7,7 +7,8 @@ uses
   RL.PrintAgent,
   RL.SlipGeometry,
   RL.PrintBackend,
-  RL.PrintFailureInjection;
+  RL.PrintFailureInjection,
+  RL.PhysicalTestMode;
 
 type
   TQueueErrorKind = (
@@ -53,6 +54,15 @@ type
     ProfileID: Int64;
     ProfileRevision: Integer;
     Epoch, BindingHash, FenceToken, QueueName, SubmissionState: string;
+  end;
+
+  TQueueAttemptIdentity = record
+    AttemptID, JobID, JobItemID, LabelID, DispatchID: Int64;
+    DispatchRevision, CopyNumber: Integer;
+    ProfileID: Int64;
+    ProfileRevision: Integer;
+    State: TQueueAttemptState;
+    QueueName: string;
   end;
 
   TQueuedPrintMaterial = record
@@ -107,6 +117,7 @@ type
       const ErrorText: string);
     function TryStoredReceipt(const Claim: TQueueClaim; Generation: Int64): TQueueStoredReceipt;
     function AttemptState(AttemptID: Int64): TQueueAttemptState;
+    function InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
   end;
 
   IPrintQueueSupervisorPort = interface
@@ -137,7 +148,8 @@ type
     paoInterruptedAfterAuthorization,
     paoInterruptedAfterReceipt,
     paoInterruptedPersistence,
-    paoCompletedAfterCommit
+    paoCompletedAfterCommit,
+    paoTestModeRefused
   );
 
   TPrintAttemptResult = record
@@ -168,6 +180,7 @@ type
     FClock: IPrinterClock;
     FInjector: IPrintFailureInjector;
     FBarrier: IPrintSynchronizationBarrier;
+    FPhysicalTestGate: IPhysicalTestGate;
     procedure Checkpoint(Point: TPrintFailurePoint; const Detail: string = '');
     function BuildRequest(const Claim: TQueueClaim; const Material: TQueuedPrintMaterial;
       const DocumentTag: string; out Request: TPrintSubmissionRequest): Boolean;
@@ -180,7 +193,8 @@ type
   public
     constructor Create(const Queue: IPrintAgentQueuePort; const Backend: IPrinterBackend;
       const Clock: IPrinterClock; const Injector: IPrintFailureInjector = nil;
-      const Barrier: IPrintSynchronizationBarrier = nil);
+      const Barrier: IPrintSynchronizationBarrier = nil;
+      const PhysicalTestGate: IPhysicalTestGate = nil);
     function ProcessNext(Generation: Int64; const Epoch: string): TPrintAttemptResult;
     function ProcessBatch(Generation: Int64; const Epoch: string;
       MaxAttempts: Integer): TPrintBatchResult;
@@ -264,7 +278,8 @@ end;
 
 constructor TPrintAttemptProcessor.Create(const Queue: IPrintAgentQueuePort;
   const Backend: IPrinterBackend; const Clock: IPrinterClock;
-  const Injector: IPrintFailureInjector; const Barrier: IPrintSynchronizationBarrier);
+  const Injector: IPrintFailureInjector; const Barrier: IPrintSynchronizationBarrier;
+  const PhysicalTestGate: IPhysicalTestGate);
 begin
   inherited Create;
   if (Queue = nil) or (Backend = nil) or (Clock = nil) then
@@ -275,6 +290,7 @@ begin
   FClock := Clock;
   FInjector := Injector;
   FBarrier := Barrier;
+  FPhysicalTestGate := PhysicalTestGate;
 end;
 
 procedure TPrintAttemptProcessor.Checkpoint(Point: TPrintFailurePoint; const Detail: string);
@@ -339,7 +355,7 @@ begin
     FQueue.Finish(Claim, Generation, Authorization, qasFailedSafe, QueueName, '', 0, 0, Text);
     Result := True;
   except
-    on E: EPrintQueueError do Result := False;
+    on E: Exception do Result := False;
   end;
 end;
 
@@ -358,7 +374,7 @@ begin
       Authorization.DocumentTag, 0, 0, Text);
     Result := True;
   except
-    on E: EPrintQueueError do Result := False;
+    on E: Exception do Result := False;
   end;
 end;
 
@@ -373,12 +389,28 @@ var
   Receipt: TPrintSubmissionReceipt;
   Snapshot: TPrinterCapabilitySnapshot;
   Target: TQueueAttemptState;
+  TestTarget: TPhysicalTestAttemptTarget;
+  AttemptIdentity: TQueueAttemptIdentity;
   Detail: string;
   CanSubmit: Boolean;
 begin
   Result := Default(TPrintAttemptResult);
   Result.Generation := Generation;
   Result.Epoch := Epoch;
+
+  if FPhysicalTestGate <> nil then
+  begin
+    try
+      FPhysicalTestGate.CheckBeforeClaim;
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Result.Outcome := paoTestModeRefused;
+        Result.ErrorText := E.Message;
+        Exit;
+      end;
+    end;
+  end;
 
   try
     Checkpoint(fpBeforeQueueClaim);
@@ -403,6 +435,42 @@ begin
       Result.QueueErrorKind := E.Kind;
       Result.ErrorText := E.Message;
       Exit;
+    end;
+  end;
+
+  if FPhysicalTestGate <> nil then
+  begin
+    try
+      AttemptIdentity := FQueue.InspectAttempt(AttemptID);
+    except
+      on E: EPrintQueueError do
+      begin
+        Result.Outcome := paoClaimRejected;
+        Result.QueueErrorKind := E.Kind;
+        Result.ErrorText := E.Message;
+        Exit;
+      end;
+    end;
+    TestTarget := Default(TPhysicalTestAttemptTarget);
+    TestTarget.AttemptID := AttemptIdentity.AttemptID;
+    TestTarget.JobID := AttemptIdentity.JobID;
+    TestTarget.LabelID := AttemptIdentity.LabelID;
+    TestTarget.DispatchID := AttemptIdentity.DispatchID;
+    TestTarget.DispatchRevision := AttemptIdentity.DispatchRevision;
+    TestTarget.CopyNumber := AttemptIdentity.CopyNumber;
+    TestTarget.ProfileID := AttemptIdentity.ProfileID;
+    TestTarget.ProfileRevision := AttemptIdentity.ProfileRevision;
+    TestTarget.QueueName := AttemptIdentity.QueueName;
+    try
+      FPhysicalTestGate.CheckCandidateAttempt(TestTarget);
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Result.AttemptID := AttemptID;
+        Result.Outcome := paoTestModeRefused;
+        Result.ErrorText := E.Message;
+        Exit;
+      end;
     end;
   end;
 
@@ -457,6 +525,40 @@ begin
       Result.ErrorText := E.Message;
       Result.PersistedState := FQueue.AttemptState(AttemptID);
       Exit;
+    end;
+  end;
+
+  if FPhysicalTestGate <> nil then
+  begin
+    try
+      FPhysicalTestGate.CheckTarget(Material.QueueName, Material.ProfileID,
+        Material.ProfileRevision, Claim.BindingHash);
+      TestTarget := Default(TPhysicalTestAttemptTarget);
+      TestTarget.AttemptID := Claim.AttemptID;
+      TestTarget.JobID := Claim.JobID;
+      TestTarget.LabelID := Claim.LabelID;
+      TestTarget.DispatchID := Claim.DispatchID;
+      TestTarget.DispatchRevision := Claim.DispatchRevision;
+      TestTarget.CopyNumber := Claim.CopyNumber;
+      TestTarget.ProfileID := Claim.ProfileID;
+      TestTarget.ProfileRevision := Claim.ProfileRevision;
+      TestTarget.QueueName := Claim.QueueName;
+      TestTarget.BindingHash := Claim.BindingHash;
+      FPhysicalTestGate.CheckClaimedAttempt(TestTarget);
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Result.Outcome := paoTestModeRefused;
+        Result.ErrorText := E.Message;
+        try
+          FinishFailedSafe(Claim, Generation, Claim.QueueName,
+            'TEST PRINTING refused before authorization: ' + E.Message);
+        except
+          // The conservative outcome remains a refusal; queue state is unchanged.
+        end;
+        Result.PersistedState := FQueue.AttemptState(AttemptID);
+        Exit;
+      end;
     end;
   end;
 
@@ -563,6 +665,38 @@ begin
     end;
   end;
 
+  if FPhysicalTestGate <> nil then
+  begin
+    TestTarget := Default(TPhysicalTestAttemptTarget);
+    TestTarget.AttemptID := Claim.AttemptID;
+    TestTarget.JobID := Claim.JobID;
+    TestTarget.LabelID := Claim.LabelID;
+    TestTarget.DispatchID := Claim.DispatchID;
+    TestTarget.DispatchRevision := Claim.DispatchRevision;
+    TestTarget.CopyNumber := Claim.CopyNumber;
+    TestTarget.ProfileID := Claim.ProfileID;
+    TestTarget.ProfileRevision := Claim.ProfileRevision;
+    TestTarget.QueueName := Claim.QueueName;
+    TestTarget.BindingHash := Claim.BindingHash;
+    try
+      FPhysicalTestGate.BeginSend(TestTarget);
+    except
+      on E: Exception do
+      begin
+        Result.Outcome := paoUnknown;
+        Result.ErrorText := E.Message;
+        FinishUnknown(Claim, Generation, Authorization,
+          'TEST PRINTING refused before sending: ' + E.Message);
+        try
+          Result.PersistedState := FQueue.AttemptState(AttemptID);
+        except
+          on EAttemptState: Exception do ;
+        end;
+        Exit;
+      end;
+    end;
+  end;
+
   Result.BackendInvoked := True;
   try
     Receipt := FBackend.Submit(Request);
@@ -661,11 +795,34 @@ begin
 
   Result.PersistedState := FQueue.AttemptState(AttemptID);
   case Target of
-    qasSubmitted: Result.Outcome := paoSubmitted;
+    qasSubmitted:
+      begin
+        Result.Outcome := paoSubmitted;
+        if FPhysicalTestGate <> nil then
+          try
+            FPhysicalTestGate.ConfirmAccepted(Claim.AttemptID);
+          except
+            on E: Exception do
+            begin
+              // The label was sent and the queue result is already committed.
+              // A local ledger failure must not alter that committed queue state.
+              Result.ErrorText := E.Message;
+            end;
+          end;
+      end;
     qasFailedSafe: Result.Outcome := paoFailedSafe;
   else
-    Result.Outcome := paoUnknown;
-    if Result.ErrorText = '' then Result.ErrorText := Receipt.Detail;
+    begin
+      Result.Outcome := paoUnknown;
+      if Result.ErrorText = '' then Result.ErrorText := Receipt.Detail;
+      if FPhysicalTestGate <> nil then
+        try
+          FPhysicalTestGate.ConfirmUnknown(Claim.AttemptID, Receipt.Detail);
+        except
+          on E: Exception do
+            if Result.ErrorText = '' then Result.ErrorText := E.Message;
+        end;
+    end;
   end;
 end;
 

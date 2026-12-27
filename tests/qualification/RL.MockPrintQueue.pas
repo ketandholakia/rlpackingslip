@@ -63,6 +63,7 @@ type
       const ErrorText: string);
     function TryStoredReceipt(const Claim: TQueueClaim; Generation: Int64): TQueueStoredReceipt;
     function AttemptState(AttemptID: Int64): TQueueAttemptState;
+    function InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
     function IsHeld: Boolean;
     function CurrentEpoch: string;
     function CurrentGeneration: Int64;
@@ -595,6 +596,29 @@ begin
   Index := FindAttempt(AttemptID);
   if Index < 0 then raise EPrintQueueError.Create(qekNotFound, 'Attempt not found.');
   Result := FAttempts[Index].State;
+end;
+
+function TMockPrintQueue.InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
+var
+  Index: Integer;
+  Attempt: TMockQueueAttempt;
+begin
+  Index := FindAttempt(AttemptID);
+  if Index < 0 then raise EPrintQueueError.Create(qekNotFound, 'Attempt not found.');
+  Attempt := FAttempts[Index];
+  Result := Default(TQueueAttemptIdentity);
+  Result.AttemptID := Attempt.AttemptID;
+  Result.JobID := Attempt.JobID;
+  Result.JobItemID := Attempt.AttemptID;
+  Result.LabelID := Attempt.LabelID;
+  Result.DispatchID := Attempt.DispatchID;
+  Result.DispatchRevision := 1;
+  Result.CopyNumber := Attempt.CopyNumber;
+  Result.ProfileID := Attempt.Material.ProfileID;
+  Result.ProfileRevision := Attempt.Material.ProfileRevision;
+  Result.State := Attempt.State;
+  Result.QueueName := Attempt.QueueName;
+  if Result.QueueName = '' then Result.QueueName := Attempt.Material.QueueName;
 end;
 
 function TMockPrintQueue.StoredReceipt(AttemptID: Int64): TQueueStoredReceipt;

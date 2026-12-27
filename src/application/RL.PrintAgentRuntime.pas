@@ -14,7 +14,8 @@ uses
   RL.PrintAgentQueueContract,
   RL.PrintAgentStatus,
   RL.PrintBackend,
-  RL.PrintRecovery;
+  RL.PrintRecovery,
+  RL.PhysicalTestMode;
 
 type
   EPrintAgentRuntime = class(Exception);
@@ -29,7 +30,8 @@ type
     asoConfigError,
     asoAlreadyRunning,
     asoDisconnected,
-    asoFaulted
+    asoFaulted,
+    asoTestModeRefused
   );
 
   TAgentIterationOutcome = (
@@ -42,7 +44,8 @@ type
     aioBackendUnavailable,
     aioDisconnected,
     aioStopped,
-    aioFaulted
+    aioFaulted,
+    aioTestModeRefused
   );
 
   TAgentIterationResult = record
@@ -61,6 +64,7 @@ type
     FClock: IPrinterClock;
     FDiagnostics: IPrintAgentDiagnostics;
     FDelay: IPrintAgentDelay;
+    FPhysicalTestGate: IPhysicalTestGate;
     FCancellation: IPrintAgentCancellation;
     FStatus: TPrintAgentStatusTracker;
     FLifecycle: TPrintAgentLifecycle;
@@ -95,7 +99,8 @@ type
     constructor Create(const Configuration: TAgentConfiguration;
       const HostLock: IPrintAgentHostLock; const QueueFactory: IPrintAgentQueueConnectionFactory;
       const Backend: IPrinterBackend; const Clock: IPrinterClock;
-      const Diagnostics: IPrintAgentDiagnostics = nil; const Delay: IPrintAgentDelay = nil);
+      const Diagnostics: IPrintAgentDiagnostics = nil; const Delay: IPrintAgentDelay = nil;
+      const PhysicalTestGate: IPhysicalTestGate = nil);
     destructor Destroy; override;
     function Start: TAgentStartOutcome;
     procedure StartBackground;
@@ -122,7 +127,7 @@ const
   Codes: array[TAgentStartOutcome] of string = (
     'NOT_STARTED', 'READY', 'BACKEND_UNAVAILABLE', 'CONTRACT_GAP',
     'RECOVERY_REQUIRED', 'QUEUE_HELD', 'CONFIGURATION_ERROR',
-    'ALREADY_RUNNING', 'DISCONNECTED', 'FAULTED'
+    'ALREADY_RUNNING', 'DISCONNECTED', 'FAULTED', 'TEST_PRINTING_REFUSED'
   );
 begin
   Result := Codes[Outcome];
@@ -132,7 +137,8 @@ function AgentIterationOutcomeCode(Outcome: TAgentIterationOutcome): string;
 const
   Codes: array[TAgentIterationOutcome] of string = (
     'IDLE', 'NO_CANDIDATE', 'PROCESSED', 'QUEUE_HELD', 'RECOVERY_REQUIRED',
-    'CONTRACT_GAP', 'BACKEND_UNAVAILABLE', 'DISCONNECTED', 'STOPPED', 'FAULTED'
+    'CONTRACT_GAP', 'BACKEND_UNAVAILABLE', 'DISCONNECTED', 'STOPPED', 'FAULTED',
+    'TEST_PRINTING_REFUSED'
   );
 begin
   Result := Codes[Outcome];
@@ -141,7 +147,8 @@ end;
 constructor TPrintAgentRuntime.Create(const Configuration: TAgentConfiguration;
   const HostLock: IPrintAgentHostLock; const QueueFactory: IPrintAgentQueueConnectionFactory;
   const Backend: IPrinterBackend; const Clock: IPrinterClock;
-  const Diagnostics: IPrintAgentDiagnostics; const Delay: IPrintAgentDelay);
+  const Diagnostics: IPrintAgentDiagnostics; const Delay: IPrintAgentDelay;
+  const PhysicalTestGate: IPhysicalTestGate);
 begin
   inherited Create;
   if (HostLock = nil) or (QueueFactory = nil) or (Clock = nil) then
@@ -152,6 +159,7 @@ begin
   FBackend := Backend;
   FClock := Clock;
   FDiagnostics := Diagnostics;
+  FPhysicalTestGate := PhysicalTestGate;
   if Delay = nil then FDelay := TEventAgentDelay.Create
   else FDelay := Delay;
   FCancellation := TPrintAgentCancellation.Create;
@@ -400,7 +408,8 @@ begin
   end;
   FLastHeartbeatUtc := FClock.NowUtc;
   FStatus.RecordHeartbeat(FLastHeartbeatUtc);
-  FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock);
+  FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock, nil, nil,
+    FPhysicalTestGate);
   FConflictCount := 0;
   FStatus.SetQueueFlags(False, False);
   SetState(alsReady);
@@ -488,7 +497,8 @@ begin
     assClean:
       begin
         if FProcessor = nil then
-          FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock);
+          FProcessor := TPrintAttemptProcessor.Create(FConnection, FBackend, FClock, nil, nil,
+            FPhysicalTestGate);
         FStatus.SetQueueFlags(False, False);
         if FLifecycle.State = alsPaused then
         begin
@@ -566,6 +576,21 @@ begin
   FStatus.SetIdentity(FConfiguration.AgentIdentity, FConfiguration.HostIdentity,
     FConfiguration.DatabaseProfile.RestoreEpoch, FConfiguration.Generation);
   SetState(alsInitializing);
+  if FPhysicalTestGate <> nil then
+  begin
+    try
+      FPhysicalTestGate.CheckBeforeClaim;
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        SetState(alsRecoveryRequired);
+        FStatus.SetQueueFlags(False, True);
+        Publish(adkRecoveryRequired, 'TEST_PRINTING_REFUSED', E.Message);
+        FStartOutcome := asoTestModeRefused;
+        Exit(asoTestModeRefused);
+      end;
+    end;
+  end;
   if FBackend = nil then
   begin
     SetState(alsBackendUnavailable);
@@ -767,6 +792,15 @@ begin
         Result.Outcome := aioProcessed;
         Publish(adkSubmissionOutcome, 'COMPLETED_AFTER_COMMIT',
           'The terminal state committed before an ambiguity was observed.',
+          IntToStr(Attempt.AttemptID));
+      end;
+    paoTestModeRefused:
+      begin
+        SetState(alsRecoveryRequired);
+        FStatus.SetQueueFlags(False, True);
+        Result.Outcome := aioTestModeRefused;
+        Publish(adkRecoveryRequired, 'TEST_PRINTING_REFUSED',
+          'Test printing was refused before sending: ' + Attempt.ErrorText,
           IntToStr(Attempt.AttemptID));
       end;
   else

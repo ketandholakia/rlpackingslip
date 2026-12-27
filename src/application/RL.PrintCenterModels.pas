@@ -437,6 +437,8 @@ function EmptyPrintCenterBindingRecord: TPrintCenterBindingRecord;
 function PrintCenterAuthorizationForRole(const RoleName: string):
   TPrintCenterAuthorization;
 function DefaultPrintCenterProductionPolicy: TPrintCenterProductionPolicy;
+function PhysicalTestPrintCenterPolicy(const TestModeActive: Boolean):
+  TPrintCenterProductionPolicy;
 function EvaluatePrintCenterProductionGate(
   const Policy: TPrintCenterProductionPolicy; const Binding: TPrintCenterApprovedBinding;
   const StockQualified: Boolean): TPrintCenterGateDecision;
@@ -568,6 +570,19 @@ end;
 function DefaultPrintCenterProductionPolicy: TPrintCenterProductionPolicy;
 begin
   Result := Default(TPrintCenterProductionPolicy);
+end;
+
+function PhysicalTestPrintCenterPolicy(const TestModeActive: Boolean):
+  TPrintCenterProductionPolicy;
+begin
+  // Only an explicitly composed, session-guarded test-printing path may enable
+  // controller confirmation/submission. The default policy above stays off.
+  Result := DefaultPrintCenterProductionPolicy;
+  Result.SubmissionQualified := TestModeActive;
+  Result.PhysicalBackendAvailable := TestModeActive;
+  Result.RendererQualified := TestModeActive;
+  Result.ApprovedStockQualified := TestModeActive;
+  Result.ProfileApproved := TestModeActive;
 end;
 
 function IsValidPrintCenterBinding(const Binding: TPrintCenterApprovedBinding): Boolean;

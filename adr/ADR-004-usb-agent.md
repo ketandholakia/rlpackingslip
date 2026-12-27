@@ -1,5 +1,5 @@
 # ADR-004: Designated USB print agent
-Status: Proposed — approve P00
+Status: Superseded in part by ADR-031 (supervised direct-network test printing); the production USB-only decision below remains in force.
 
 ## Context
 User requires Delphi 12, multi-user LAN and packing-slip printing only via USB TSC.

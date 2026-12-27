@@ -10,7 +10,8 @@ uses
   RL.PrintQueue,
   RL.PrintRequestTypes,
   RL.PrintRequests,
-  RL.PrintCenterModels;
+  RL.PrintCenterModels,
+  RL.PhysicalTestMode;
 
 type
   TPrintCenterDispatchSnapshot = record
@@ -57,7 +58,13 @@ type
     FSubmitting, FRecoveryRequired: Boolean;
     FPreparedUUID: TGUID;
     FPrepared: Boolean;
+    FPreparedLabelCount: Integer;
+    FPhysicalTestGate: IPhysicalTestGate;
     FLastResult: TPrintResult;
+    function GetTestModeActive: Boolean;
+    function GetTestModeNotice: string;
+    function CheckPhysicalTestSubmission(LabelCount: Integer;
+      const RequestUUID: string = ''): Boolean;
     procedure AddWarning(const Text: string);
     function MapOutcome(Outcome: TPrintOutcome): TPrintCenterOutcome;
     function FindRowIndexByLabel(LabelID: Int64): Integer;
@@ -87,7 +94,8 @@ type
       const Catalog: IIssuedLabelCatalog; const Requests: TPrintRequestService;
       const Authorization: TPrintCenterAuthorization;
       const Policy: TPrintCenterProductionPolicy;
-      const BindingReader: IPrintCenterBindingReader = nil);
+      const BindingReader: IPrintCenterBindingReader = nil;
+      const PhysicalTestGate: IPhysicalTestGate = nil);
     destructor Destroy; override;
     procedure ApplyAuthorization(const Auth: TPrintCenterAuthorization);
     function BeginRequest: Int64;
@@ -158,6 +166,8 @@ type
     function GetBindingReaderAvailable: Boolean;
     property BindingReaderAvailable: Boolean read GetBindingReaderAvailable;
     property Policy: TPrintCenterProductionPolicy read FPolicy;
+    property TestModeActive: Boolean read GetTestModeActive;
+    property TestModeNotice: string read GetTestModeNotice;
     property Authorization: TPrintCenterAuthorization read FAuth;
     property RecoveryRequired: Boolean read FRecoveryRequired;
     property Submitting: Boolean read FSubmitting;
@@ -209,7 +219,8 @@ constructor TPrintCenterController.Create(const Workflow: TDispatchWorkflowServi
   const Catalog: IIssuedLabelCatalog; const Requests: TPrintRequestService;
   const Authorization: TPrintCenterAuthorization;
   const Policy: TPrintCenterProductionPolicy;
-  const BindingReader: IPrintCenterBindingReader);
+  const BindingReader: IPrintCenterBindingReader;
+  const PhysicalTestGate: IPhysicalTestGate);
 begin
   inherited Create;
   if (Workflow = nil) or (Catalog = nil) or (Requests = nil) then
@@ -218,6 +229,7 @@ begin
   FCatalog := Catalog;
   FRequests := Requests;
   FBindingReader := BindingReader;
+  FPhysicalTestGate := PhysicalTestGate;
   FAuth := Authorization;
   FPolicy := Policy;
   FMetadata := TDictionary<Int64, TPrintCenterProofPreview>.Create;
@@ -230,6 +242,36 @@ begin
   FBindingInfo.OnHold := True;
   FBindingInfo.Approved := False;
   FPreparedUUID := TGUID.Empty;
+  FPreparedLabelCount := 0;
+end;
+
+function TPrintCenterController.GetTestModeActive: Boolean;
+begin
+  Result := FPhysicalTestGate <> nil;
+end;
+
+function TPrintCenterController.GetTestModeNotice: string;
+begin
+  if TestModeActive then Result := PhysicalTestNoticeText else Result := '';
+end;
+
+function TPrintCenterController.CheckPhysicalTestSubmission(
+  LabelCount: Integer; const RequestUUID: string): Boolean;
+begin
+  Result := True;
+  if FPhysicalTestGate = nil then Exit;
+  try
+    FPhysicalTestGate.CheckSubmission(FBinding.QueueName, FBinding.HostName,
+      FBinding.ProfileID, FBinding.ProfileRevision, FBinding.BindingHash,
+      LabelCount, RequestUUID);
+  except
+    on E: EPhysicalTestRefused do
+    begin
+      Result := False;
+      FLastOutcome := pcoProductionDisabled;
+      FLastDetail := 'TEST PRINTING refused: ' + E.Message;
+    end;
+  end;
 end;
 
 destructor TPrintCenterController.Destroy;
@@ -401,6 +443,7 @@ begin
   FBindingInfo.Approved := False;
   FPreparedUUID := TGUID.Empty;
   FPrepared := False;
+  FPreparedLabelCount := 0;
   FRecoveryRequired := False;
 end;
 
@@ -420,6 +463,7 @@ procedure TPrintCenterController.InvalidatePreparedForRecovery;
 begin
   FPrepared := False;
   FPreparedUUID := TGUID.Empty;
+  FPreparedLabelCount := 0;
   FRecoveryRequired := True;
 end;
 
@@ -1004,6 +1048,26 @@ begin
     Result := pcoBindingUnavailable;
     FLastDetail := 'An exact approved binding hash is required; no arbitrary binding was selected.';
     Exit;
+  end;
+  if FPhysicalTestGate <> nil then
+  begin
+    try
+      if Hash <> FPhysicalTestGate.SessionSnapshot.BindingHash then
+      begin
+        Result := pcoBindingUnavailable;
+        FLastOutcome := Result;
+        FLastDetail := 'TEST PRINTING requires the exact binding named by the active test session.';
+        Exit;
+      end;
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Result := pcoBindingUnavailable;
+        FLastOutcome := Result;
+        FLastDetail := 'TEST PRINTING refused: ' + E.Message;
+        Exit;
+      end;
+    end;
   end;
   if FPrepared and (Trim(FBindingHash) <> '') and (FBindingHash <> Hash) then
   begin
@@ -2239,6 +2303,12 @@ begin
     FLastDetail := 'Selection revalidation failed before submission.';
     Exit;
   end;
+  if not CheckPhysicalTestSubmission(Integer(Spec.Copies * Length(Selections))) then
+  begin
+    Result.Outcome := poProductionPrintingDisabled;
+    FLastResult := Result;
+    Exit;
+  end;
   FSubmitting := True;
   try
     try
@@ -2254,6 +2324,7 @@ begin
       end;
       FPreparedUUID := Result.UUID;
       FPrepared := True;
+      FPreparedLabelCount := Result.Summary.TotalLabels;
       Result := FRequests.SubmitPending;
       FLastResult := Result;
       FLastOutcome := MapOutcome(Result.Outcome);
@@ -2261,6 +2332,7 @@ begin
       begin
         FPrepared := False;
         FPreparedUUID := TGUID.Empty;
+        FPreparedLabelCount := 0;
         FRecoveryRequired := False;
         FLastDetail := 'Request accepted into the protected queue; physical output remains separate.';
       end
@@ -2376,6 +2448,14 @@ begin
     FLastDetail := 'Print queue is held; submission is blocked.';
     Exit;
   end;
+  if not CheckPhysicalTestSubmission(FPreparedLabelCount,
+    UpperCase(Copy(GUIDToString(FPreparedUUID), 2, 36))) then
+  begin
+    Result.Outcome := poProductionPrintingDisabled;
+    FLastResult := Result;
+    InvalidatePreparedForRecovery;
+    Exit;
+  end;
   FSubmitting := True;
   try
     try
@@ -2386,6 +2466,7 @@ begin
       begin
         FPrepared := False;
         FPreparedUUID := TGUID.Empty;
+        FPreparedLabelCount := 0;
         FRecoveryRequired := False;
         FLastDetail := 'Prepared request accepted into the protected queue; physical output remains separate.';
       end
@@ -2560,6 +2641,7 @@ begin
       begin
         FPreparedUUID := Result.UUID;
         FPrepared := True;
+        FPreparedLabelCount := Length(Selections);
         FLastDetail := 'Linked replacement prepared; explicit final submission is still required.';
       end
       else
@@ -2605,6 +2687,7 @@ begin
     FRecoveryRequired := False;
     FPrepared := False;
     FPreparedUUID := TGUID.Empty;
+    FPreparedLabelCount := 0;
   end;
 end;
 

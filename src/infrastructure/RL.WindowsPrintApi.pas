@@ -14,6 +14,7 @@ type
     function EnumerateQueues: TPrinterQueueListResult;
     function QueryQueueStatus(const QueueName: string): TPrinterQueueStatus;
     function QueryCapabilities(const QueueName: string): TPrinterDeviceDiscovery;
+    function QueryTcpIpPort(const PortName: string): TPrinterTcpIpPortConfig;
     function BuildDevMode(const Profile: TPrinterProfile): TPrinterDevMode;
     function OpenJob(const Profile: TPrinterProfile;
       const DevMode: TPrinterDevMode): TPrinterJobOpenResult;
@@ -549,6 +550,99 @@ begin
     end;
   finally
     ClosePrinter(Handle);
+  end;
+end;
+
+function TWin32PrintApi.QueryTcpIpPort(
+  const PortName: string): TPrinterTcpIpPortConfig;
+const
+  TcpIpPortsKey =
+    'SYSTEM\CurrentControlSet\Control\Print\Monitors\Standard TCP/IP Port\Ports\';
+var
+  Key: HKEY;
+  Status: LongInt;
+  ValueType: DWORD;
+  DataSize: DWORD;
+  Number: DWORD;
+  Text: array[0..255] of WideChar;
+begin
+  Result := Default(TPrinterTcpIpPortConfig);
+  if Trim(PortName) = '' then
+  begin
+    Result.Detail := 'The queue port name is empty.';
+    Exit;
+  end;
+  // Read-only inspection of the port's actual configuration. The port name is
+  // never treated as proof; only these stored values are.
+  Status := RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+    PWideChar(TcpIpPortsKey + PortName), 0, KEY_READ, Key);
+  if Status <> ERROR_SUCCESS then
+  begin
+    Result.ErrorCode := Cardinal(Status);
+    Result.Detail := 'The port is not registered under the Standard TCP/IP Port monitor.';
+    Exit;
+  end;
+  Result.StandardTcpIp := True;
+  try
+    FillChar(Text, SizeOf(Text), 0);
+    ValueType := 0;
+    DataSize := SizeOf(Text);
+    Status := RegQueryValueExW(Key, 'IPAddress', nil, @ValueType,
+      PByte(@Text[0]), @DataSize);
+    if (Status <> ERROR_SUCCESS) or (ValueType <> REG_SZ) or
+       (DataSize > SizeOf(Text)) then
+    begin
+      Result.ErrorCode := Cardinal(Status);
+      Result.Detail := 'The Standard TCP/IP port does not expose a readable IPAddress value.';
+      Exit;
+    end;
+    Result.IPAddress := SafeString(@Text[0]);
+    FillChar(Text, SizeOf(Text), 0);
+    ValueType := 0;
+    DataSize := SizeOf(Text);
+    Status := RegQueryValueExW(Key, 'HostName', nil, @ValueType,
+      PByte(@Text[0]), @DataSize);
+    if (Status <> ERROR_SUCCESS) or (ValueType <> REG_SZ) or
+       (DataSize > SizeOf(Text)) then
+    begin
+      Result.ErrorCode := Cardinal(Status);
+      Result.Detail := 'The Standard TCP/IP port does not expose a readable HostName value.';
+      Exit;
+    end;
+    Result.HostName := SafeString(@Text[0]);
+    ValueType := 0;
+    DataSize := SizeOf(Number);
+    Number := 0;
+    Status := RegQueryValueExW(Key, 'PortNumber', nil, @ValueType,
+      PByte(@Number), @DataSize);
+    if (Status <> ERROR_SUCCESS) or (ValueType <> REG_DWORD) or
+       (DataSize <> SizeOf(Number)) then
+    begin
+      Result.ErrorCode := Cardinal(Status);
+      Result.Detail := 'The Standard TCP/IP port does not expose a readable PortNumber value.';
+      Exit;
+    end;
+    Result.PortNumber := Integer(Number);
+    ValueType := 0;
+    DataSize := SizeOf(Number);
+    Number := 0;
+    Status := RegQueryValueExW(Key, 'Protocol', nil, @ValueType,
+      PByte(@Number), @DataSize);
+    if (Status <> ERROR_SUCCESS) or (ValueType <> REG_DWORD) or
+       (DataSize <> SizeOf(Number)) then
+    begin
+      Result.ErrorCode := Cardinal(Status);
+      Result.Detail := 'The Standard TCP/IP port does not expose a readable Protocol value.';
+      Exit;
+    end;
+    if Number = ApprovedNetworkPortProtocolRawValue then Result.Protocol := pppRaw
+    else if Number = ApprovedNetworkPortProtocolLprValue then Result.Protocol := pppLpr
+    else Result.Protocol := pppUnknown;
+    Result.Readable := True;
+    Result.ErrorCode := 0;
+    Result.Detail := 'Read-only Standard TCP/IP port configuration.';
+  finally
+    RegCloseKey(Key);
   end;
 end;
 

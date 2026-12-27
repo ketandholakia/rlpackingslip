@@ -32,6 +32,11 @@ type
     [Test] procedure DevModeRejectsCopiesAndScaling;
     [Test] procedure DevModeRejectsColorAndEffectiveDpi;
     [Test] procedure NativeResultHelpers;
+    [Test] procedure IPv4AddressValidation;
+    [Test] procedure ConnectionApprovalDefaultsAndReadiness;
+    [Test] procedure NetworkQueueSelectionRejectsForeignConnections;
+    [Test] procedure NetworkCapabilitiesRejectForeignPorts;
+    [Test] procedure NetworkPortConfigRefusals;
   end;
 
 implementation
@@ -393,6 +398,223 @@ begin
   Assert.IsFalse(Bad.Success);
   Assert.AreEqual(Cardinal(5), Bad.ErrorCode);
   Assert.AreEqual('denied', Bad.Detail);
+end;
+
+procedure TPrinterPlatformTests.IPv4AddressValidation;
+begin
+  Assert.IsTrue(IsValidIPv4Address(TestNetworkAddress));
+  Assert.IsTrue(IsValidIPv4Address('0.0.0.0'));
+  Assert.IsTrue(IsValidIPv4Address('255.255.255.255'));
+  Assert.IsFalse(IsValidIPv4Address(''));
+  Assert.IsFalse(IsValidIPv4Address('printer.lan'));
+  Assert.IsFalse(IsValidIPv4Address('TSC-384MT'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113.10.5'));
+  Assert.IsFalse(IsValidIPv4Address('256.0.113.10'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113.310'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113.010'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113.1a'));
+  Assert.IsFalse(IsValidIPv4Address(' 203.0.113.10'));
+  Assert.IsFalse(IsValidIPv4Address('203.0.113.10 '));
+end;
+
+procedure TPrinterPlatformTests.ConnectionApprovalDefaultsAndReadiness;
+var
+  Approval: TPrinterConnectionApproval;
+begin
+  Approval := DefaultConnectionApproval;
+  Assert.AreEqual(Ord(pctUsb), Ord(Approval.ConnectionType));
+  Assert.AreEqual('', Approval.ApprovedAddress);
+  Assert.IsFalse(NetworkApprovalReady(Approval));
+  Approval.ConnectionType := pctDirectNetwork;
+  Assert.IsFalse(NetworkApprovalReady(Approval));
+  Approval.ApprovedAddress := TestNetworkAddress;
+  Assert.IsTrue(NetworkApprovalReady(Approval));
+  Approval.ApprovedAddress := 'printer.lan';
+  Assert.IsFalse(NetworkApprovalReady(Approval));
+  Approval.ConnectionType := pctUsb;
+  Assert.IsFalse(NetworkApprovalReady(Approval));
+end;
+
+procedure TPrinterPlatformTests.NetworkQueueSelectionRejectsForeignConnections;
+var
+  P: TPrinterProfile;
+  Q: TPrinterQueueInfo;
+  Approval: TPrinterConnectionApproval;
+begin
+  P := MakeNominalProfile;
+  Approval := DefaultConnectionApproval;
+  Approval.ConnectionType := pctDirectNetwork;
+  Approval.ApprovedAddress := TestNetworkAddress;
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10');
+  Assert.AreEqual('', ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'USB001');
+  Assert.AreEqual('CONNECTION_TYPE_MISMATCH',
+    ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10,IP_203.0.113.11');
+  Assert.AreEqual('PORT_POOLED', ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10');
+  Q.IsLocal := False;
+  Assert.AreEqual('QUEUE_NOT_LOCAL', ValidateNetworkQueueSelection(Q, P, Approval));
+  // A WSD port name passes queue-name selection on purpose: the port name is
+  // never proof of the connection type, so refusal happens at the live port
+  // configuration check (PORT_NOT_STANDARD_TCPIP), not by name matching.
+  Q := MakeNetworkQueue(P, 'WSD-20301131');
+  Assert.AreEqual('', ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10');
+  Q.HostName := 'OTHER-HOST';
+  Assert.AreEqual('HOST_MISMATCH', ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10');
+  Q.DriverName := '';
+  Assert.AreEqual('DRIVER_IDENTITY_INCOMPLETE',
+    ValidateNetworkQueueSelection(Q, P, Approval));
+  Q := MakeNetworkQueue(P, 'IP_203.0.113.10');
+  Q.StateFlags := [wpsPaused];
+  Assert.AreEqual('QUEUE_PAUSED', ValidateNetworkQueueSelection(Q, P, Approval));
+end;
+
+function MakeNetworkCaps(const Profile: TPrinterProfile;
+  const PortName: string): TPrinterDeviceCaps;
+begin
+  Result := Default(TPrinterDeviceCaps);
+  Result.QueueName := Profile.QueueName;
+  Result.HostName := Profile.Host;
+  Result.DriverName := 'TSC TTP-384MT Windows Driver';
+  Result.PortName := PortName;
+  Result.Provider := 'WIN32_SPOOLER';
+  Result.DriverVersion := '1';
+  Result.IsLocalUsb := False;
+  Result.DpiX := 300;
+  Result.DpiY := 300;
+  Result.PhysicalWidthPx := RoundDots(Profile.WidthUm, Profile.DotsPerMmX);
+  Result.PhysicalHeightPx := RoundDots(Profile.HeightUm, Profile.DotsPerMmY);
+  Result.PrintableWidthPx := Result.PhysicalWidthPx;
+  Result.PrintableHeightPx := Result.PhysicalHeightPx;
+  Result.OffsetXPx := 0;
+  Result.OffsetYPx := 0;
+  Result.BitsPerPixel := 1;
+  Result.ColorCount := 2;
+  Result.MaxCopies := 1;
+  Result.Monochrome := True;
+  Result.SupportsScaling := True;
+  Result.HasStretchDib := True;
+end;
+
+procedure TPrinterPlatformTests.NetworkCapabilitiesRejectForeignPorts;
+var
+  P: TPrinterProfile;
+  Caps: TPrinterDeviceCaps;
+begin
+  P := MakeNominalProfile;
+  Caps := MakeNetworkCaps(P, 'IP_203.0.113.10');
+  Assert.AreEqual('', NetworkCapabilitiesMismatchReason(Caps, P));
+  Caps := MakeNetworkCaps(P, 'USB001');
+  Assert.AreEqual('CONNECTION_TYPE_MISMATCH',
+    NetworkCapabilitiesMismatchReason(Caps, P));
+  Caps := MakeNetworkCaps(P, 'WSD-20301131');
+  Assert.AreEqual('', NetworkCapabilitiesMismatchReason(Caps, P));
+  Caps := MakeNetworkCaps(P, 'IP_203.0.113.10');
+  Caps.DpiX := 203;
+  Assert.AreEqual('RESOLUTION_MISMATCH',
+    NetworkCapabilitiesMismatchReason(Caps, P));
+  Caps := MakeNetworkCaps(P, 'IP_203.0.113.10');
+  Caps.Monochrome := False;
+  Assert.AreEqual('NOT_MONOCHROME', NetworkCapabilitiesMismatchReason(Caps, P));
+  Caps := MakeNetworkCaps(P, 'IP_203.0.113.10');
+  Caps.Provider := '';
+  Assert.AreEqual('DRIVER_IDENTITY_INCOMPLETE',
+    NetworkCapabilitiesMismatchReason(Caps, P));
+end;
+
+procedure TPrinterPlatformTests.NetworkPortConfigRefusals;
+var
+  Approval: TPrinterConnectionApproval;
+  Config: TPrinterTcpIpPortConfig;
+begin
+  Approval := DefaultConnectionApproval;
+  Approval.ConnectionType := pctDirectNetwork;
+  Approval.ApprovedAddress := TestNetworkAddress;
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := TestNetworkAddress;
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.HostName := TestNetworkAddress;
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := '203.0.113.20';
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_ADDRESS_MISMATCH', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := TestNetworkAddress;
+  Config.HostName := 'printer.lan';
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_ADDRESS_NOT_IPV4', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.HostName := 'printer.lan';
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_ADDRESS_NOT_IPV4', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := TestNetworkAddress;
+  Config.PortNumber := 9101;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_NUMBER_MISMATCH', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := TestNetworkAddress;
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppLpr;
+  Assert.AreEqual('PORT_PROTOCOL_MISMATCH', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_CONFIG_UNAVAILABLE', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := False;
+  Assert.AreEqual('PORT_CONFIG_UNAVAILABLE', NetworkPortConfigMismatch(Config, Approval, 'IP_' + TestNetworkAddress));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Assert.AreEqual('PORT_NOT_STANDARD_TCPIP', NetworkPortConfigMismatch(Config, Approval, 'WSD-20301131'));
+
+  Config := Default(TPrinterTcpIpPortConfig);
+  Config.StandardTcpIp := True;
+  Config.Readable := True;
+  Config.IPAddress := TestNetworkAddress;
+  Config.PortNumber := ApprovedNetworkPortNumber;
+  Config.Protocol := pppRaw;
+  Assert.AreEqual('PORT_POOLED', NetworkPortConfigMismatch(Config, Approval,
+    'IP_' + TestNetworkAddress + ',IP_203.0.113.11'));
 end;
 
 end.

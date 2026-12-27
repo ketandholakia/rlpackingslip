@@ -58,6 +58,7 @@ type
       const ErrorText: string);
     function TryStoredReceipt(const Claim: TQueueClaim; Generation: Int64): TQueueStoredReceipt;
     function AttemptState(AttemptID: Int64): TQueueAttemptState;
+    function InspectAttempt(AttemptID: Int64): TQueueAttemptIdentity;
     function InspectStartup(Generation: Int64): TAgentStartupInspection;
     function SupportedCapabilities: TAgentQueueCapabilities;
     function QueueContractDetail: string;
@@ -727,9 +728,11 @@ begin
   end;
 end;
 
-function TFireDACPrintAgentQueue.AttemptState(AttemptID: Int64): TQueueAttemptState;
+function TFireDACPrintAgentQueue.InspectAttempt(
+  AttemptID: Int64): TQueueAttemptIdentity;
 var
   StateCode: string;
+  Identity: TQueueAttemptIdentity;
 begin
   if (AttemptID <= 0) or (FLastGeneration <= 0) then
     raise EPrintQueueError.Create(qekInvalidInput, 'Attempt-state inspection requires an approved generation.');
@@ -737,6 +740,7 @@ begin
     raise EPrintQueueError.Create(qekContractGap,
       'The protected agent queue contract is incomplete; attempt state is unavailable.');
   StateCode := '';
+  Identity := Default(TQueueAttemptIdentity);
   RunTransaction(False,
     procedure
     var
@@ -749,21 +753,41 @@ begin
         Command.ParamByName('P_EPOCH').AsString := FEpoch;
         Command.ExecProc;
         StateCode := ReadTextParam(Command, 'STATE_CODE');
-        RequirePositive(ReadInt64Param(Command, 'ATTEMPT_ID'), 'ATTEMPT_STATE ATTEMPT_ID');
-        RequirePositive(ReadInt64Param(Command, 'JOB_ID'), 'ATTEMPT_STATE JOB_ID');
-        RequirePositive(ReadInt64Param(Command, 'ISSUED_LABEL_ID'), 'ATTEMPT_STATE ISSUED_LABEL_ID');
-        RequirePositive(ReadInt64Param(Command, 'DISPATCH_ID'), 'ATTEMPT_STATE DISPATCH_ID');
-        RequirePositive(ReadInt64Param(Command, 'DISPATCH_REVISION'), 'ATTEMPT_STATE DISPATCH_REVISION');
-        RequirePositive(ReadInt64Param(Command, 'COPY_NUMBER'), 'ATTEMPT_STATE COPY_NUMBER');
-        RequirePositive(ReadInt64Param(Command, 'PROFILE_ID'), 'ATTEMPT_STATE PROFILE_ID');
-        RequirePositive(ReadInt64Param(Command, 'PROFILE_REVISION'), 'ATTEMPT_STATE PROFILE_REVISION');
+        Identity.AttemptID := ReadInt64Param(Command, 'ATTEMPT_ID');
+        Identity.JobID := ReadInt64Param(Command, 'JOB_ID');
+        Identity.JobItemID := ReadInt64Param(Command, 'JOB_ITEM_ID');
+        Identity.LabelID := ReadInt64Param(Command, 'ISSUED_LABEL_ID');
+        Identity.DispatchID := ReadInt64Param(Command, 'DISPATCH_ID');
+        Identity.DispatchRevision := Integer(ReadInt64Param(Command, 'DISPATCH_REVISION'));
+        Identity.CopyNumber := Integer(ReadInt64Param(Command, 'COPY_NUMBER'));
+        Identity.ProfileID := ReadInt64Param(Command, 'PROFILE_ID');
+        Identity.ProfileRevision := Integer(ReadInt64Param(Command, 'PROFILE_REVISION'));
+        Identity.QueueName := ReadTextParam(Command, 'QUEUE_NAME');
+        RequirePositive(Identity.AttemptID, 'ATTEMPT_STATE ATTEMPT_ID');
+        RequirePositive(Identity.JobID, 'ATTEMPT_STATE JOB_ID');
+        RequirePositive(Identity.JobItemID, 'ATTEMPT_STATE JOB_ITEM_ID');
+        RequirePositive(Identity.LabelID, 'ATTEMPT_STATE ISSUED_LABEL_ID');
+        RequirePositive(Identity.DispatchID, 'ATTEMPT_STATE DISPATCH_ID');
+        RequirePositive(Identity.DispatchRevision, 'ATTEMPT_STATE DISPATCH_REVISION');
+        RequirePositive(Identity.CopyNumber, 'ATTEMPT_STATE COPY_NUMBER');
+        RequirePositive(Identity.ProfileID, 'ATTEMPT_STATE PROFILE_ID');
+        RequirePositive(Identity.ProfileRevision, 'ATTEMPT_STATE PROFILE_REVISION');
       finally
         Command.Free;
       end;
     end);
   if StateCode = '' then
     raise EPrintQueueError.Create(qekContractGap, 'Attempt state was not returned.');
-  Result := QueueAttemptStateFromCode(StateCode);
+  if Identity.AttemptID <> AttemptID then
+    raise EPrintQueueError.Create(qekContractGap,
+      'The attempt-state response does not match the requested attempt.');
+  Identity.State := QueueAttemptStateFromCode(StateCode);
+  Result := Identity;
+end;
+
+function TFireDACPrintAgentQueue.AttemptState(AttemptID: Int64): TQueueAttemptState;
+begin
+  Result := InspectAttempt(AttemptID).State;
 end;
 
 function TFireDACPrintAgentQueue.InspectStartup(

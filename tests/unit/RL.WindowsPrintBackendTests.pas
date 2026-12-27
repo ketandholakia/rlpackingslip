@@ -4,6 +4,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
   DUnitX.TestFramework,
   RL.FixedSlipModel,
   RL.SlipGeometry,
@@ -27,6 +28,9 @@ type
     FClock: IPrinterClock;
     FBackend: IPrinterBackend;
     procedure AllApiCountsZero;
+    function NetworkBackendWithPort(const QueuePortName, IPAddress,
+      HostName: string; PortNumber: Integer;
+      Protocol: TPrinterPortProtocol): IPrinterBackend;
   public
     [Setup] procedure Setup;
     [TearDown] procedure TearDown;
@@ -65,6 +69,26 @@ type
     [Test] procedure CancelPrintedJobRejectedWithoutApiCall;
     [Test] procedure CancelApiExceptionIsBestEffortNotAccepted;
     [Test] procedure CancelNativeFailureNotAccepted;
+    [Test] procedure NetworkSubmitAcceptedWhenPortMatches;
+    [Test] procedure NetworkSubmitAcceptedWhenHostNameHoldsApprovedAddress;
+    [Test] procedure NetworkSubmitRefusedWhenHostNameHoldsDifferentAddress;
+    [Test] procedure NetworkSubmitRefusedWhenPortAddressDiffers;
+    [Test] procedure NetworkSubmitRefusedWhenMisleadingPortName;
+    [Test] procedure NetworkSubmitRefusedWhenPortMissingOrUnreadable;
+    [Test] procedure NetworkSubmitRefusedWhenPooledPort;
+    [Test] procedure NetworkSubmitRefusedWhenProtocolOrPortDiffer;
+    [Test] procedure NetworkSubmitRefusedForSharedOrForeignQueue;
+    [Test] procedure NetworkSubmitRefusedWithoutApprovedAddress;
+    [Test] procedure NetworkAddressChangeBetweenSubmissionsSendsNothing;
+    [Test] procedure NetworkPortChangeInsideSubmitRefusedBeforeStartDocument;
+    [Test] procedure NetworkPooledPortChangeInsideSubmitRefusedBeforeStartDocument;
+    [Test] procedure NetworkProtocolChangeInsideSubmitRefusedBeforeStartDocument;
+    [Test] procedure NetworkPortNumberChangeInsideSubmitRefusedBeforeStartDocument;
+    [Test] procedure NetworkSecondPortReadUnreadableRefusedBeforeStartDocument;
+    [Test] procedure NetworkSecondPortReadExceptionRefusedBeforeStartDocument;
+    [Test] procedure BlockedCapabilityDiscoveryHoldsOpenJobUntilReleased;
+    [Test] procedure BlockedFinalPortCheckHoldsOpenJobUntilReleased;
+    [Test] procedure BlockedStartDocumentFailureIsUnknownAndAbortedOnce;
   end;
 
 implementation
@@ -720,6 +744,672 @@ begin
   Assert.IsTrue(Pos('never rewrites acceptance or physical outcome',
     Cancelled.Detail) > 0);
   Assert.AreEqual(1, FFake.CancelJobCalls);
+end;
+
+function TWindowsPrintBackendTests.NetworkBackendWithPort(
+  const QueuePortName, IPAddress, HostName: string; PortNumber: Integer;
+  Protocol: TPrinterPortProtocol): IPrinterBackend;
+var
+  Queue: TPrinterQueueInfo;
+begin
+  Queue := MakeNetworkQueue(FProfile, QueuePortName);
+  FFake.SetQueue(Queue);
+  FFake.CapabilitiesValue := MakeNetworkCapsFor(FProfile, Queue);
+  FFake.SetStandardTcpIpPort(IPAddress, HostName, PortNumber, Protocol);
+  Result := TWindowsPrintBackend.Create(FProfile, FFake, FClock,
+    MakeNetworkBackendOptions(FProfile, TestNetworkAddress));
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitAcceptedWhenPortMatches;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+  Assert.IsTrue(Receipt.AcceptedExternally);
+  Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.AreEqual(1, FFake.DrawCalls);
+  Assert.AreEqual(1, FFake.EndDocCalls);
+  Assert.AreEqual(0, FFake.AbortCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitAcceptedWhenHostNameHoldsApprovedAddress;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // Windows Standard TCP/IP ports created from an address commonly store the
+  // IPv4 address in HostName while IPAddress exists but is empty. The live
+  // port configuration still matches the approved address exactly.
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress, '',
+    TestNetworkAddress, ApprovedNetworkPortNumber, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+  Assert.IsTrue(Receipt.AcceptedExternally);
+  Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.AreEqual(1, FFake.DrawCalls);
+  Assert.AreEqual(1, FFake.EndDocCalls);
+  Assert.AreEqual(0, FFake.AbortCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenHostNameHoldsDifferentAddress;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress, '',
+    '203.0.113.20', ApprovedNetworkPortNumber, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsFalse(Receipt.AcceptedExternally);
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_ADDRESS_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(1, FFake.QueryTcpIpPortCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+  Assert.AreEqual(0, FFake.DrawCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenPortAddressDiffers;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    '203.0.113.20', '', ApprovedNetworkPortNumber, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsFalse(Receipt.AcceptedExternally);
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_ADDRESS_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+  Assert.AreEqual(0, FFake.DrawCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenMisleadingPortName;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // The port name repeats the approved address, but the stored port
+  // configuration targets a different device: the name is never proof.
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    '203.0.113.20', '', ApprovedNetworkPortNumber, pppRaw);
+  Assert.AreNotEqual('', NetworkPortConfigMismatch(
+    FFake.QueryTcpIpPort('IP_' + TestNetworkAddress),
+    MakeNetworkBackendOptions(FProfile, TestNetworkAddress).ConnectionApproval,
+    'IP_' + TestNetworkAddress));
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_ADDRESS_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenPortMissingOrUnreadable;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // A WSD or otherwise foreign port has no Standard TCP/IP registry entry.
+  Backend := NetworkBackendWithPort('WSD-20301131', TestNetworkAddress, '',
+    ApprovedNetworkPortNumber, pppRaw);
+  FFake.SetPortMissing;
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_NOT_STANDARD_TCPIP', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+
+  FFake.SetQueue(MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress));
+  FFake.CapabilitiesValue := MakeNetworkCapsFor(FProfile,
+    MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress));
+  FFake.SetPortUnreadable('The port values could not be read.');
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_CONFIG_UNAVAILABLE', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenPooledPort;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  Backend := NetworkBackendWithPort(
+    'IP_' + TestNetworkAddress + ',IP_203.0.113.11', TestNetworkAddress, '',
+    ApprovedNetworkPortNumber, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_POOLED', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.CapabilitiesCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWhenProtocolOrPortDiffer;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppLpr);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_PROTOCOL_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', 9101, pppRaw);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('PORT_NUMBER_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedForSharedOrForeignQueue;
+var
+  Backend: IPrinterBackend;
+  Queue: TPrinterQueueInfo;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // A shared \\server\printer connection is never a local direct queue: the
+  // enumerated connection reports as non-local and is refused by name.
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  Queue := MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress);
+  Queue.IsLocal := False;
+  FFake.SetQueue(Queue);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(Pos('QUEUE_NOT_LOCAL', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+
+  // A USB queue presented to a network-approval session is refused.
+  FFake.SetQueue(MakeNetworkQueue(FProfile, 'USB001'));
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(Pos('CONNECTION_TYPE_MISMATCH', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSubmitRefusedWithoutApprovedAddress;
+var
+  Options: TWindowsPrintBackendOptions;
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  FFake.SetQueue(MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress));
+  FFake.CapabilitiesValue := MakeNetworkCapsFor(FProfile,
+    MakeNetworkQueue(FProfile, 'IP_' + TestNetworkAddress));
+  FFake.SetStandardTcpIpPort(TestNetworkAddress, '', ApprovedNetworkPortNumber,
+    pppRaw);
+  // A session that names the connection type without an exact IPv4 address
+  // approves nothing; every submission is refused before any API call.
+  Options := MakeNetworkBackendOptions(FProfile, '');
+  Backend := TWindowsPrintBackend.Create(FProfile, FFake, FClock, Options);
+  Receipt := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+  Assert.IsTrue(Pos('TEST_CONNECTION_NOT_APPROVED', Receipt.Detail) > 0);
+  Assert.AreEqual(0, FFake.EnumerateQueuesCalls);
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkAddressChangeBetweenSubmissionsSendsNothing;
+var
+  Backend: IPrinterBackend;
+  First, Second: TPrintSubmissionReceipt;
+  SecondProof: TBytes;
+  SecondRequest: TPrintSubmissionRequest;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  First := Backend.Submit(FRequest);
+  Assert.AreEqual(Ord(pssAccepted), Ord(First.State));
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+
+  // The port is retargeted after the first submission; the next submission
+  // re-reads the live configuration and refuses before anything is sent.
+  FFake.SetStandardTcpIpPort('203.0.113.20', '', ApprovedNetworkPortNumber,
+    pppRaw);
+  SecondProof := MakeProofWithInk(FGeometry, 500, 500, 600, 600);
+  SecondRequest := MakeSubmissionRequest(FProfile, FGeometry, SecondProof, 2,
+    'RL-WIN-2');
+  Second := Backend.Submit(SecondRequest);
+  Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Second.State));
+  Assert.IsTrue(SubmissionIsSafeFailure(Second));
+  Assert.IsTrue(Pos('PORT_ADDRESS_MISMATCH', Second.Detail) > 0);
+  Assert.AreEqual(1, FFake.OpenJobCalls);
+  Assert.AreEqual(1, FFake.StartDocCalls);
+  Assert.AreEqual(1, FFake.DrawCalls);
+end;
+
+procedure TWindowsPrintBackendTests.NetworkPortChangeInsideSubmitRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    Assert.AreEqual(1, FFake.EnumerateQueuesCalls);
+    Assert.AreEqual(1, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    // Retarget the queue and its live port after the first check and before
+    // StartDocument, while the single Submit is still in flight.
+    FFake.SetQueue(MakeNetworkQueue(FProfile, 'IP_203.0.113.20'));
+    FFake.SetStandardTcpIpPort('203.0.113.20', '', ApprovedNetworkPortNumber,
+      pppRaw);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(Receipt.CallOccurred);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('PORT_ADDRESS_MISMATCH', Receipt.Detail) > 0);
+    Assert.AreEqual(Int64(0), Receipt.ExternalJobID);
+    Assert.AreEqual(2, FFake.EnumerateQueuesCalls);
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual('IP_203.0.113.20', FFake.LastQueryTcpIpPortName);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.StartPageCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndPageCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.NetworkPooledPortChangeInsideSubmitRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    FFake.SetQueue(MakeNetworkQueue(FProfile,
+      'IP_' + TestNetworkAddress + ',IP_203.0.113.11'));
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('PORT_POOLED', Receipt.Detail) > 0);
+    Assert.AreEqual(2, FFake.EnumerateQueuesCalls);
+    Assert.AreEqual(1, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.NetworkProtocolChangeInsideSubmitRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    FFake.SetStandardTcpIpPort(TestNetworkAddress, '',
+      ApprovedNetworkPortNumber, pppLpr);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('PORT_PROTOCOL_MISMATCH', Receipt.Detail) > 0);
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.NetworkPortNumberChangeInsideSubmitRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    FFake.SetStandardTcpIpPort(TestNetworkAddress, '',
+      ApprovedNetworkPortNumber + 1, pppRaw);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('PORT_NUMBER_MISMATCH', Receipt.Detail) > 0);
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSecondPortReadUnreadableRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    FFake.SetPortUnreadable('The port values could not be read after OpenJob.');
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(Receipt.CallOccurred);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('PORT_CONFIG_UNAVAILABLE', Receipt.Detail) > 0);
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.NetworkSecondPortReadExceptionRefusedBeforeStartDocument;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpOpenJob);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in OpenJob.');
+    FFake.RaiseOnQueryTcpIpPort := True;
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssRejectedBeforeAcceptance), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(Receipt.CallOccurred);
+    Assert.IsTrue(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('DISCOVERY', Receipt.Detail) > 0);
+    Assert.IsTrue(Pos('Simulated QueryTcpIpPort exception', Receipt.Detail) > 0);
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.BlockedCapabilityDiscoveryHoldsOpenJobUntilReleased;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := TWindowsPrintBackend.Create(FProfile, FFake, FClock,
+    MakeBackendOptions(FProfile));
+  FFake.BlockAt(wfcpQueryCapabilities);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in QueryCapabilities.');
+    Assert.AreEqual(1, FFake.CapabilitiesCalls);
+    Assert.AreEqual(0, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(0, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+    Assert.IsTrue(Receipt.AcceptedExternally);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(1, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.AbortCalls);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.BlockedFinalPortCheckHoldsOpenJobUntilReleased;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpQueryTcpIpPort);
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block in the live port check.');
+    Assert.AreEqual(1, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(0, FFake.OpenJobCalls);
+    Assert.AreEqual(0, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.AbortCalls);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssAccepted), Ord(Receipt.State));
+    Assert.IsTrue(Receipt.AcceptedExternally);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(1, FFake.StartDocCalls);
+    Assert.AreEqual(1, FFake.DrawCalls);
+    Assert.AreEqual(1, FFake.EndDocCalls);
+    Assert.AreEqual(0, FFake.AbortCalls);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
+end;
+
+procedure TWindowsPrintBackendTests.BlockedStartDocumentFailureIsUnknownAndAbortedOnce;
+var
+  Backend: IPrinterBackend;
+  Receipt: TPrintSubmissionReceipt;
+  Worker: TThread;
+begin
+  Backend := NetworkBackendWithPort('IP_' + TestNetworkAddress,
+    TestNetworkAddress, '', ApprovedNetworkPortNumber, pppRaw);
+  FFake.BlockAt(wfcpStartDocument);
+  FFake.RaiseOnStartDoc := True;
+  Receipt := Default(TPrintSubmissionReceipt);
+  Worker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      Receipt := Backend.Submit(FRequest);
+    end);
+  Worker.FreeOnTerminate := False;
+  try
+    Worker.Start;
+    Assert.IsTrue(FFake.WaitUntilBlocked(2000),
+      'Submit did not block inside StartDocument.');
+    Assert.AreEqual(2, FFake.QueryTcpIpPortCalls);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(1, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.StartPageCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(0, FFake.AbortCalls);
+    Assert.AreEqual(1, FFake.ActiveSessionCount);
+    Assert.AreEqual(0, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Assert.AreEqual(Ord(pssUnknown), Ord(Receipt.State));
+    Assert.IsFalse(Receipt.AcceptedExternally);
+    Assert.IsTrue(Receipt.CallOccurred);
+    Assert.IsTrue(SubmissionMayHaveExternalOutput(Receipt));
+    Assert.IsFalse(SubmissionIsSafeFailure(Receipt));
+    Assert.IsTrue(Pos('SUBMISSION_AFTER_BOUNDARY', Receipt.Detail) > 0);
+    Assert.AreEqual(Int64(0), Receipt.ExternalJobID);
+    Assert.AreEqual(1, FFake.OpenJobCalls);
+    Assert.AreEqual(1, FFake.StartDocCalls);
+    Assert.AreEqual(0, FFake.StartPageCalls);
+    Assert.AreEqual(0, FFake.DrawCalls);
+    Assert.AreEqual(0, FFake.EndPageCalls);
+    Assert.AreEqual(0, FFake.EndDocCalls);
+    Assert.AreEqual(1, FFake.AbortCalls);
+    Assert.AreEqual(0, FFake.ActiveSessionCount);
+    Assert.AreEqual(1, FFake.DestroyedSessionCount);
+    Assert.AreEqual(0, FFake.UnsafeSessionCloseCount);
+  finally
+    FFake.ReleaseBlock;
+    Worker.WaitFor;
+    Worker.Free;
+  end;
 end;
 
 end.

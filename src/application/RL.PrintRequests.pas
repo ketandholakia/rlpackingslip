@@ -1,15 +1,19 @@
 unit RL.PrintRequests;
 interface
-uses System.SysUtils, RL.PrintRequestTypes, RL.IssuedLabelCatalog, RL.PrintQueue;
+uses System.SysUtils, RL.PrintRequestTypes, RL.IssuedLabelCatalog, RL.PrintQueue,
+ RL.PhysicalTestMode;
 type
  TPrintRequestService = class
  private
   FCatalog:IIssuedLabelCatalog; FRepository:IPrintRequestRepository;
   FJournal:IPrintRequestJournal; FProofs:IPrintProofValidator; FEpoch:string;
+  FPhysicalTestGate:IPhysicalTestGate;
   function Resolve(const Pending:TPendingPrintRequest):TPrintResult;
+  procedure EnsureReservedAndBound(const Command:TPrintCommand; JobID:Int64);
  public
   constructor Create(const Catalog:IIssuedLabelCatalog; const Repository:IPrintRequestRepository;
-   const Journal:IPrintRequestJournal; const Proofs:IPrintProofValidator; const Epoch:string);
+   const Journal:IPrintRequestJournal; const Proofs:IPrintProofValidator; const Epoch:string;
+   const PhysicalTestGate:IPhysicalTestGate = nil);
   function Prepare(const Dispatch:TGUID; const Selection:TPrintSelectionSpec;
    const Binding:string; const PriorAttempts:TArray<TPrintSelection>; const Reason:string):TPrintResult;
   function SubmitPending:TPrintResult;
@@ -48,7 +52,8 @@ begin I:=Pos('|',LeftScope); J:=Pos('|',RightScope);
  Result:=(I>1) and (J>1) and (Copy(LeftScope,1,I-1)=Copy(RightScope,1,J-1)); end;
 constructor TPrintRequestService.Create(const Catalog:IIssuedLabelCatalog;
  const Repository:IPrintRequestRepository; const Journal:IPrintRequestJournal;
- const Proofs:IPrintProofValidator; const Epoch:string);
+ const Proofs:IPrintProofValidator; const Epoch:string;
+ const PhysicalTestGate:IPhysicalTestGate);
 var Canonical:string;
 begin
  inherited Create;
@@ -59,6 +64,36 @@ begin
  PrintRequire(Canonical=Epoch,poValidationFailed);
  FCatalog:=Catalog; FRepository:=Repository;
  FJournal:=Journal; FProofs:=Proofs; FEpoch:=Epoch;
+ FPhysicalTestGate:=PhysicalTestGate;
+end;
+function BuildPhysicalTestReservation(const Command:TPrintCommand):TPhysicalTestReservation;
+var I,J,K:Integer; Row:TPrintSelection;
+ function RequestText(const U:TGUID):string;
+ begin Result:=UpperCase(Copy(GUIDToString(U),2,36)); end;
+begin
+ Result:=Default(TPhysicalTestReservation);
+ Result.RequestUUID:=RequestText(Command.UUID);
+ Result.Fingerprint:=Command.Fingerprint;
+ Result.DispatchID:=Command.DispatchID; Result.DispatchRevision:=Command.Revision;
+ Result.ProfileID:=Command.ProfileID; Result.ProfileRevision:=Command.ProfileRevision;
+ Result.BindingHash:=Command.Binding; Result.JobID:=0;
+ for I:=0 to High(Command.Rows) do begin
+  Row:=Command.Rows[I];
+  for J:=1 to Row.Copies do begin
+   K:=Length(Result.Labels); SetLength(Result.Labels,K+1);
+   Result.Labels[K].LabelID:=Row.LabelID; Result.Labels[K].CopyNumber:=J;
+   Result.Labels[K].Sent:=False;
+  end;
+ end;
+end;
+procedure TPrintRequestService.EnsureReservedAndBound(const Command:TPrintCommand;
+ JobID:Int64);
+var Reservation:TPhysicalTestReservation;
+begin
+ if FPhysicalTestGate=nil then Exit;
+ Reservation:=BuildPhysicalTestReservation(Command);
+ FPhysicalTestGate.ReserveSubmission(Reservation);
+ FPhysicalTestGate.BindSubmission(Reservation.RequestUUID,Reservation.Fingerprint,JobID);
 end;
 function TPrintRequestService.Prepare(const Dispatch:TGUID; const Selection:TPrintSelectionSpec;
  const Binding:string; const PriorAttempts:TArray<TPrintSelection>; const Reason:string):TPrintResult;
@@ -153,6 +188,8 @@ begin
    Result.RecoveryRequiresSupervisor:=True; Exit;
   end;
   Result.Recovery:=proFoundMatch;
+  if FPhysicalTestGate<>nil then
+   EnsureReservedAndBound(Pending.Command,Receipt.JobID);
   try
    FJournal.Clear(Pending.Command.UUID);
    Result.Outcome:=poIdempotentReplay; Result.Recovery:=proCompletedWithEvidence;
@@ -217,6 +254,8 @@ begin
   Binding:=FCatalog.ReadBinding(Pending.Command.DispatchUUID,Pending.Command.Binding);
   PrintRequire(not Binding.OnHold,poQueueHeld);
   PrintRequire(Binding.Approved,poUnqualifiedPrinterProfile);
+  if FPhysicalTestGate<>nil then
+   FPhysicalTestGate.ReserveSubmission(BuildPhysicalTestReservation(Pending.Command));
   // Durable intent BEFORE entering the DB transaction. An interrupted attempt is readback-only.
   Pending.Submitting:=True; FJournal.Remember(Pending);
   try Receipt:=FRepository.Enqueue(Pending.Command);
@@ -229,6 +268,17 @@ begin
   PrintRequire(Receipt.JobID>0,poRecoveryRequired);
   PrintRequire(Receipt.Fingerprint=Pending.Command.Fingerprint,poFingerprintConflict);
   Result.Receipt:=Receipt;
+  if FPhysicalTestGate<>nil then
+   try
+    EnsureReservedAndBound(Pending.Command,Receipt.JobID);
+   except
+    on E:Exception do begin
+     Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
+     Result.RecoveryRequiresSupervisor:=True;
+     Result.RecoveryEvidence:='RECEIPT|'+ReceiptEvidence(Receipt);
+     Exit;
+    end;
+   end;
   try
    FJournal.Clear(Pending.Command.UUID);
    Result.Outcome:=poSuccess; Result.Recovery:=proNone;
@@ -241,6 +291,10 @@ begin
   end;
  except
   on E:EPrintRequest do ApplyOutcome(Result,E.Outcome);
+  on E:EPhysicalTestRefused do begin
+   Result.Outcome:=poProductionPrintingDisabled; Result.Recovery:=proNone;
+   Result.RecoveryRequiresSupervisor:=False;
+  end;
   on E:Exception do begin
    Result.Outcome:=poRecoveryRequired; Result.Recovery:=proExistenceUnknown;
    Result.RecoveryRequiresSupervisor:=True;
@@ -293,6 +347,8 @@ begin
     PrintRequire(Receipt.JobID>0,poRecoveryRequired);
     if (Receipt.Fingerprint<>P.Command.Fingerprint) or (Receipt.Epoch<>P.Command.Epoch) then
      PrintRequire(False,poFingerprintConflict);
+    if FPhysicalTestGate<>nil then
+     EnsureReservedAndBound(P.Command,Receipt.JobID);
    end;
    sraResolveVerifiedAbsent:begin
     if Receipt.JobID<>0 then begin

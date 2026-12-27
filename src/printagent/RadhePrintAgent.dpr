@@ -41,6 +41,8 @@ uses
   RL.PrintBackend in '..\application\RL.PrintBackend.pas',
   RL.PrintFailureInjection in '..\application\RL.PrintFailureInjection.pas',
   RL.PrintRecovery in '..\application\RL.PrintRecovery.pas',
+  RL.PhysicalTestMode in '..\application\RL.PhysicalTestMode.pas',
+  RL.PhysicalTestModeFile in '..\infrastructure\RL.PhysicalTestModeFile.pas',
   RL.WindowsPrintAgentLock in '..\infrastructure\RL.WindowsPrintAgentLock.pas',
   RL.FireDACPrintAgentQueue in '..\infrastructure\RL.FireDACPrintAgentQueue.pas';
 
@@ -53,6 +55,8 @@ begin
   Writeln('RadhePrintAgent --heartbeat <local-profile.ini> <generation> <count>');
   Writeln('RadhePrintAgent --probe-claim <local-profile.ini> <generation>');
   Writeln('RadhePrintAgent --agent <local-profile.ini>');
+  Writeln('RadhePrintAgent --prepare-test-session <local-test-session.json>');
+  Writeln('RadhePrintAgent --test-agent <agent-config.ini> <local-test-session.json>');
   ExitCode := 2;
 end;
 
@@ -63,11 +67,13 @@ var
   Agent: TPrintAgent;
   Generation: Int64;
   Count, Index: Integer;
-  Probe, SendHeartbeats, RunAgent: Boolean;
+  Probe, SendHeartbeats, RunAgent, RunTestAgent, PrepareTest: Boolean;
   Config: TAgentConfiguration;
   Runtime: TPrintAgentRuntime;
   Outcome: TAgentStartOutcome;
   Delay: IPrintAgentDelay;
+  Expected: TPhysicalTestExpected;
+  Guard: IPhysicalTestGate;
 begin
   if ReadDatabaseCheckArgument(ProfileFile) then
   begin
@@ -77,6 +83,88 @@ begin
     begin
       Writeln('Database verification failed. Check the approved profile and credentials.');
       ExitCode := 1;
+    end;
+    Exit;
+  end;
+
+  PrepareTest := (ParamCount = 2) and SameText(ParamStr(1), '--prepare-test-session');
+  if PrepareTest then
+  begin
+    try
+      InitializePhysicalTestLedger(ParamStr(2), TSystemUtcClock.Create.NowUtc);
+      Writeln('Test session label ledger prepared.');
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Writeln('TEST PRINTING refused: ', E.Message);
+        ExitCode := 6;
+      end;
+      on E: Exception do
+      begin
+        Writeln('The test session ledger could not be prepared.');
+        ExitCode := 1;
+      end;
+    end;
+    Exit;
+  end;
+
+  RunTestAgent := (ParamCount = 3) and SameText(ParamStr(1), '--test-agent');
+  if RunTestAgent then
+  begin
+    try
+      Config := ReadAgentConfiguration(ParamStr(2));
+      Expected := Default(TPhysicalTestExpected);
+      Expected.DatabaseGuid := Config.DatabaseProfile.ExpectedDatabaseIdentity;
+      Expected.DatabaseAlias := Config.DatabaseProfile.DatabaseAlias;
+      Expected.Host := Config.HostIdentity;
+      Expected.ProfileID := Config.PrinterProfileID;
+      Expected.ProfileRevision := Config.PrinterProfileRevision;
+      Guard := TPhysicalTestGuard.Create(ParamStr(3), Expected, TSystemUtcClock.Create);
+      Runtime := TPrintAgentRuntime.Create(Config, TWindowsPrintAgentLock.Create,
+        CreateFireDACPrintAgentQueueConnectionFactory(Config.DatabaseProfile,
+          TWindowsCredentialProvider.Create), nil, TSystemUtcClock.Create,
+        nil, nil, Guard);
+      try
+        Outcome := Runtime.Start;
+        Writeln('Agent start outcome: ', AgentStartOutcomeCode(Outcome));
+        Writeln('Agent lifecycle state: ', AgentLifecycleStateCode(Runtime.State));
+        if Outcome = asoTestModeRefused then
+        begin
+          Writeln('TEST PRINTING refused before opening any job; check the test session, expiry, host, profile, binding and label ledger.');
+          ExitCode := 6;
+        end
+        else if Outcome = asoBackendUnavailable then
+        begin
+          Writeln('Test session accepted, but no physical test printer backend is wired in Stage 1; real printer details and a separately approved test backend are required.');
+          ExitCode := 4;
+        end
+        else if Outcome <> asoReady then
+          ExitCode := 1;
+      finally
+        Runtime.Stop;
+        Runtime.Free;
+      end;
+    except
+      on E: EPhysicalTestRefused do
+      begin
+        Writeln('TEST PRINTING refused: ', E.Message);
+        ExitCode := 6;
+      end;
+      on E: EPrintAgentConfig do
+      begin
+        Writeln('Agent configuration failed: ', E.Message);
+        ExitCode := 1;
+      end;
+      on E: EPrintAgentError do
+      begin
+        Writeln(E.Message);
+        ExitCode := 1;
+      end;
+      else
+      begin
+        Writeln('Print agent stopped. Check the approved configuration and test session.');
+        ExitCode := 1;
+      end;
     end;
     Exit;
   end;
