@@ -283,7 +283,7 @@ begin
   P := MakeNominalProfile;
   G := MakeNominalGeometry(P);
   Caps := CapsFor(P, 0, 0, 0, 0);
-  Caps.PhysicalWidthPx := Caps.PhysicalWidthPx + 1;
+  Caps.PhysicalWidthPx := Caps.PhysicalWidthPx + 2;
   Proof := MakeBlankProof(G);
   Plan := PlanPhysicalGeometry(P, G, Caps, DevModeFor(P, Caps), Proof);
   Assert.IsFalse(Plan.Valid);

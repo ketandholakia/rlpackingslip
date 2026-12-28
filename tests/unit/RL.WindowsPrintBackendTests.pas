@@ -56,6 +56,11 @@ type
     [Test] procedure PreflightProfileMismatchRejectedSafe;
     [Test] procedure InkOutsidePrintableRejectedBeforeOpenJob;
     [Test] procedure SuccessfulSubmitUsesOneIsolatedJob;
+    [Test] procedure TurnedLabelSubmitsOnPortraitPage;
+    [Test] procedure JobPageReplacesDriverDefaultPage;
+    [Test] procedure SwappedJobPageSendsNothing;
+    [Test] procedure PageOneDotLargerDrawsOnlyTheProof;
+    [Test] procedure PageSizeBeyondRoundingSendsNothing;
     [Test] procedure SuccessfulSubmitWithMarginsDrawsClippedSource;
     [Test] procedure SequentialSubmissionsUseDistinctSessions;
     [Test] procedure StartDocFailureIsUnknown;
@@ -485,6 +490,78 @@ begin
   Assert.IsTrue(Pos('INK_OUTSIDE_PRINTABLE_AREA', Receipt.Detail) > 0);
   Assert.AreEqual(0, FFake.OpenJobCalls);
   Assert.AreEqual(0, FFake.StartDocCalls);
+end;
+
+procedure TWindowsPrintBackendTests.TurnedLabelSubmitsOnPortraitPage;
+var
+  Capability: TPrinterCapabilitySnapshot;
+  Receipt: TPrintSubmissionReceipt;
+begin
+  FProfile := MakeNominalProfile(True, 90);
+  FGeometry := MakeNominalGeometry(FProfile);
+  FProof := MakeProofWithInk(FGeometry, 100, 200, 300, 400);
+  FFake := TFakeWindowsPrintApi.Create(FProfile);
+  FBackend := TWindowsPrintBackend.Create(FProfile, FFake, FClock,
+    MakeBackendOptions(FProfile));
+  FRequest := MakeSubmissionRequest(FProfile, FGeometry, FProof);
+
+  // 100 mm across and 150 mm feed carry a 150 x 100 mm turned slip.
+  Assert.AreEqual(150000, FGeometry.WidthUm);
+  Assert.AreEqual(100000, FGeometry.HeightUm);
+  Capability := FBackend.Capabilities(FRequest);
+  Assert.AreEqual('', CapabilityMismatchReason(Capability, FRequest));
+
+  Receipt := FBackend.Submit(FRequest);
+  Assert.IsTrue(SubmissionIsAccepted(Receipt), Receipt.Detail);
+  Assert.AreEqual(0, FFake.LastOpenDevModeOrientation);
+  Assert.AreEqual(0, FFake.LastDrawDestX);
+  Assert.AreEqual(0, FFake.LastDrawDestY);
+  Assert.AreEqual(1181, FFake.LastDrawSourceWidth);
+  Assert.AreEqual(1772, FFake.LastDrawSourceHeight);
+end;
+
+procedure TWindowsPrintBackendTests.JobPageReplacesDriverDefaultPage;
+var
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // A queue whose default paper is not the label stock.
+  FFake.SetDriverDefaultPage(2430, 1800);
+  Receipt := FBackend.Submit(FRequest);
+  Assert.IsTrue(SubmissionIsAccepted(Receipt), Receipt.Detail);
+  Assert.AreEqual(FGeometry.PhysicalWidthDots, FFake.LastDrawSourceWidth);
+  Assert.AreEqual(FGeometry.PhysicalHeightDots, FFake.LastDrawSourceHeight);
+end;
+
+procedure TWindowsPrintBackendTests.SwappedJobPageSendsNothing;
+var
+  Receipt: TPrintSubmissionReceipt;
+begin
+  FFake.SetJobPage(FGeometry.PhysicalHeightDots, FGeometry.PhysicalWidthDots);
+  Receipt := FBackend.Submit(FRequest);
+  Assert.IsFalse(SubmissionIsAccepted(Receipt));
+  Assert.AreEqual(0, FFake.OpenJobCalls);
+  Assert.AreEqual(0, FFake.StartDocCalls);
+end;
+
+procedure TWindowsPrintBackendTests.PageOneDotLargerDrawsOnlyTheProof;
+var
+  Receipt: TPrintSubmissionReceipt;
+begin
+  // Drivers round a metric page up: 100 mm at 300 dpi is 1181.1 dots.
+  FFake.SetJobPage(FGeometry.PhysicalWidthDots + 1, FGeometry.PhysicalHeightDots + 1);
+  Receipt := FBackend.Submit(FRequest);
+  Assert.IsTrue(SubmissionIsAccepted(Receipt), Receipt.Detail);
+  Assert.AreEqual(FGeometry.PhysicalWidthDots, FFake.LastDrawSourceWidth);
+  Assert.AreEqual(FGeometry.PhysicalHeightDots, FFake.LastDrawSourceHeight);
+end;
+
+procedure TWindowsPrintBackendTests.PageSizeBeyondRoundingSendsNothing;
+begin
+  FFake.SetJobPage(FGeometry.PhysicalWidthDots + 2, FGeometry.PhysicalHeightDots);
+  Assert.IsFalse(SubmissionIsAccepted(FBackend.Submit(FRequest)));
+  FFake.SetJobPage(FGeometry.PhysicalWidthDots, FGeometry.PhysicalHeightDots - 1);
+  Assert.IsFalse(SubmissionIsAccepted(FBackend.Submit(FRequest)));
+  Assert.AreEqual(0, FFake.OpenJobCalls);
 end;
 
 procedure TWindowsPrintBackendTests.SuccessfulSubmitUsesOneIsolatedJob;

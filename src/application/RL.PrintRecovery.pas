@@ -628,16 +628,7 @@ begin
     if CanSubmit then
     begin
       Detail := CapabilityMismatchReason(Snapshot, Preliminary);
-      if Detail <> '' then CanSubmit := False
-      else if (Snapshot.WidthUm <> Preliminary.Geometry.WidthUm) or
-              (Snapshot.HeightUm <> Preliminary.Geometry.HeightUm) or
-              (Snapshot.DotsPerMmX <> Preliminary.Geometry.PhysicalDotsPerMmX) or
-              (Snapshot.DotsPerMmY <> Preliminary.Geometry.PhysicalDotsPerMmY) or
-              (Snapshot.Orientation <> Preliminary.Geometry.Orientation) then
-      begin
-        CanSubmit := False;
-        Detail := 'STOCK_GEOMETRY';
-      end;
+      if Detail <> '' then CanSubmit := False;
     end;
   end
   else Detail := 'Invalid immutable proof or printer binding.';

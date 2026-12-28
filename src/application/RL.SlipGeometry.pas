@@ -24,6 +24,10 @@ type
 
 function RoundDots(Um: Integer; DotsPerMm: Double): Integer;
 function MakeSlipGeometry(const Template: TSlipTemplate; const Stock: TSlipStock): TSlipGeometry;
+// TSlipGeometry.WidthUm/HeightUm describe the slip as it is read. A printer
+// profile describes the label stock as it lies in the printer. For a slip
+// turned 90 or 270 degrees the two are swapped; compare through this.
+procedure StockSizeUm(const Geometry: TSlipGeometry; out WidthUm, HeightUm: Integer);
 function RelativeEdge(Extent, BasisPoints: Integer): Integer;
 function RelativeRect(WidthUm, HeightUm, L,T,R,B: Integer): TSlipRect;
 function LogicalDotRect(const Geometry: TSlipGeometry; const Bounds: TSlipRect; MinimumDot: Boolean = False): TSlipRect;
@@ -114,6 +118,20 @@ begin
   if (Abs(Int64(Result.OffsetXDots)) >= Result.PhysicalWidthDots) or
      (Abs(Int64(Result.OffsetYDots)) >= Result.PhysicalHeightDots) then
     raise EFixedSlipError.Create('Calibration offset moves the slip outside the stock.');
+end;
+
+procedure StockSizeUm(const Geometry: TSlipGeometry; out WidthUm, HeightUm: Integer);
+begin
+  if (Geometry.Orientation = 90) or (Geometry.Orientation = 270) then
+  begin
+    WidthUm := Geometry.HeightUm;
+    HeightUm := Geometry.WidthUm;
+  end
+  else
+  begin
+    WidthUm := Geometry.WidthUm;
+    HeightUm := Geometry.HeightUm;
+  end;
 end;
 
 function RelativeEdge(Extent, BasisPoints: Integer): Integer;

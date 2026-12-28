@@ -94,7 +94,7 @@ for file in ('src/app/RadheLabels.dpr','src/printagent/RadhePrintAgent.dpr','src
 # New test fixtures: meaningful authored methods, registered, deterministic (no Sleep).
 expected_fixtures={
  'RL.PrintBackendTests.pas':('TPrintBackendTests',27),
- 'RL.PrintRecoveryTests.pas':('TPrintRecoveryTests',44),
+ 'RL.PrintRecoveryTests.pas':('TPrintRecoveryTests',45),
  'RL.PrintBatchTests.pas':('TPrintBatchTests',10),
 }
 new_methods=0
@@ -106,7 +106,7 @@ for file,(fixture,count) in expected_fixtures.items():
         assert text.count(f'procedure {fixture}.{name};')==1,(file,name)
     assert 'Sleep(' not in text,file
     new_methods+=count
-assert new_methods==81
+assert new_methods==82
 assert 'Sleep(' not in mock and 'Sleep(' not in queue
 legacy={
  'RL.PrintRequestHardeningTests':29,
@@ -122,7 +122,7 @@ unit=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-
          for p in (root/'tests/unit').rglob('*.pas'))
 integration=sum(len(re.findall(r'\[Test\]\s*procedure\s+\w+',p.read_text(encoding='utf-8-sig'),re.I))
                 for p in (root/'tests/integration').rglob('*.pas'))
-assert (unit,integration,unit_count)==(1001, 69, 1070),(unit,integration,unit_count)
+assert (unit,integration,unit_count)==(1007, 69, 1076),(unit,integration,unit_count)
 dpr=read('tests/unit/RadheFoundationTests.dpr')
 for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRecovery in',
                  'RL.MockPrinterBackend in','RL.MockPrintQueue in','RL.PrintTestFixtures in',
@@ -130,7 +130,7 @@ for unit_ref in ('RL.PrintFailureInjection in','RL.PrintBackend in','RL.PrintRec
     assert unit_ref in dpr,unit_ref
 for fixture in ('TPrintBackendTests','TPrintRecoveryTests','TPrintBatchTests'):
     assert f'RegisterTestFixture({fixture})' in dpr,fixture
-assert 'Results.PassCount <> 1001' in dpr
+assert 'Results.PassCount <> 1007' in dpr
 for file in list((root/'tests').rglob('*.dpr')):
     text=read(file.relative_to(root))
     for ref in re.findall(r" in '([^']+\.(?:pas|dfm|res))'",text,re.I):

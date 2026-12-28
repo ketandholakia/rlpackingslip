@@ -479,6 +479,20 @@ begin
       Exit;
     end;
 
+    // Plan against the page this job will print on, not the queue's default.
+    Caps := CapsForJobPage(Caps, DevMode);
+    if FOptions.ConnectionApproval.ConnectionType = pctDirectNetwork then
+      Reason := NetworkCapabilitiesMismatchReason(Caps, FProfile)
+    else
+      Reason := CapabilitiesMismatchReason(Caps, FProfile);
+    if Reason <> '' then
+    begin
+      Failure := ClassifyGeometryFailure(Reason,
+        'The per-job page extents are invalid.');
+      Failure.Availability := paInvalidProfile;
+      Exit;
+    end;
+
     Snapshot.Available := True;
     Snapshot.Availability := paAvailable;
     Snapshot.CapturedUtc := FClock.NowUtc;

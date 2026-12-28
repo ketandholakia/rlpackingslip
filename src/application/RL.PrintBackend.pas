@@ -189,8 +189,11 @@ end;
 
 function CapabilityMismatchReason(const Snapshot: TPrinterCapabilitySnapshot;
   const Request: TPrintSubmissionRequest): string;
+var
+  StockWidthUm, StockHeightUm: Integer;
 begin
   Result := '';
+  StockSizeUm(Request.Geometry, StockWidthUm, StockHeightUm);
   if not Snapshot.Available or (Snapshot.Availability <> paAvailable) then
     Result := PrinterAvailabilityCode(Snapshot.Availability)
   else if (Snapshot.ProfileID <> Request.ProfileID) or
@@ -204,8 +207,8 @@ begin
     Result := 'MEDIA'
   else if Snapshot.ThermalMode <> Request.ThermalMode then
     Result := 'THERMAL_MODE'
-  else if (Snapshot.WidthUm <> Request.Geometry.WidthUm) or
-          (Snapshot.HeightUm <> Request.Geometry.HeightUm) then
+  else if (Snapshot.WidthUm <> StockWidthUm) or
+          (Snapshot.HeightUm <> StockHeightUm) then
     Result := 'STOCK_GEOMETRY'
   else if (Snapshot.DotsPerMmX <> Request.Geometry.PhysicalDotsPerMmX) or
           (Snapshot.DotsPerMmY <> Request.Geometry.PhysicalDotsPerMmY) then
